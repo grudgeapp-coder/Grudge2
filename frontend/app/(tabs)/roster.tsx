@@ -518,10 +518,19 @@ export default function RosterScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Invite to Team</Text>
-            <View style={styles.inviteCodeContainer}>
-              <Text style={styles.inviteCodeLabel}>Your Invite Code</Text>
-              <Text style={styles.inviteCode}>{selectedTeam.invite_code}</Text>
-            </View>
+            <TouchableOpacity 
+              style={styles.inviteCodeContainer}
+              onPress={() => {
+                Clipboard.setString(selectedTeam.invite_code);
+                Alert.alert('Copied!', `Invite code copied to clipboard: ${selectedTeam.invite_code}`);
+              }}
+            >
+              <Text style={styles.inviteCodeLabel}>Your Invite Code (tap to copy)</Text>
+              <View style={styles.inviteCodeRow}>
+                <Text style={styles.inviteCode}>{selectedTeam.invite_code}</Text>
+                <MaterialCommunityIcons name="content-copy" size={20} color={COLORS.accent} />
+              </View>
+            </TouchableOpacity>
             <Button
               title="Share Invite"
               onPress={handleShareInvite}
