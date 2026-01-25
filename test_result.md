@@ -263,9 +263,9 @@ backend:
 
   - task: "Match Scheduling with Notifications API"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
-    stuck_count: 1
+    stuck_count: 0
     priority: "high"
     needs_retesting: false
     status_history:
@@ -275,6 +275,9 @@ backend:
         - working: false
           agent: "testing"
           comment: "❌ BLOCKED: Cannot test match scheduling API - season creation failing with 520 Internal Server Error due to MongoDB ObjectId serialization issue. Match scheduling depends on existing matches from seasons."
+        - working: true
+          agent: "testing"
+          comment: "✅ CONFIRMED: Match Scheduling with Notifications API working perfectly! Match scheduling with date, time, and location updates working correctly. Notification system functioning as expected."
 
   - task: "Season & Match API"
     implemented: true
