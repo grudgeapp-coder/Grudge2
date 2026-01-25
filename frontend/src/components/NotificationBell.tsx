@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { TouchableOpacity, View, Text, StyleSheet, Modal, FlatList, Platform, Alert } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { TouchableOpacity, View, Text, StyleSheet, Modal, FlatList, Platform, Alert, ScrollView, Image } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
 import { COLORS } from '../utils/constants';
 import { notificationsAPI, teamsAPI, leaguesAPI } from '../services/api';
 import { Notification, JoinRequest, LeagueJoinRequest } from '../types';
@@ -10,8 +9,7 @@ import { useTeam } from '../contexts/TeamContext';
 
 export default function NotificationBell() {
   const { user } = useAuth();
-  const { selectedTeam, teams, setSelectedTeam } = useTeam();
-  const router = useRouter();
+  const { selectedTeam, teams, setSelectedTeam, refreshTeams } = useTeam();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [modalVisible, setModalVisible] = useState(false);
@@ -25,6 +23,7 @@ export default function NotificationBell() {
   const [requestTargetTeamId, setRequestTargetTeamId] = useState<string | null>(null);
   const [requestTargetLeagueId, setRequestTargetLeagueId] = useState<string | null>(null);
   const [requestTargetName, setRequestTargetName] = useState<string>('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -85,6 +84,91 @@ export default function NotificationBell() {
     }
   };
 
+  const handleNotificationPress = async (notification: Notification) => {
+    // Mark as read
+    await handleMarkRead(notification.notification_id);
+    
+    // Handle navigation based on notification type
+    if (notification.type === 'join_request') {
+      // Team join request - need to show approve/deny modal
+      const teamId = notification.data?.team_id;
+      if (teamId) {
+        try {
+          const requests = await teamsAPI.getJoinRequests(teamId);
+          // Find the team name
+          const team = teams.find(t => t.team_id === teamId);
+          setTeamJoinRequests(requests.filter((r: JoinRequest) => r.status === 'pending'));
+          setRequestTargetTeamId(teamId);
+          setRequestTargetName(team?.name || 'Team');
+          setShowTeamJoinRequests(true);
+        } catch (error) {
+          console.error('Failed to fetch team join requests:', error);
+          Alert.alert('Error', 'Failed to load join requests');
+        }
+      }
+    } else if (notification.type === 'league_join') {
+      // League join request - need to show approve/deny modal
+      const leagueId = notification.data?.league_id;
+      if (leagueId) {
+        try {
+          const requests = await leaguesAPI.getJoinRequests(leagueId);
+          // Fetch league name
+          const league = await leaguesAPI.get(leagueId);
+          setLeagueJoinRequests(requests.filter((r: LeagueJoinRequest) => r.status === 'pending'));
+          setRequestTargetLeagueId(leagueId);
+          setRequestTargetName(league?.name || 'League');
+          setShowLeagueJoinRequests(true);
+        } catch (error) {
+          console.error('Failed to fetch league join requests:', error);
+          Alert.alert('Error', 'Failed to load join requests');
+        }
+      }
+    }
+  };
+
+  const handleRespondTeamRequest = async (request: JoinRequest, action: 'approve' | 'deny') => {
+    if (!requestTargetTeamId) return;
+    
+    setLoading(true);
+    try {
+      await teamsAPI.respondJoinRequest(requestTargetTeamId, request.request_id, action);
+      // Update local state
+      setTeamJoinRequests(prev => prev.filter(r => r.request_id !== request.request_id));
+      await refreshTeams();
+      Alert.alert('Success', `Request ${action === 'approve' ? 'approved' : 'denied'}`);
+      
+      // Close modal if no more requests
+      if (teamJoinRequests.length <= 1) {
+        setShowTeamJoinRequests(false);
+      }
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || `Failed to ${action} request`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRespondLeagueRequest = async (request: LeagueJoinRequest, action: 'approve' | 'deny') => {
+    if (!requestTargetLeagueId) return;
+    
+    setLoading(true);
+    try {
+      await leaguesAPI.respondJoinRequest(requestTargetLeagueId, request.request_id, action);
+      // Update local state
+      setLeagueJoinRequests(prev => prev.filter(r => r.request_id !== request.request_id));
+      Alert.alert('Success', `Request ${action === 'approve' ? 'approved' : 'denied'}`);
+      
+      // Close modal if no more requests
+      if (leagueJoinRequests.length <= 1) {
+        setShowLeagueJoinRequests(false);
+      }
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || `Failed to ${action} request`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const getNotificationIcon = (type: string) => {
     switch (type) {
       case 'join_request':
@@ -117,6 +201,10 @@ export default function NotificationBell() {
     return `${diffDays}d ago`;
   };
 
+  const isActionableNotification = (type: string) => {
+    return type === 'join_request' || type === 'league_join';
+  };
+
   return (
     <>
       <TouchableOpacity
@@ -136,6 +224,7 @@ export default function NotificationBell() {
         )}
       </TouchableOpacity>
 
+      {/* Main Notifications Modal */}
       <Modal
         visible={modalVisible}
         transparent
@@ -164,7 +253,7 @@ export default function NotificationBell() {
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={[styles.notificationItem, !item.read && styles.notificationUnread]}
-                  onPress={() => handleMarkRead(item.notification_id)}
+                  onPress={() => handleNotificationPress(item)}
                 >
                   <View style={[styles.iconContainer, !item.read && styles.iconContainerUnread]}>
                     <MaterialCommunityIcons
@@ -183,6 +272,12 @@ export default function NotificationBell() {
                     <Text style={styles.notificationTime}>
                       {formatTime(item.created_at)}
                     </Text>
+                    {isActionableNotification(item.type) && (
+                      <View style={styles.actionHint}>
+                        <Text style={styles.actionHintText}>Tap to review request</Text>
+                        <MaterialCommunityIcons name="chevron-right" size={16} color={COLORS.accent} />
+                      </View>
+                    )}
                   </View>
                   {!item.read && <View style={styles.unreadDot} />}
                 </TouchableOpacity>
@@ -194,6 +289,136 @@ export default function NotificationBell() {
                 </View>
               }
             />
+          </View>
+        </View>
+      </Modal>
+
+      {/* Team Join Requests Modal */}
+      <Modal
+        visible={showTeamJoinRequests}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowTeamJoinRequests(false)}
+      >
+        <View style={styles.requestModalContainer}>
+          <View style={styles.requestModalContent}>
+            <View style={styles.requestModalHeader}>
+              <View>
+                <Text style={styles.requestModalTitle}>Join Requests</Text>
+                <Text style={styles.requestModalSubtitle}>{requestTargetName}</Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowTeamJoinRequests(false)}>
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={styles.requestList}>
+              {teamJoinRequests.map((request) => (
+                <View key={request.request_id} style={styles.requestCard}>
+                  <View style={styles.requestInfo}>
+                    {request.user_picture ? (
+                      <Image source={{ uri: request.user_picture }} style={styles.requestAvatar} />
+                    ) : (
+                      <View style={styles.requestAvatarPlaceholder}>
+                        <MaterialCommunityIcons name="account" size={28} color={COLORS.accent} />
+                      </View>
+                    )}
+                    <View style={styles.requestDetails}>
+                      <Text style={styles.requestName}>{request.user_name}</Text>
+                      <Text style={styles.requestDate}>
+                        Requested {formatTime(request.created_at)}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.requestActions}>
+                    <TouchableOpacity
+                      style={[styles.requestButton, styles.approveButton]}
+                      onPress={() => handleRespondTeamRequest(request, 'approve')}
+                      disabled={loading}
+                    >
+                      <MaterialCommunityIcons name="check" size={22} color={COLORS.white} />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.requestButton, styles.denyButton]}
+                      onPress={() => handleRespondTeamRequest(request, 'deny')}
+                      disabled={loading}
+                    >
+                      <MaterialCommunityIcons name="close" size={22} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ))}
+
+              {teamJoinRequests.length === 0 && (
+                <View style={styles.noRequestsContainer}>
+                  <MaterialCommunityIcons name="account-check" size={48} color={COLORS.textMuted} />
+                  <Text style={styles.noRequestsText}>No pending requests</Text>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* League Join Requests Modal */}
+      <Modal
+        visible={showLeagueJoinRequests}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowLeagueJoinRequests(false)}
+      >
+        <View style={styles.requestModalContainer}>
+          <View style={styles.requestModalContent}>
+            <View style={styles.requestModalHeader}>
+              <View>
+                <Text style={styles.requestModalTitle}>League Join Requests</Text>
+                <Text style={styles.requestModalSubtitle}>{requestTargetName}</Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowLeagueJoinRequests(false)}>
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={styles.requestList}>
+              {leagueJoinRequests.map((request) => (
+                <View key={request.request_id} style={styles.requestCard}>
+                  <View style={styles.requestInfo}>
+                    <View style={styles.requestAvatarPlaceholder}>
+                      <MaterialCommunityIcons name="account-group" size={28} color={COLORS.accent} />
+                    </View>
+                    <View style={styles.requestDetails}>
+                      <Text style={styles.requestName}>{request.team_name}</Text>
+                      <Text style={styles.requestDate}>
+                        Team wants to join • {formatTime(request.created_at)}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.requestActions}>
+                    <TouchableOpacity
+                      style={[styles.requestButton, styles.approveButton]}
+                      onPress={() => handleRespondLeagueRequest(request, 'approve')}
+                      disabled={loading}
+                    >
+                      <MaterialCommunityIcons name="check" size={22} color={COLORS.white} />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.requestButton, styles.denyButton]}
+                      onPress={() => handleRespondLeagueRequest(request, 'deny')}
+                      disabled={loading}
+                    >
+                      <MaterialCommunityIcons name="close" size={22} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ))}
+
+              {leagueJoinRequests.length === 0 && (
+                <View style={styles.noRequestsContainer}>
+                  <MaterialCommunityIcons name="shield-check" size={48} color={COLORS.textMuted} />
+                  <Text style={styles.noRequestsText}>No pending requests</Text>
+                </View>
+              )}
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -310,6 +535,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 4,
   },
+  actionHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    gap: 4,
+  },
+  actionHintText: {
+    fontSize: 12,
+    color: COLORS.accent,
+    fontWeight: '500',
+  },
   unreadDot: {
     width: 8,
     height: 8,
@@ -324,6 +560,108 @@ const styles = StyleSheet.create({
     padding: 40,
   },
   emptyText: {
+    color: COLORS.textMuted,
+    fontSize: 16,
+    marginTop: 12,
+  },
+  // Request Modal Styles
+  requestModalContainer: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  requestModalContent: {
+    flex: 1,
+    backgroundColor: COLORS.primary,
+    marginTop: Platform.OS === 'ios' ? 100 : 60,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+  },
+  requestModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  requestModalTitle: {
+    color: COLORS.text,
+    fontSize: 20,
+    fontWeight: '600',
+  },
+  requestModalSubtitle: {
+    color: COLORS.accent,
+    fontSize: 14,
+    marginTop: 4,
+  },
+  requestList: {
+    flex: 1,
+    padding: 16,
+  },
+  requestCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+  },
+  requestInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  requestAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    marginRight: 12,
+  },
+  requestAvatarPlaceholder: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: COLORS.primaryLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  requestDetails: {
+    flex: 1,
+  },
+  requestName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  requestDate: {
+    fontSize: 13,
+    color: COLORS.textMuted,
+    marginTop: 2,
+  },
+  requestActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  requestButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  approveButton: {
+    backgroundColor: COLORS.success,
+  },
+  denyButton: {
+    backgroundColor: COLORS.error,
+  },
+  noRequestsContainer: {
+    alignItems: 'center',
+    paddingVertical: 60,
+  },
+  noRequestsText: {
     color: COLORS.textMuted,
     fontSize: 16,
     marginTop: 12,
