@@ -1,7 +1,7 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { View, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet, Platform, Text } from 'react-native';
 import { COLORS } from '../../src/utils/constants';
 import TeamSelector from '../../src/components/TeamSelector';
 import NotificationBell from '../../src/components/NotificationBell';
@@ -11,9 +11,11 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         tabBarStyle: styles.tabBar,
-        tabBarActiveTintColor: COLORS.accent,
-        tabBarInactiveTintColor: COLORS.textMuted,
+        tabBarActiveTintColor: COLORS.tabActive,
+        tabBarInactiveTintColor: COLORS.tabInactive,
         tabBarLabelStyle: styles.tabBarLabel,
+        tabBarIconStyle: styles.tabBarIcon,
+        tabBarItemStyle: styles.tabBarItem,
         headerStyle: styles.header,
         headerTintColor: COLORS.text,
         headerTitleStyle: styles.headerTitle,
@@ -33,9 +35,22 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
+          title: 'Dashboard',
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
+              <MaterialCommunityIcons name="view-dashboard" size={24} color={color} />
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="roster"
+        options={{
           title: 'Roster',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="account-group" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
+              <MaterialCommunityIcons name="account-group" size={24} color={color} />
+            </View>
           ),
         }}
       />
@@ -43,8 +58,10 @@ export default function TabsLayout() {
         name="practices"
         options={{
           title: 'Practices',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="calendar-clock" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
+              <MaterialCommunityIcons name="calendar-clock" size={24} color={color} />
+            </View>
           ),
         }}
       />
@@ -52,8 +69,10 @@ export default function TabsLayout() {
         name="chat"
         options={{
           title: 'Chat',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="chat" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
+              <MaterialCommunityIcons name="chat" size={24} color={color} />
+            </View>
           ),
         }}
       />
@@ -61,8 +80,10 @@ export default function TabsLayout() {
         name="league"
         options={{
           title: 'League',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="trophy" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
+              <MaterialCommunityIcons name="trophy" size={24} color={color} />
+            </View>
           ),
         }}
       />
@@ -72,16 +93,34 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: COLORS.surface,
-    borderTopColor: COLORS.border,
+    backgroundColor: COLORS.tabBarBackground,
+    borderTopColor: COLORS.tabBarBorder,
     borderTopWidth: 1,
-    height: Platform.OS === 'ios' ? 85 : 65,
+    height: Platform.OS === 'ios' ? 90 : 70,
     paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 25 : 8,
+    paddingBottom: Platform.OS === 'ios' ? 28 : 10,
+    paddingHorizontal: 8,
   },
   tabBarLabel: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  tabBarIcon: {
+    marginBottom: 0,
+  },
+  tabBarItem: {
+    paddingVertical: 4,
+  },
+  iconWrapper: {
+    width: 40,
+    height: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 8,
+  },
+  iconWrapperActive: {
+    backgroundColor: COLORS.accentGlow,
   },
   header: {
     backgroundColor: COLORS.primary,
@@ -89,6 +128,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
+    height: Platform.OS === 'ios' ? 100 : 70,
   },
   headerTitle: {
     fontSize: 18,

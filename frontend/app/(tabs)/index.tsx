@@ -3,177 +3,80 @@ import {
   View,
   Text,
   StyleSheet,
-  FlatList,
+  ScrollView,
   TouchableOpacity,
-  Modal,
-  Alert,
   RefreshControl,
+  Image,
   Share,
-  ActivityIndicator,
+  Alert,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS, ROLE_BADGES } from '../../src/utils/constants';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { COLORS, SHADOWS, LOGO_URL } from '../../src/utils/constants';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { useTeam } from '../../src/contexts/TeamContext';
-import { teamsAPI } from '../../src/services/api';
-import { TeamMember, JoinRequest } from '../../src/types';
+import { practicesAPI, matchesAPI, leaguesAPI } from '../../src/services/api';
+import { Practice, Match, League } from '../../src/types';
 import Button from '../../src/components/Button';
-import Input from '../../src/components/Input';
 
-const ROLES = ['Captain', 'Co-Captain', 'Coach', 'Player', 'Coordinator'] as const;
+const { width } = Dimensions.get('window');
 
-export default function RosterScreen() {
+export default function DashboardScreen() {
   const { user } = useAuth();
-  const { teams, selectedTeam, refreshTeams, refreshSelectedTeam } = useTeam();
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [showJoinModal, setShowJoinModal] = useState(false);
-  const [showInviteModal, setShowInviteModal] = useState(false);
-  const [showJoinRequestsModal, setShowJoinRequestsModal] = useState(false);
-  const [showRoleModal, setShowRoleModal] = useState(false);
-  const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
-  const [teamName, setTeamName] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
-  const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
+  const { selectedTeam, teams, refreshTeams } = useTeam();
+  const [practices, setPractices] = useState<Practice[]>([]);
+  const [matches, setMatches] = useState<Match[]>([]);
+  const [league, setLeague] = useState<League | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [loading, setLoading] = useState(false);
 
-  const isAdmin = selectedTeam?.members.find(m => m.user_id === user?.user_id)?.is_admin ?? false;
-
-  const fetchJoinRequests = useCallback(async () => {
-    if (!selectedTeam || !isAdmin) return;
+  const fetchData = useCallback(async () => {
+    if (!selectedTeam) return;
+    
     try {
-      const requests = await teamsAPI.getJoinRequests(selectedTeam.team_id);
-      setJoinRequests(requests);
+      // Fetch practices
+      const practicesData = await practicesAPI.getAll(selectedTeam.team_id);
+      // Filter to upcoming practices
+      const upcoming = practicesData.filter((p: Practice) => {
+        const practiceDate = new Date(p.date);
+        return practiceDate >= new Date();
+      }).slice(0, 3);
+      setPractices(upcoming);
+
+      // Fetch league data if team is in a league
+      if (selectedTeam.league_id) {
+        const leagueData = await leaguesAPI.get(selectedTeam.league_id);
+        setLeague(leagueData);
+
+        // Fetch matches if there's an active season
+        if (leagueData.active_season_id) {
+          const matchesData = await matchesAPI.getSeasonMatches(leagueData.active_season_id);
+          // Filter to upcoming matches for this team
+          const teamMatches = matchesData.filter((m: Match) => 
+            (m.home_team_id === selectedTeam.team_id || m.away_team_id === selectedTeam.team_id) &&
+            m.status === 'scheduled'
+          ).slice(0, 3);
+          setMatches(teamMatches);
+        }
+      }
     } catch (error) {
-      console.error('Failed to fetch join requests:', error);
+      console.error('Failed to fetch dashboard data:', error);
     }
-  }, [selectedTeam, isAdmin]);
+  }, [selectedTeam]);
 
   useEffect(() => {
-    if (selectedTeam && isAdmin) {
-      fetchJoinRequests();
-    }
-  }, [selectedTeam, isAdmin, fetchJoinRequests]);
+    fetchData();
+  }, [fetchData]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([refreshTeams(), fetchJoinRequests()]);
+    await Promise.all([fetchData(), refreshTeams()]);
     setRefreshing(false);
   };
 
-  const handleCreateTeam = async () => {
-    if (!teamName.trim()) {
-      Alert.alert('Error', 'Please enter a team name');
-      return;
-    }
-    
-    setLoading(true);
-    try {
-      await teamsAPI.create(teamName.trim());
-      await refreshTeams();
-      setShowCreateModal(false);
-      setTeamName('');
-      Alert.alert('Success', 'Team created successfully!');
-    } catch (error: any) {
-      Alert.alert('Error', error.response?.data?.detail || 'Failed to create team');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleJoinTeam = async () => {
-    if (!inviteCode.trim()) {
-      Alert.alert('Error', 'Please enter an invite code');
-      return;
-    }
-    
-    setLoading(true);
-    try {
-      const result = await teamsAPI.joinRequest(inviteCode.trim().toUpperCase());
-      setShowJoinModal(false);
-      setInviteCode('');
-      Alert.alert('Success', `Request sent to join ${result.team_name}`);
-    } catch (error: any) {
-      Alert.alert('Error', error.response?.data?.detail || 'Failed to join team');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRespondRequest = async (request: JoinRequest, action: 'approve' | 'deny') => {
-    if (!selectedTeam) return;
-    
-    try {
-      await teamsAPI.respondJoinRequest(selectedTeam.team_id, request.request_id, action);
-      await Promise.all([refreshSelectedTeam(), fetchJoinRequests()]);
-      Alert.alert('Success', `Request ${action}d`);
-    } catch (error: any) {
-      Alert.alert('Error', error.response?.data?.detail || `Failed to ${action} request`);
-    }
-  };
-
-  const handleUpdateRole = async (role: string) => {
-    if (!selectedTeam || !selectedMember) return;
-    
-    try {
-      await teamsAPI.updateMemberRole(selectedTeam.team_id, selectedMember.user_id, role);
-      await refreshSelectedTeam();
-      setShowRoleModal(false);
-      setSelectedMember(null);
-    } catch (error: any) {
-      Alert.alert('Error', error.response?.data?.detail || 'Failed to update role');
-    }
-  };
-
-  const handleToggleAdmin = async (member: TeamMember) => {
-    if (!selectedTeam) return;
-    
-    Alert.alert(
-      member.is_admin ? 'Remove Admin' : 'Make Admin',
-      `${member.is_admin ? 'Remove' : 'Grant'} admin access for ${member.name}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm',
-          onPress: async () => {
-            try {
-              await teamsAPI.toggleMemberAdmin(selectedTeam.team_id, member.user_id, !member.is_admin);
-              await refreshSelectedTeam();
-            } catch (error: any) {
-              Alert.alert('Error', error.response?.data?.detail || 'Failed to update admin status');
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const handleRemoveMember = async (member: TeamMember) => {
-    if (!selectedTeam) return;
-    
-    Alert.alert(
-      'Remove Member',
-      `Remove ${member.name} from the team?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await teamsAPI.removeMember(selectedTeam.team_id, member.user_id);
-              await refreshSelectedTeam();
-            } catch (error: any) {
-              Alert.alert('Error', error.response?.data?.detail || 'Failed to remove member');
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const handleShareInvite = async () => {
+  const handleInvite = async () => {
     if (!selectedTeam) return;
     
     try {
@@ -185,425 +88,310 @@ export default function RosterScreen() {
     }
   };
 
-  const renderMember = ({ item }: { item: TeamMember }) => {
-    const badge = ROLE_BADGES[item.role];
-    const isCurrentUser = item.user_id === user?.user_id;
+  const formatDate = (dateStr: string) => {
+    const d = new Date(dateStr);
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
     
-    return (
-      <TouchableOpacity
-        style={styles.memberCard}
-        onPress={() => isAdmin && !isCurrentUser ? setSelectedMember(item) : null}
-        disabled={!isAdmin || isCurrentUser}
-      >
-        <View style={styles.memberAvatar}>
-          <MaterialCommunityIcons
-            name="account"
-            size={32}
-            color={COLORS.textSecondary}
-          />
-        </View>
-        
-        <View style={styles.memberInfo}>
-          <View style={styles.memberNameRow}>
-            <Text style={styles.memberName}>{item.name}</Text>
-            {isCurrentUser && <Text style={styles.youBadge}>(You)</Text>}
-          </View>
-          <View style={styles.memberBadges}>
-            <View style={[styles.roleBadge, { backgroundColor: badge?.color + '30' }]}>
-              <MaterialCommunityIcons
-                name={badge?.icon as any || 'account'}
-                size={14}
-                color={badge?.color || COLORS.textSecondary}
-              />
-              <Text style={[styles.roleText, { color: badge?.color }]}>{item.role}</Text>
-            </View>
-            {item.is_admin && (
-              <View style={styles.adminBadge}>
-                <MaterialCommunityIcons name="shield-star" size={14} color={COLORS.accent} />
-                <Text style={styles.adminText}>Admin</Text>
-              </View>
-            )}
-          </View>
-        </View>
-        
-        {isAdmin && !isCurrentUser && (
-          <MaterialCommunityIcons name="chevron-right" size={24} color={COLORS.textMuted} />
-        )}
-      </TouchableOpacity>
-    );
+    if (d.toDateString() === today.toDateString()) return 'Today';
+    if (d.toDateString() === tomorrow.toDateString()) return 'Tomorrow';
+    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   };
 
-  // No team selected
+  const isAdmin = selectedTeam?.members.find(m => m.user_id === user?.user_id)?.is_admin ?? false;
+
+  // No team selected state
   if (!selectedTeam) {
     return (
       <SafeAreaView style={styles.container} edges={['bottom']}>
-        <View style={styles.emptyContainer}>
-          <MaterialCommunityIcons name="account-group" size={80} color={COLORS.textMuted} />
-          <Text style={styles.emptyTitle}>No Team Yet</Text>
-          <Text style={styles.emptyText}>
-            Create a new team or join an existing one to get started
+        <ScrollView 
+          contentContainerStyle={styles.emptyScrollContent}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          }
+        >
+          <View style={styles.logoContainer}>
+            <Image
+              source={{ uri: LOGO_URL }}
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          </View>
+          <Text style={styles.welcomeTitle}>Welcome to Grudge</Text>
+          <Text style={styles.welcomeSubtitle}>
+            Create or join a team to get started with your pickleball journey
           </Text>
           <View style={styles.emptyActions}>
-            <Button
-              title="Create Team"
-              onPress={() => setShowCreateModal(true)}
-              style={styles.emptyButton}
-            />
-            <Button
-              title="Join Team"
-              onPress={() => setShowJoinModal(true)}
-              variant="outline"
-              style={styles.emptyButton}
-            />
+            <TouchableOpacity
+              style={styles.actionCard}
+              onPress={() => router.push('/(tabs)/roster')}
+            >
+              <LinearGradient
+                colors={[COLORS.accent, COLORS.accentDark]}
+                style={styles.actionCardGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <MaterialCommunityIcons name="plus-circle" size={32} color={COLORS.white} />
+                <Text style={styles.actionCardTitle}>Create Team</Text>
+                <Text style={styles.actionCardSubtitle}>Start your own squad</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.actionCard}
+              onPress={() => router.push('/(tabs)/roster')}
+            >
+              <LinearGradient
+                colors={[COLORS.surfaceLight, COLORS.surface]}
+                style={styles.actionCardGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <MaterialCommunityIcons name="account-plus" size={32} color={COLORS.accent} />
+                <Text style={styles.actionCardTitle}>Join Team</Text>
+                <Text style={styles.actionCardSubtitle}>Use an invite code</Text>
+              </LinearGradient>
+            </TouchableOpacity>
           </View>
-        </View>
-
-        {/* Create Team Modal */}
-        <Modal visible={showCreateModal} transparent animationType="fade">
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>Create Team</Text>
-              <Input
-                label="Team Name"
-                placeholder="Enter team name"
-                value={teamName}
-                onChangeText={setTeamName}
-              />
-              <View style={styles.modalButtons}>
-                <Button
-                  title="Cancel"
-                  onPress={() => setShowCreateModal(false)}
-                  variant="secondary"
-                  style={{ flex: 1, marginRight: 8 }}
-                />
-                <Button
-                  title="Create"
-                  onPress={handleCreateTeam}
-                  loading={loading}
-                  style={{ flex: 1, marginLeft: 8 }}
-                />
-              </View>
-            </View>
-          </View>
-        </Modal>
-
-        {/* Join Team Modal */}
-        <Modal visible={showJoinModal} transparent animationType="fade">
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>Join Team</Text>
-              <Input
-                label="Invite Code"
-                placeholder="Enter invite code"
-                value={inviteCode}
-                onChangeText={setInviteCode}
-                autoCapitalize="characters"
-              />
-              <View style={styles.modalButtons}>
-                <Button
-                  title="Cancel"
-                  onPress={() => setShowJoinModal(false)}
-                  variant="secondary"
-                  style={{ flex: 1, marginRight: 8 }}
-                />
-                <Button
-                  title="Join"
-                  onPress={handleJoinTeam}
-                  loading={loading}
-                  style={{ flex: 1, marginLeft: 8 }}
-                />
-              </View>
-            </View>
-          </View>
-        </Modal>
+        </ScrollView>
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      {/* Team Header */}
-      <View style={styles.teamHeader}>
-        <Text style={styles.teamName}>{selectedTeam.name}</Text>
-        <Text style={styles.memberCount}>
-          {selectedTeam.members.length} member{selectedTeam.members.length !== 1 ? 's' : ''}
-        </Text>
-      </View>
-
-      {/* Admin Actions */}
-      {isAdmin && (
-        <View style={styles.adminActions}>
-          <TouchableOpacity style={styles.adminButton} onPress={() => setShowInviteModal(true)}>
-            <MaterialCommunityIcons name="account-plus" size={20} color={COLORS.accent} />
-            <Text style={styles.adminButtonText}>Invite</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.adminButton}
-            onPress={() => setShowJoinRequestsModal(true)}
-          >
-            <MaterialCommunityIcons name="account-clock" size={20} color={COLORS.accent} />
-            <Text style={styles.adminButtonText}>Requests</Text>
-            {joinRequests.length > 0 && (
-              <View style={styles.requestBadge}>
-                <Text style={styles.requestBadgeText}>{joinRequests.length}</Text>
-              </View>
-            )}
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.adminButton}
-            onPress={() => {
-              setTeamName('');
-              setShowCreateModal(true);
-            }}
-          >
-            <MaterialCommunityIcons name="plus" size={20} color={COLORS.accent} />
-            <Text style={styles.adminButtonText}>New Team</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {/* Members List */}
-      <FlatList
-        data={selectedTeam.members}
-        keyExtractor={(item) => item.user_id}
-        renderItem={renderMember}
-        contentContainerStyle={styles.listContent}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={COLORS.accent}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
         }
-      />
-
-      {/* Member Actions Modal */}
-      <Modal visible={!!selectedMember && !showRoleModal} transparent animationType="fade">
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setSelectedMember(null)}
-        >
-          <View style={styles.actionSheet}>
-            <Text style={styles.actionSheetTitle}>{selectedMember?.name}</Text>
-            
-            <TouchableOpacity
-              style={styles.actionItem}
-              onPress={() => setShowRoleModal(true)}
-            >
-              <MaterialCommunityIcons name="account-badge" size={24} color={COLORS.text} />
-              <Text style={styles.actionItemText}>Change Role</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity
-              style={styles.actionItem}
-              onPress={() => {
-                if (selectedMember) handleToggleAdmin(selectedMember);
-                setSelectedMember(null);
-              }}
-            >
-              <MaterialCommunityIcons
-                name={selectedMember?.is_admin ? 'shield-off' : 'shield-star'}
-                size={24}
-                color={COLORS.text}
-              />
-              <Text style={styles.actionItemText}>
-                {selectedMember?.is_admin ? 'Remove Admin' : 'Make Admin'}
-              </Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity
-              style={[styles.actionItem, styles.actionItemDanger]}
-              onPress={() => {
-                if (selectedMember) handleRemoveMember(selectedMember);
-                setSelectedMember(null);
-              }}
-            >
-              <MaterialCommunityIcons name="account-remove" size={24} color={COLORS.error} />
-              <Text style={[styles.actionItemText, { color: COLORS.error }]}>Remove from Team</Text>
-            </TouchableOpacity>
-            
-            <Button
-              title="Cancel"
-              onPress={() => setSelectedMember(null)}
-              variant="secondary"
-              style={styles.cancelButton}
-            />
-          </View>
-        </TouchableOpacity>
-      </Modal>
-
-      {/* Role Selection Modal */}
-      <Modal visible={showRoleModal} transparent animationType="fade">
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setShowRoleModal(false)}
-        >
-          <View style={styles.actionSheet}>
-            <Text style={styles.actionSheetTitle}>Select Role</Text>
-            {ROLES.map((role) => {
-              const badge = ROLE_BADGES[role];
-              return (
-                <TouchableOpacity
-                  key={role}
-                  style={[
-                    styles.roleItem,
-                    selectedMember?.role === role && styles.roleItemSelected,
-                  ]}
-                  onPress={() => handleUpdateRole(role)}
-                >
-                  <MaterialCommunityIcons
-                    name={badge?.icon as any || 'account'}
-                    size={24}
-                    color={badge?.color || COLORS.textSecondary}
-                  />
-                  <Text style={styles.roleItemText}>{role}</Text>
-                  {selectedMember?.role === role && (
-                    <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-            <Button
-              title="Cancel"
-              onPress={() => setShowRoleModal(false)}
-              variant="secondary"
-              style={styles.cancelButton}
-            />
-          </View>
-        </TouchableOpacity>
-      </Modal>
-
-      {/* Invite Modal */}
-      <Modal visible={showInviteModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Invite to Team</Text>
-            <View style={styles.inviteCodeContainer}>
-              <Text style={styles.inviteCodeLabel}>Invite Code</Text>
-              <Text style={styles.inviteCode}>{selectedTeam.invite_code}</Text>
-            </View>
-            <Button
-              title="Share Invite"
-              onPress={handleShareInvite}
-              icon={<MaterialCommunityIcons name="share" size={20} color={COLORS.white} style={{ marginRight: 8 }} />}
-            />
-            <Button
-              title="Close"
-              onPress={() => setShowInviteModal(false)}
-              variant="secondary"
-              style={{ marginTop: 12 }}
-            />
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header with Logo */}
+        <View style={styles.headerSection}>
+          <Image
+            source={{ uri: LOGO_URL }}
+            style={styles.headerLogo}
+            resizeMode="contain"
+          />
+          <View style={styles.headerInfo}>
+            <Text style={styles.teamName}>{selectedTeam.name}</Text>
+            <Text style={styles.memberCount}>
+              {selectedTeam.members.length} member{selectedTeam.members.length !== 1 ? 's' : ''}
+            </Text>
           </View>
         </View>
-      </Modal>
 
-      {/* Join Requests Modal */}
-      <Modal visible={showJoinRequestsModal} transparent animationType="slide">
-        <View style={styles.fullModalContainer}>
-          <View style={styles.fullModalHeader}>
-            <Text style={styles.fullModalTitle}>Join Requests</Text>
-            <TouchableOpacity onPress={() => setShowJoinRequestsModal(false)}>
-              <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+        {/* Quick Actions */}
+        {isAdmin && (
+          <View style={styles.quickActions}>
+            <TouchableOpacity style={styles.quickActionButton} onPress={handleInvite}>
+              <LinearGradient
+                colors={[COLORS.accent, COLORS.accentDark]}
+                style={styles.quickActionGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+              >
+                <MaterialCommunityIcons name="account-plus" size={20} color={COLORS.white} />
+                <Text style={styles.quickActionText}>Invite Members</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.quickActionButtonOutline}
+              onPress={() => router.push('/(tabs)/practices')}
+            >
+              <MaterialCommunityIcons name="calendar-plus" size={20} color={COLORS.accent} />
+              <Text style={styles.quickActionTextOutline}>New Practice</Text>
             </TouchableOpacity>
           </View>
-          <FlatList
-            data={joinRequests}
-            keyExtractor={(item) => item.request_id}
-            renderItem={({ item }) => (
-              <View style={styles.requestCard}>
-                <View style={styles.requestInfo}>
-                  <Text style={styles.requestName}>{item.user_name}</Text>
-                  <Text style={styles.requestDate}>
-                    {new Date(item.created_at).toLocaleDateString()}
-                  </Text>
-                </View>
-                <View style={styles.requestActions}>
-                  <TouchableOpacity
-                    style={[styles.requestButton, styles.approveButton]}
-                    onPress={() => handleRespondRequest(item, 'approve')}
+        )}
+
+        {/* Upcoming Practices */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Upcoming Practices</Text>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/practices')}>
+              <Text style={styles.seeAllText}>See All</Text>
+            </TouchableOpacity>
+          </View>
+          
+          {practices.length > 0 ? (
+            practices.map((practice) => (
+              <TouchableOpacity
+                key={practice.practice_id}
+                style={styles.eventCard}
+                onPress={() => router.push('/(tabs)/practices')}
+              >
+                <LinearGradient
+                  colors={[COLORS.surfaceLight, COLORS.surface]}
+                  style={styles.eventCardGradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <View style={styles.eventIconContainer}>
+                    <MaterialCommunityIcons name="calendar-clock" size={24} color={COLORS.accent} />
+                  </View>
+                  <View style={styles.eventInfo}>
+                    <Text style={styles.eventDate}>{formatDate(practice.date)}</Text>
+                    <Text style={styles.eventTime}>{practice.time}</Text>
+                    <View style={styles.eventLocationRow}>
+                      <MaterialCommunityIcons name="map-marker" size={14} color={COLORS.textMuted} />
+                      <Text style={styles.eventLocation}>{practice.location}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.eventAttendance}>
+                    <Text style={styles.attendanceCount}>
+                      {practice.attendees.filter(a => a.status === 'going').length}
+                    </Text>
+                    <Text style={styles.attendanceLabel}>going</Text>
+                  </View>
+                </LinearGradient>
+              </TouchableOpacity>
+            ))
+          ) : (
+            <View style={styles.emptyCard}>
+              <MaterialCommunityIcons name="calendar-blank" size={32} color={COLORS.textMuted} />
+              <Text style={styles.emptyText}>No upcoming practices</Text>
+            </View>
+          )}
+        </View>
+
+        {/* Upcoming Matches */}
+        {league && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Upcoming Matches</Text>
+              <TouchableOpacity onPress={() => router.push('/(tabs)/league')}>
+                <Text style={styles.seeAllText}>See All</Text>
+              </TouchableOpacity>
+            </View>
+            
+            {matches.length > 0 ? (
+              matches.map((match) => (
+                <TouchableOpacity
+                  key={match.match_id}
+                  style={styles.eventCard}
+                  onPress={() => router.push('/(tabs)/league')}
+                >
+                  <LinearGradient
+                    colors={[COLORS.surfaceLight, COLORS.surface]}
+                    style={styles.eventCardGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
                   >
-                    <MaterialCommunityIcons name="check" size={20} color={COLORS.white} />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.requestButton, styles.denyButton]}
-                    onPress={() => handleRespondRequest(item, 'deny')}
-                  >
-                    <MaterialCommunityIcons name="close" size={20} color={COLORS.white} />
-                  </TouchableOpacity>
-                </View>
+                    <View style={[styles.eventIconContainer, styles.matchIconContainer]}>
+                      <MaterialCommunityIcons name="trophy" size={24} color={COLORS.warning} />
+                    </View>
+                    <View style={styles.eventInfo}>
+                      <Text style={styles.matchTeams}>
+                        {match.home_team_name} vs {match.away_team_name}
+                      </Text>
+                      {match.date && (
+                        <Text style={styles.eventTime}>{formatDate(match.date)}</Text>
+                      )}
+                      {match.location && (
+                        <View style={styles.eventLocationRow}>
+                          <MaterialCommunityIcons name="map-marker" size={14} color={COLORS.textMuted} />
+                          <Text style={styles.eventLocation}>{match.location}</Text>
+                        </View>
+                      )}
+                    </View>
+                    <View style={styles.matchBadge}>
+                      <Text style={styles.matchBadgeText}>League</Text>
+                    </View>
+                  </LinearGradient>
+                </TouchableOpacity>
+              ))
+            ) : (
+              <View style={styles.emptyCard}>
+                <MaterialCommunityIcons name="trophy-outline" size={32} color={COLORS.textMuted} />
+                <Text style={styles.emptyText}>No upcoming matches</Text>
               </View>
             )}
-            ListEmptyComponent={
-              <View style={styles.emptyRequests}>
-                <MaterialCommunityIcons name="account-clock" size={48} color={COLORS.textMuted} />
-                <Text style={styles.emptyRequestsText}>No pending requests</Text>
-              </View>
-            }
-            contentContainerStyle={{ flexGrow: 1, padding: 16 }}
-          />
-        </View>
-      </Modal>
+          </View>
+        )}
 
-      {/* Create Team Modal */}
-      <Modal visible={showCreateModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Create Team</Text>
-            <Input
-              label="Team Name"
-              placeholder="Enter team name"
-              value={teamName}
-              onChangeText={setTeamName}
-            />
-            <View style={styles.modalButtons}>
-              <Button
-                title="Cancel"
-                onPress={() => setShowCreateModal(false)}
-                variant="secondary"
-                style={{ flex: 1, marginRight: 8 }}
-              />
-              <Button
-                title="Create"
-                onPress={handleCreateTeam}
-                loading={loading}
-                style={{ flex: 1, marginLeft: 8 }}
-              />
+        {/* League Standings */}
+        {league && league.teams.length > 1 && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>League Standings</Text>
+              <TouchableOpacity onPress={() => router.push('/(tabs)/league')}>
+                <Text style={styles.seeAllText}>Full Table</Text>
+              </TouchableOpacity>
+            </View>
+            
+            <View style={styles.standingsCard}>
+              <LinearGradient
+                colors={[COLORS.surfaceLight, COLORS.surface]}
+                style={styles.standingsGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <View style={styles.standingsHeader}>
+                  <Text style={styles.standingsRank}>#</Text>
+                  <Text style={styles.standingsTeam}>Team</Text>
+                  <Text style={styles.standingsStat}>W</Text>
+                  <Text style={styles.standingsStat}>L</Text>
+                </View>
+                {league.teams
+                  .slice()
+                  .sort((a, b) => b.wins - a.wins || (b.points_for - b.points_against) - (a.points_for - a.points_against))
+                  .slice(0, 5)
+                  .map((team, index) => (
+                    <View 
+                      key={team.team_id} 
+                      style={[
+                        styles.standingsRow,
+                        team.team_id === selectedTeam.team_id && styles.standingsRowHighlight
+                      ]}
+                    >
+                      <Text style={[
+                        styles.standingsRankText,
+                        index === 0 && styles.standingsRankFirst
+                      ]}>{index + 1}</Text>
+                      <Text style={[
+                        styles.standingsTeamText,
+                        team.team_id === selectedTeam.team_id && styles.standingsTeamHighlight
+                      ]} numberOfLines={1}>{team.team_name}</Text>
+                      <Text style={styles.standingsStatText}>{team.wins}</Text>
+                      <Text style={styles.standingsStatText}>{team.losses}</Text>
+                    </View>
+                  ))}
+              </LinearGradient>
             </View>
           </View>
-        </View>
-      </Modal>
+        )}
 
-      {/* Join Team Modal */}
-      <Modal visible={showJoinModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Join Team</Text>
-            <Input
-              label="Invite Code"
-              placeholder="Enter invite code"
-              value={inviteCode}
-              onChangeText={setInviteCode}
-              autoCapitalize="characters"
-            />
-            <View style={styles.modalButtons}>
-              <Button
-                title="Cancel"
-                onPress={() => setShowJoinModal(false)}
-                variant="secondary"
-                style={{ flex: 1, marginRight: 8 }}
-              />
-              <Button
-                title="Join"
-                onPress={handleJoinTeam}
-                loading={loading}
-                style={{ flex: 1, marginLeft: 8 }}
-              />
-            </View>
+        {/* Join League CTA if not in league */}
+        {!league && isAdmin && (
+          <View style={styles.section}>
+            <TouchableOpacity
+              style={styles.joinLeagueCard}
+              onPress={() => router.push('/(tabs)/league')}
+            >
+              <LinearGradient
+                colors={[COLORS.surfaceLight, COLORS.surface]}
+                style={styles.joinLeagueGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <MaterialCommunityIcons name="trophy-variant" size={40} color={COLORS.warning} />
+                <Text style={styles.joinLeagueTitle}>Join a League</Text>
+                <Text style={styles.joinLeagueSubtitle}>
+                  Compete against other teams in organized seasons
+                </Text>
+                <View style={styles.joinLeagueButton}>
+                  <Text style={styles.joinLeagueButtonText}>Get Started</Text>
+                  <MaterialCommunityIcons name="arrow-right" size={16} color={COLORS.accent} />
+                </View>
+              </LinearGradient>
+            </TouchableOpacity>
           </View>
-        </View>
-      </Modal>
+        )}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -613,10 +401,83 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  teamHeader: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 12,
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 24,
+  },
+  emptyScrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  logoContainer: {
+    width: 150,
+    height: 150,
+    marginBottom: 24,
+  },
+  logo: {
+    width: '100%',
+    height: '100%',
+  },
+  welcomeTitle: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  welcomeSubtitle: {
+    fontSize: 16,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    marginBottom: 32,
+    maxWidth: 280,
+  },
+  emptyActions: {
+    flexDirection: 'row',
+    gap: 16,
+    width: '100%',
+    maxWidth: 400,
+  },
+  actionCard: {
+    flex: 1,
+    borderRadius: 16,
+    overflow: 'hidden',
+    ...SHADOWS.medium,
+  },
+  actionCardGradient: {
+    padding: 20,
+    alignItems: 'center',
+    minHeight: 140,
+    justifyContent: 'center',
+  },
+  actionCardTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text,
+    marginTop: 12,
+  },
+  actionCardSubtitle: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 4,
+  },
+  headerSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 20,
+    paddingTop: 8,
+  },
+  headerLogo: {
+    width: 60,
+    height: 60,
+    marginRight: 16,
+  },
+  headerInfo: {
+    flex: 1,
   },
   teamName: {
     fontSize: 24,
@@ -626,303 +487,262 @@ const styles = StyleSheet.create({
   memberCount: {
     fontSize: 14,
     color: COLORS.textSecondary,
-    marginTop: 4,
+    marginTop: 2,
   },
-  adminActions: {
+  quickActions: {
     flexDirection: 'row',
     paddingHorizontal: 20,
-    paddingBottom: 16,
     gap: 12,
+    marginBottom: 8,
   },
-  adminButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    gap: 6,
-  },
-  adminButtonText: {
-    color: COLORS.accent,
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  requestBadge: {
-    backgroundColor: COLORS.accent,
-    borderRadius: 10,
-    minWidth: 18,
-    height: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 4,
-    marginLeft: 4,
-  },
-  requestBadgeText: {
-    color: COLORS.white,
-    fontSize: 10,
-    fontWeight: 'bold',
-  },
-  listContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-  },
-  memberCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-  },
-  memberAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: COLORS.primaryLight,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  memberInfo: {
+  quickActionButton: {
     flex: 1,
+    borderRadius: 12,
+    overflow: 'hidden',
+    ...SHADOWS.small,
   },
-  memberNameRow: {
+  quickActionGradient: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  memberName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.text,
-  },
-  youBadge: {
-    fontSize: 12,
-    color: COLORS.accent,
-    marginLeft: 8,
-  },
-  memberBadges: {
-    flexDirection: 'row',
-    marginTop: 6,
+    justifyContent: 'center',
+    paddingVertical: 14,
     gap: 8,
   },
-  roleBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 6,
-    gap: 4,
-  },
-  roleText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  adminBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.accent + '30',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 6,
-    gap: 4,
-  },
-  adminText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: COLORS.accent,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 40,
-  },
-  emptyTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.text,
-    marginTop: 16,
-  },
-  emptyText: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: 8,
-  },
-  emptyActions: {
-    marginTop: 32,
-    width: '100%',
-    maxWidth: 280,
-    gap: 12,
-  },
-  emptyButton: {
-    width: '100%',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalContent: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 20,
-    padding: 24,
-    width: '100%',
-    maxWidth: 400,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: COLORS.text,
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  modalButtons: {
-    flexDirection: 'row',
-    marginTop: 16,
-  },
-  actionSheet: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: COLORS.primary,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-  },
-  actionSheetTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: COLORS.text,
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  actionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    gap: 16,
-  },
-  actionItemDanger: {
-    borderBottomWidth: 0,
-  },
-  actionItemText: {
-    fontSize: 16,
-    color: COLORS.text,
-  },
-  cancelButton: {
-    marginTop: 16,
-  },
-  roleItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    marginBottom: 8,
-    backgroundColor: COLORS.surface,
-    gap: 12,
-  },
-  roleItemSelected: {
-    backgroundColor: COLORS.surfaceLight,
-    borderWidth: 1,
-    borderColor: COLORS.accent,
-  },
-  roleItemText: {
-    flex: 1,
-    fontSize: 16,
-    color: COLORS.text,
-  },
-  inviteCodeContainer: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: 20,
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  inviteCodeLabel: {
+  quickActionText: {
+    color: COLORS.white,
     fontSize: 14,
-    color: COLORS.textSecondary,
-    marginBottom: 8,
+    fontWeight: '600',
   },
-  inviteCode: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: COLORS.accent,
-    letterSpacing: 4,
-  },
-  fullModalContainer: {
+  quickActionButtonOutline: {
     flex: 1,
-    backgroundColor: COLORS.primary,
-    marginTop: 50,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: COLORS.accent,
+    gap: 8,
   },
-  fullModalHeader: {
+  quickActionTextOutline: {
+    color: COLORS.accent,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  section: {
+    marginTop: 24,
+    paddingHorizontal: 20,
+  },
+  sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 20,
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  seeAllText: {
+    fontSize: 14,
+    color: COLORS.accent,
+    fontWeight: '500',
+  },
+  eventCard: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginBottom: 12,
+    ...SHADOWS.small,
+  },
+  eventCardGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+  },
+  eventIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: COLORS.accentGlow,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 14,
+  },
+  matchIconContainer: {
+    backgroundColor: 'rgba(255, 179, 0, 0.2)',
+  },
+  eventInfo: {
+    flex: 1,
+  },
+  eventDate: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  eventTime: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  eventLocationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+    gap: 4,
+  },
+  eventLocation: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+  },
+  eventAttendance: {
+    alignItems: 'center',
+    backgroundColor: COLORS.success + '20',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  attendanceCount: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.success,
+  },
+  attendanceLabel: {
+    fontSize: 10,
+    color: COLORS.success,
+    textTransform: 'uppercase',
+  },
+  matchTeams: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  matchBadge: {
+    backgroundColor: COLORS.warning + '20',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 6,
+  },
+  matchBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.warning,
+    textTransform: 'uppercase',
+  },
+  emptyCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: 32,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderStyle: 'dashed',
+  },
+  emptyText: {
+    fontSize: 14,
+    color: COLORS.textMuted,
+    marginTop: 8,
+  },
+  standingsCard: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    ...SHADOWS.small,
+  },
+  standingsGradient: {
+    padding: 16,
+  },
+  standingsHeader: {
+    flexDirection: 'row',
+    paddingBottom: 12,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
+    marginBottom: 4,
   },
-  fullModalTitle: {
+  standingsRank: {
+    width: 30,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
+  standingsTeam: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
+  standingsStat: {
+    width: 36,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+    textAlign: 'center',
+  },
+  standingsRow: {
+    flexDirection: 'row',
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  standingsRowHighlight: {
+    backgroundColor: COLORS.accentGlow,
+    marginHorizontal: -16,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+  },
+  standingsRankText: {
+    width: 30,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  standingsRankFirst: {
+    color: COLORS.warning,
+  },
+  standingsTeamText: {
+    flex: 1,
+    fontSize: 14,
+    color: COLORS.text,
+  },
+  standingsTeamHighlight: {
+    color: COLORS.accent,
+    fontWeight: '600',
+  },
+  standingsStatText: {
+    width: 36,
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+  },
+  joinLeagueCard: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    ...SHADOWS.medium,
+  },
+  joinLeagueGradient: {
+    padding: 24,
+    alignItems: 'center',
+  },
+  joinLeagueTitle: {
     fontSize: 20,
     fontWeight: '600',
     color: COLORS.text,
-  },
-  requestCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-  },
-  requestInfo: {
-    flex: 1,
-  },
-  requestName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.text,
-  },
-  requestDate: {
-    fontSize: 12,
-    color: COLORS.textMuted,
-    marginTop: 4,
-  },
-  requestActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  requestButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  approveButton: {
-    backgroundColor: COLORS.success,
-  },
-  denyButton: {
-    backgroundColor: COLORS.error,
-  },
-  emptyRequests: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyRequestsText: {
-    fontSize: 16,
-    color: COLORS.textMuted,
     marginTop: 12,
+  },
+  joinLeagueSubtitle: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    marginTop: 8,
+    maxWidth: 240,
+  },
+  joinLeagueButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 16,
+    gap: 4,
+  },
+  joinLeagueButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.accent,
   },
 });
