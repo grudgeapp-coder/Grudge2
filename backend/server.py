@@ -899,6 +899,8 @@ async def create_practice(team_id: str, practice_data: PracticeCreate, request: 
                 {"team_id": team_id, "practice_id": practice_id}
             )
     
+    # Remove _id before returning
+    practice.pop("_id", None)
     return practice
 
 @api_router.get("/teams/{team_id}/practices")
