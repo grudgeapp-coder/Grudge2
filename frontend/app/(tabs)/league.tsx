@@ -316,6 +316,154 @@ export default function LeagueScreen() {
     );
   };
 
+  const initializeScoreEntry = async (match: Match) => {
+    if (!selectedLeague) return;
+    
+    // Get opposing team members
+    const isHome = selectedTeam?.team_id === match.home_team_id;
+    const opposingTeamId = isHome ? match.away_team_id : match.home_team_id;
+    
+    try {
+      const team = await teamsAPI.get(opposingTeamId);
+      setOpposingTeamMembers(team.members);
+    } catch (error) {
+      console.error('Failed to fetch opposing team:', error);
+    }
+    
+    // Get active season for game counts
+    const activeSeason = seasons.find(s => s.status === 'active');
+    const doublesCount = activeSeason?.doubles_per_match || 3;
+    const singlesCount = activeSeason?.singles_per_match || 2;
+    const setsToWin = activeSeason?.sets_to_win || 1;
+    const totalSets = setsToWin * 2 - 1; // Best of 1=1 set, 2=3 sets, 3=5 sets
+    
+    // Initialize games array
+    const initialGames = [];
+    
+    // Add doubles games
+    for (let i = 1; i <= doublesCount; i++) {
+      initialGames.push({
+        game_type: 'doubles' as const,
+        game_number: i,
+        home_players: [] as string[],
+        away_players: [] as string[],
+        sets: Array(totalSets).fill(null).map(() => ({ home_score: 0, away_score: 0 })),
+        winner: null as 'home' | 'away' | null,
+      });
+    }
+    
+    // Add singles games
+    for (let i = 1; i <= singlesCount; i++) {
+      initialGames.push({
+        game_type: 'singles' as const,
+        game_number: i,
+        home_players: [] as string[],
+        away_players: [] as string[],
+        sets: Array(totalSets).fill(null).map(() => ({ home_score: 0, away_score: 0 })),
+        winner: null as 'home' | 'away' | null,
+      });
+    }
+    
+    setGames(initialGames);
+    setSelectedMatch(match);
+    setShowMatchScoreModal(true);
+  };
+
+  const updateGamePlayer = (gameIndex: number, team: 'home' | 'away', playerIndex: number, playerId: string) => {
+    const newGames = [...games];
+    const players = team === 'home' ? newGames[gameIndex].home_players : newGames[gameIndex].away_players;
+    
+    if (playerIndex < players.length) {
+      players[playerIndex] = playerId;
+    } else {
+      players.push(playerId);
+    }
+    
+    if (team === 'home') {
+      newGames[gameIndex].home_players = players;
+    } else {
+      newGames[gameIndex].away_players = players;
+    }
+    
+    setGames(newGames);
+  };
+
+  const updateSetScore = (gameIndex: number, setIndex: number, team: 'home' | 'away', score: number) => {
+    const newGames = [...games];
+    if (team === 'home') {
+      newGames[gameIndex].sets[setIndex].home_score = score;
+    } else {
+      newGames[gameIndex].sets[setIndex].away_score = score;
+    }
+    
+    // Determine game winner based on sets won
+    const homeWins = newGames[gameIndex].sets.filter(s => s.home_score > s.away_score).length;
+    const awayWins = newGames[gameIndex].sets.filter(s => s.away_score > s.home_score).length;
+    const setsNeeded = Math.ceil(newGames[gameIndex].sets.length / 2);
+    
+    if (homeWins >= setsNeeded) {
+      newGames[gameIndex].winner = 'home';
+    } else if (awayWins >= setsNeeded) {
+      newGames[gameIndex].winner = 'away';
+    } else {
+      newGames[gameIndex].winner = null;
+    }
+    
+    setGames(newGames);
+  };
+
+  const calculateMatchScore = () => {
+    const homeWins = games.filter(g => g.winner === 'home').length;
+    const awayWins = games.filter(g => g.winner === 'away').length;
+    return { homeWins, awayWins };
+  };
+
+  const handleSubmitScore = async () => {
+    if (!selectedMatch) return;
+    
+    const { homeWins, awayWins } = calculateMatchScore();
+    
+    // Validate all games have winners
+    const incompleteGames = games.filter(g => g.winner === null);
+    if (incompleteGames.length > 0) {
+      Alert.alert('Error', 'Please complete all game scores');
+      return;
+    }
+    
+    setLoading(true);
+    try {
+      await matchesAPI.submitScore(selectedMatch.match_id, {
+        games: games,
+        home_final_score: homeWins,
+        away_final_score: awayWins,
+        winner_team_id: homeWins > awayWins ? selectedMatch.home_team_id : selectedMatch.away_team_id,
+      });
+      
+      await fetchSeasons();
+      setShowMatchScoreModal(false);
+      setGames([]);
+      Alert.alert('Success', 'Score submitted! The opposing team will be notified to confirm.');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to submit score');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleConfirmScore = async (matchId: string) => {
+    setLoading(true);
+    try {
+      await matchesAPI.confirmScore(matchId);
+      await fetchSeasons();
+      await fetchLeagues(); // Refresh standings
+      Alert.alert('Success', 'Score confirmed! Standings have been updated.');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to confirm score');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const resetSeasonForm = () => {
     setSeasonName('');
     setRoundsRobin('1');
