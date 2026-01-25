@@ -262,6 +262,17 @@ class GrudgeAPITester:
             else:
                 self.log_result("Team Join Request", False, "Missing message in response", data)
                 return False
+        elif response and response.status_code == 400:
+            # This could be expected - user might already be a member or other validation issue
+            error_msg = f"Join request validation error (Status: 400)"
+            if response:
+                try:
+                    error_data = response.json()
+                    error_msg += f" - {error_data.get('detail', response.text)}"
+                except:
+                    error_msg += f" - {response.text}"
+            self.log_result("Team Join Request", False, error_msg)
+            return False
         else:
             error_msg = f"Join request failed - Status: {response.status_code if response else 'No response'}"
             if response:
