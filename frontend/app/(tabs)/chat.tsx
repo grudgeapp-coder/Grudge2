@@ -9,16 +9,25 @@ import {
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
+  Alert,
+  Modal,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS } from '../../src/utils/constants';
+import { COLORS, SHADOWS } from '../../src/utils/constants';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { useTeam } from '../../src/contexts/TeamContext';
-import { chatAPI } from '../../src/services/api';
-import { Chat, ChatMessage } from '../../src/types';
+import { chatAPI, leaguesAPI } from '../../src/services/api';
+import { Chat, ChatMessage, League } from '../../src/types';
 
+type ChatScope = 'team' | 'league' | 'inter-team';
 type ChatFilter = 'all' | 'today' | 'week' | 'month';
+
+interface LeagueTeamInfo {
+  team_id: string;
+  team_name: string;
+}
 
 export default function ChatScreen() {
   const { user } = useAuth();
@@ -28,16 +37,77 @@ export default function ChatScreen() {
   const [filter, setFilter] = useState<ChatFilter>('all');
   const [refreshing, setRefreshing] = useState(false);
   const flatListRef = useRef<FlatList>(null);
+  
+  // Chat scope state
+  const [chatScope, setChatScope] = useState<ChatScope>('team');
+  const [showScopeModal, setShowScopeModal] = useState(false);
+  const [leagues, setLeagues] = useState<League[]>([]);
+  const [selectedLeague, setSelectedLeague] = useState<League | null>(null);
+  const [leagueTeams, setLeagueTeams] = useState<LeagueTeamInfo[]>([]);
+  const [selectedInterTeam, setSelectedInterTeam] = useState<LeagueTeamInfo | null>(null);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+
+  // Fetch leagues to determine if inter-team/league chat is available
+  const fetchLeagues = useCallback(async () => {
+    try {
+      const data = await leaguesAPI.getAll();
+      setLeagues(data);
+      if (data.length > 0) {
+        setSelectedLeague(data[0]);
+        // Get other teams in the league (excluding current team)
+        const otherTeams = data[0].teams.filter(
+          (t: LeagueTeamInfo) => t.team_id !== selectedTeam?.team_id
+        );
+        setLeagueTeams(otherTeams);
+      }
+    } catch (error) {
+      console.error('Failed to fetch leagues:', error);
+    }
+  }, [selectedTeam]);
+
+  useEffect(() => {
+    if (selectedTeam) {
+      fetchLeagues();
+    }
+  }, [selectedTeam, fetchLeagues]);
+
+  const getChatReferenceId = useCallback(() => {
+    if (chatScope === 'team') {
+      return selectedTeam?.team_id || '';
+    } else if (chatScope === 'league') {
+      return selectedLeague?.league_id || '';
+    } else if (chatScope === 'inter-team' && selectedInterTeam) {
+      // For inter-team chat, use a combined ID (sorted to ensure consistency)
+      const ids = [selectedTeam?.team_id, selectedInterTeam.team_id].sort();
+      return `interteam_${ids[0]}_${ids[1]}`;
+    }
+    return selectedTeam?.team_id || '';
+  }, [chatScope, selectedTeam, selectedLeague, selectedInterTeam]);
+
+  const getChatType = useCallback(() => {
+    if (chatScope === 'league') return 'league';
+    if (chatScope === 'inter-team') return 'interteam';
+    return 'team';
+  }, [chatScope]);
 
   const fetchChat = useCallback(async () => {
     if (!selectedTeam) return;
+    
+    const refId = getChatReferenceId();
+    if (!refId) return;
+    
     try {
-      const data = await chatAPI.get('team', selectedTeam.team_id);
+      const data = await chatAPI.get(getChatType(), refId);
       setChat(data);
-    } catch (error) {
-      console.error('Failed to fetch chat:', error);
+    } catch (error: any) {
+      // If chat doesn't exist yet, set empty
+      if (error.response?.status === 404) {
+        setChat({ chat_id: '', chat_type: getChatType(), reference_id: refId, messages: [], team_ids: [] });
+      } else {
+        console.error('Failed to fetch chat:', error);
+      }
     }
-  }, [selectedTeam]);
+  }, [selectedTeam, getChatReferenceId, getChatType]);
 
   useEffect(() => {
     fetchChat();
@@ -56,14 +126,46 @@ export default function ChatScreen() {
   const handleSend = async () => {
     if (!selectedTeam || !message.trim()) return;
     
+    const refId = getChatReferenceId();
+    if (!refId) return;
+    
     try {
-      await chatAPI.sendMessage('team', selectedTeam.team_id, message.trim());
+      await chatAPI.sendMessage(getChatType(), refId, message.trim());
       setMessage('');
       await fetchChat();
       setTimeout(() => flatListRef.current?.scrollToEnd(), 100);
     } catch (error) {
       console.error('Failed to send message:', error);
+      Alert.alert('Error', 'Failed to send message');
     }
+  };
+
+  const handleClearChat = async () => {
+    if (!selectedTeam) return;
+    
+    const refId = getChatReferenceId();
+    if (!refId) return;
+    
+    try {
+      await chatAPI.clearMessages(getChatType(), refId);
+      setChat(prev => prev ? { ...prev, messages: [] } : null);
+      setShowClearConfirm(false);
+      Alert.alert('Success', 'Chat cleared');
+    } catch (error) {
+      console.error('Failed to clear chat:', error);
+      Alert.alert('Error', 'Failed to clear chat');
+    }
+  };
+
+  const handleScopeChange = (scope: ChatScope, interTeam?: LeagueTeamInfo) => {
+    setChatScope(scope);
+    if (scope === 'inter-team' && interTeam) {
+      setSelectedInterTeam(interTeam);
+    } else {
+      setSelectedInterTeam(null);
+    }
+    setShowScopeModal(false);
+    setChat(null); // Clear current chat while loading new one
   };
 
   const filterMessages = (messages: ChatMessage[]): ChatMessage[] => {
@@ -105,6 +207,22 @@ export default function ChatScreen() {
     }
   };
 
+  const getScopeTitle = () => {
+    if (chatScope === 'team') return 'Team Chat';
+    if (chatScope === 'league') return 'League Chat';
+    if (chatScope === 'inter-team' && selectedInterTeam) {
+      return `Chat with ${selectedInterTeam.team_name}`;
+    }
+    return 'Chat';
+  };
+
+  const getScopeIcon = () => {
+    if (chatScope === 'team') return 'account-group';
+    if (chatScope === 'league') return 'trophy';
+    if (chatScope === 'inter-team') return 'account-multiple';
+    return 'chat';
+  };
+
   const renderMessage = ({ item, index }: { item: ChatMessage; index: number }) => {
     const isCurrentUser = item.sender_id === user?.user_id;
     const messages = filterMessages(chat?.messages || []);
@@ -140,6 +258,8 @@ export default function ChatScreen() {
     );
   };
 
+  const isInLeague = leagues.length > 0;
+
   if (!selectedTeam) {
     return (
       <SafeAreaView style={styles.container} edges={['bottom']}>
@@ -163,7 +283,27 @@ export default function ChatScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Team Chat</Text>
+          <View style={styles.headerTop}>
+            <TouchableOpacity 
+              style={styles.scopeSelector}
+              onPress={() => isInLeague && setShowScopeModal(true)}
+              disabled={!isInLeague}
+            >
+              <MaterialCommunityIcons name={getScopeIcon()} size={20} color={COLORS.accent} />
+              <Text style={styles.headerTitle}>{getScopeTitle()}</Text>
+              {isInLeague && (
+                <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
+              )}
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.clearButton}
+              onPress={() => setShowClearConfirm(true)}
+            >
+              <MaterialCommunityIcons name="delete-outline" size={22} color={COLORS.textSecondary} />
+            </TouchableOpacity>
+          </View>
+          
           <View style={styles.filterContainer}>
             {(['all', 'today', 'week', 'month'] as ChatFilter[]).map((f) => (
               <TouchableOpacity
@@ -227,6 +367,125 @@ export default function ChatScreen() {
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+
+      {/* Chat Scope Selection Modal */}
+      <Modal visible={showScopeModal} transparent animationType="fade">
+        <TouchableOpacity 
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setShowScopeModal(false)}
+        >
+          <View style={styles.scopeModalContent}>
+            <Text style={styles.scopeModalTitle}>Select Chat</Text>
+            
+            {/* Team Chat Option */}
+            <TouchableOpacity 
+              style={[styles.scopeOption, chatScope === 'team' && styles.scopeOptionActive]}
+              onPress={() => handleScopeChange('team')}
+            >
+              <View style={styles.scopeOptionIcon}>
+                <MaterialCommunityIcons name="account-group" size={24} color={chatScope === 'team' ? COLORS.accent : COLORS.textSecondary} />
+              </View>
+              <View style={styles.scopeOptionContent}>
+                <Text style={[styles.scopeOptionTitle, chatScope === 'team' && styles.scopeOptionTitleActive]}>
+                  Team Chat
+                </Text>
+                <Text style={styles.scopeOptionSubtitle}>Chat with your team members</Text>
+              </View>
+              {chatScope === 'team' && (
+                <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
+              )}
+            </TouchableOpacity>
+
+            {/* League Chat Option */}
+            {selectedLeague && (
+              <TouchableOpacity 
+                style={[styles.scopeOption, chatScope === 'league' && styles.scopeOptionActive]}
+                onPress={() => handleScopeChange('league')}
+              >
+                <View style={styles.scopeOptionIcon}>
+                  <MaterialCommunityIcons name="trophy" size={24} color={chatScope === 'league' ? COLORS.accent : COLORS.textSecondary} />
+                </View>
+                <View style={styles.scopeOptionContent}>
+                  <Text style={[styles.scopeOptionTitle, chatScope === 'league' && styles.scopeOptionTitleActive]}>
+                    League Chat
+                  </Text>
+                  <Text style={styles.scopeOptionSubtitle}>{selectedLeague.name} - All teams</Text>
+                </View>
+                {chatScope === 'league' && (
+                  <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
+                )}
+              </TouchableOpacity>
+            )}
+
+            {/* Inter-team Chat Options */}
+            {leagueTeams.length > 0 && (
+              <>
+                <Text style={styles.scopeSectionTitle}>Chat with Other Teams</Text>
+                <ScrollView style={styles.teamsList} showsVerticalScrollIndicator={false}>
+                  {leagueTeams.map((team) => (
+                    <TouchableOpacity 
+                      key={team.team_id}
+                      style={[
+                        styles.scopeOption, 
+                        chatScope === 'inter-team' && selectedInterTeam?.team_id === team.team_id && styles.scopeOptionActive
+                      ]}
+                      onPress={() => handleScopeChange('inter-team', team)}
+                    >
+                      <View style={styles.scopeOptionIcon}>
+                        <MaterialCommunityIcons 
+                          name="account-multiple" 
+                          size={24} 
+                          color={chatScope === 'inter-team' && selectedInterTeam?.team_id === team.team_id ? COLORS.accent : COLORS.textSecondary} 
+                        />
+                      </View>
+                      <View style={styles.scopeOptionContent}>
+                        <Text style={[
+                          styles.scopeOptionTitle, 
+                          chatScope === 'inter-team' && selectedInterTeam?.team_id === team.team_id && styles.scopeOptionTitleActive
+                        ]}>
+                          {team.team_name}
+                        </Text>
+                        <Text style={styles.scopeOptionSubtitle}>Private team-to-team chat</Text>
+                      </View>
+                      {chatScope === 'inter-team' && selectedInterTeam?.team_id === team.team_id && (
+                        <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </>
+            )}
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Clear Chat Confirmation Modal */}
+      <Modal visible={showClearConfirm} transparent animationType="fade">
+        <View style={styles.confirmModalOverlay}>
+          <View style={styles.confirmModalContent}>
+            <MaterialCommunityIcons name="delete-alert" size={48} color={COLORS.error} />
+            <Text style={styles.confirmModalTitle}>Clear Chat?</Text>
+            <Text style={styles.confirmModalText}>
+              This will clear all messages from this chat view. This action cannot be undone.
+            </Text>
+            <View style={styles.confirmModalButtons}>
+              <TouchableOpacity 
+                style={styles.confirmCancelButton}
+                onPress={() => setShowClearConfirm(false)}
+              >
+                <Text style={styles.confirmCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.confirmDeleteButton}
+                onPress={handleClearChat}
+              >
+                <Text style={styles.confirmDeleteText}>Clear</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -245,11 +504,30 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  scopeSelector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: 'bold',
     color: COLORS.text,
-    marginBottom: 12,
+  },
+  clearButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: COLORS.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   filterContainer: {
     flexDirection: 'row',
@@ -292,6 +570,7 @@ const styles = StyleSheet.create({
     color: COLORS.accent,
     marginBottom: 4,
     marginLeft: 12,
+    fontWeight: '600',
   },
   messageBubble: {
     borderRadius: 16,
@@ -390,5 +669,131 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.textMuted,
     marginTop: 4,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'flex-end',
+  },
+  scopeModalContent: {
+    backgroundColor: COLORS.primaryLight,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    maxHeight: '70%',
+  },
+  scopeModalTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: COLORS.text,
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  scopeOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 12,
+    backgroundColor: COLORS.surface,
+    marginBottom: 8,
+  },
+  scopeOptionActive: {
+    backgroundColor: COLORS.accentGlow,
+    borderWidth: 1,
+    borderColor: COLORS.accent,
+  },
+  scopeOptionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  scopeOptionContent: {
+    flex: 1,
+  },
+  scopeOptionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  scopeOptionTitleActive: {
+    color: COLORS.accent,
+  },
+  scopeOptionSubtitle: {
+    fontSize: 13,
+    color: COLORS.textMuted,
+    marginTop: 2,
+  },
+  scopeSectionTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+    marginTop: 16,
+    marginBottom: 12,
+    paddingLeft: 4,
+  },
+  teamsList: {
+    maxHeight: 200,
+  },
+  confirmModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  confirmModalContent: {
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    width: '100%',
+    maxWidth: 320,
+    ...SHADOWS.large,
+  },
+  confirmModalTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: COLORS.text,
+    marginTop: 16,
+  },
+  confirmModalText: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    marginTop: 8,
+    lineHeight: 20,
+  },
+  confirmModalButtons: {
+    flexDirection: 'row',
+    marginTop: 24,
+    gap: 12,
+  },
+  confirmCancelButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+  },
+  confirmCancelText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  confirmDeleteButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: COLORS.error,
+    alignItems: 'center',
+  },
+  confirmDeleteText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.white,
   },
 });
