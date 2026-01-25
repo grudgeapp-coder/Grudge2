@@ -43,6 +43,7 @@ export default function LeagueScreen() {
   const [doublesPerMatch, setDoublesPerMatch] = useState('3');
   const [singlesPerMatch, setSinglesPerMatch] = useState('2');
   const [pointsToWin, setPointsToWin] = useState('11');
+  const [setsToWin, setSetsToWin] = useState('1'); // Best of X sets (1 = single set, 2 = best of 3, 3 = best of 5)
 
   const isAdmin = selectedTeam?.members.find(m => m.user_id === user?.user_id)?.is_admin ?? false;
   const isLeagueManager = selectedLeague?.manager_user_ids.includes(user?.user_id || '') ?? false;
