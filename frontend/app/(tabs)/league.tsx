@@ -38,6 +38,8 @@ export default function LeagueScreen() {
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showTeamsModal, setShowTeamsModal] = useState(false);
+  const [showMatchScoreModal, setShowMatchScoreModal] = useState(false);
+  const [showSeasonMatches, setShowSeasonMatches] = useState(false);
   
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
