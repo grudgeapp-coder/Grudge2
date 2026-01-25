@@ -465,6 +465,42 @@ export default function LeagueScreen() {
     }
   };
 
+  const copyToClipboard = (text: string, label: string) => {
+    Clipboard.setString(text);
+    Alert.alert('Copied!', `${label} copied to clipboard: ${text}`);
+  };
+
+  const handleArchiveSeason = async () => {
+    if (!selectedLeague || !activeSeason) return;
+    
+    Alert.alert(
+      'Archive Season',
+      `Are you sure you want to archive "${activeSeason.name}"? This will complete the season and allow you to create a new one.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Archive',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await leaguesAPI.deleteSeason(selectedLeague.league_id, activeSeason.season_id);
+              await Promise.all([fetchLeagues(), fetchSeasons()]);
+              Alert.alert('Success', 'Season archived successfully');
+            } catch (error: any) {
+              Alert.alert('Error', error.response?.data?.detail || 'Failed to archive season');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const canCreateSeason = () => {
+    if (!selectedLeague) return false;
+    if (selectedLeague.active_season_id) return false;
+    return (selectedLeague.teams?.length || 0) >= 2;
+  };
+
   const resetSeasonForm = () => {
     setSeasonName('');
     setRoundsRobin('1');
