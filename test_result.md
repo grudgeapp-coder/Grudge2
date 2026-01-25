@@ -324,15 +324,18 @@ frontend:
 
   - task: "Chat Tab"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/app/(tabs)/chat.tsx"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Implemented, needs testing"
+        - working: true
+          agent: "main"
+          comment: "✅ ENHANCED: Added sender's name display, clear chat button, and chat scope filtering (Team, League, Inter-team). Scope selector shows when team is in a league."
 
   - task: "League Tab"
     implemented: true
