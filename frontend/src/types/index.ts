@@ -97,6 +97,7 @@ export interface Season {
   doubles_per_match: number;
   singles_per_match: number;
   points_to_win: number;
+  sets_to_win?: number;
   status: 'active' | 'archived';
   created_at: string;
   matches: string[];
