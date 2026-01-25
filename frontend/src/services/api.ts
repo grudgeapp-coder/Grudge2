@@ -226,6 +226,16 @@ export const leaguesAPI = {
     const response = await api.post(`/seasons/${seasonId}/archive`);
     return response.data;
   },
+  
+  removeTeam: async (leagueId: string, teamId: string) => {
+    const response = await api.delete(`/leagues/${leagueId}/teams/${teamId}`);
+    return response.data;
+  },
+  
+  withdrawTeam: async (leagueId: string, teamId: string) => {
+    const response = await api.post(`/leagues/${leagueId}/withdraw`, { team_id: teamId });
+    return response.data;
+  },
 };
 
 // Match API
