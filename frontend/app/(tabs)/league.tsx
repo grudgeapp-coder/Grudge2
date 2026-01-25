@@ -1459,6 +1459,56 @@ export default function LeagueScreen() {
           </ScrollView>
         </View>
       </Modal>
+
+      {/* Team Roster Modal */}
+      <Modal visible={showTeamRosterModal} transparent animationType="slide">
+        <View style={styles.rosterModalContainer}>
+          <View style={styles.rosterModalHeader}>
+            <Text style={styles.rosterModalTitle}>{viewingTeamRoster?.name || 'Team'} Roster</Text>
+            <TouchableOpacity onPress={() => { setShowTeamRosterModal(false); setViewingTeamRoster(null); }}>
+              <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+            </TouchableOpacity>
+          </View>
+          
+          <ScrollView style={styles.rosterModalContent}>
+            {viewingTeamRoster?.members.map((member) => (
+              <View key={member.user_id} style={styles.rosterMemberRow}>
+                {member.picture ? (
+                  <Image 
+                    source={{ uri: member.picture }} 
+                    style={styles.rosterMemberAvatar}
+                  />
+                ) : (
+                  <View style={styles.rosterMemberAvatarPlaceholder}>
+                    <MaterialCommunityIcons name="account" size={24} color={COLORS.textSecondary} />
+                  </View>
+                )}
+                <View style={styles.rosterMemberInfo}>
+                  <Text style={styles.rosterMemberName}>{member.name}</Text>
+                  <View style={styles.rosterMemberBadges}>
+                    <View style={styles.rosterRoleBadge}>
+                      <Text style={styles.rosterRoleText}>{member.role}</Text>
+                    </View>
+                    {member.is_admin && (
+                      <View style={styles.rosterAdminBadge}>
+                        <MaterialCommunityIcons name="shield-star" size={12} color={COLORS.accent} />
+                        <Text style={styles.rosterAdminText}>Admin</Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+              </View>
+            ))}
+            
+            {(!viewingTeamRoster?.members || viewingTeamRoster.members.length === 0) && (
+              <View style={styles.rosterEmptyState}>
+                <MaterialCommunityIcons name="account-group-outline" size={48} color={COLORS.textMuted} />
+                <Text style={styles.rosterEmptyText}>No members found</Text>
+              </View>
+            )}
+          </ScrollView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
