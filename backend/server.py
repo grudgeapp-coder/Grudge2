@@ -842,10 +842,27 @@ async def toggle_member_admin(team_id: str, member_user_id: str, request: Reques
     if not admin or not admin.get("is_admin"):
         raise HTTPException(status_code=403, detail="Admin access required")
     
+    # Prevent removing admin status if this would leave no admins
+    if not is_admin:
+        admins = [m for m in team.get("members", []) if m.get("is_admin")]
+        if len(admins) <= 1 and member_user_id in [a["user_id"] for a in admins]:
+            raise HTTPException(status_code=400, detail="Cannot remove the last admin. Assign another admin first.")
+    
     await db.teams.update_one(
         {"team_id": team_id, "members.user_id": member_user_id},
         {"$set": {"members.$.is_admin": is_admin}}
     )
+    
+    # Notify the user
+    target_member = next((m for m in team.get("members", []) if m["user_id"] == member_user_id), None)
+    if target_member and member_user_id != user.user_id:
+        await create_notification(
+            member_user_id,
+            "team",
+            "Admin Status Changed",
+            f"You are now {'an admin' if is_admin else 'no longer an admin'} of {team['name']}",
+            {"team_id": team_id}
+        )
     
     return {"message": "Admin status updated"}
 
