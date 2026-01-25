@@ -1301,6 +1301,102 @@ async def respond_league_join_request(league_id: str, request_id: str, request: 
     
     return {"message": f"Request {action}d"}
 
+@api_router.delete("/leagues/{league_id}/teams/{team_id}")
+async def remove_team_from_league(league_id: str, team_id: str, request: Request):
+    """League manager removes a team from the league"""
+    user = await require_auth(request)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    if user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    # Check team is in the league
+    team_in_league = any(t["team_id"] == team_id for t in league.get("teams", []))
+    if not team_in_league:
+        raise HTTPException(status_code=404, detail="Team not in league")
+    
+    # Remove team from league
+    await db.leagues.update_one(
+        {"league_id": league_id},
+        {"$pull": {"teams": {"team_id": team_id}}}
+    )
+    
+    # Clear team's league_id
+    await db.teams.update_one(
+        {"team_id": team_id},
+        {"$set": {"league_id": None}}
+    )
+    
+    # Notify team admins
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if team:
+        for member in team.get("members", []):
+            if member.get("is_admin"):
+                await create_notification(
+                    member["user_id"],
+                    "league_join",
+                    "Removed from League",
+                    f"Your team has been removed from {league['name']}",
+                    {"league_id": league_id}
+                )
+    
+    return {"message": "Team removed from league"}
+
+@api_router.post("/leagues/{league_id}/withdraw")
+async def withdraw_team_from_league(league_id: str, request: Request):
+    """Team admin withdraws their team from a league"""
+    user = await require_auth(request)
+    body = await request.json()
+    team_id = body.get("team_id")
+    
+    if not team_id:
+        raise HTTPException(status_code=400, detail="team_id required")
+    
+    # Check user is team admin
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    is_admin = any(m["user_id"] == user.user_id and m.get("is_admin") for m in team.get("members", []))
+    if not is_admin:
+        raise HTTPException(status_code=403, detail="Team admin access required")
+    
+    # Check team is in the specified league
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    team_in_league = any(t["team_id"] == team_id for t in league.get("teams", []))
+    if not team_in_league:
+        raise HTTPException(status_code=400, detail="Team not in this league")
+    
+    # Remove team from league
+    await db.leagues.update_one(
+        {"league_id": league_id},
+        {"$pull": {"teams": {"team_id": team_id}}}
+    )
+    
+    # Clear team's league_id
+    await db.teams.update_one(
+        {"team_id": team_id},
+        {"$set": {"league_id": None}}
+    )
+    
+    # Notify league managers
+    for manager_id in league.get("manager_user_ids", []):
+        await create_notification(
+            manager_id,
+            "league_join",
+            "Team Withdrew",
+            f"{team['name']} has withdrawn from the league",
+            {"league_id": league_id}
+        )
+    
+    return {"message": "Team withdrawn from league"}
+
 # ==================== SEASON ROUTES ====================
 
 @api_router.post("/leagues/{league_id}/seasons")
