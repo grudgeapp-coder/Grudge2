@@ -157,9 +157,14 @@ export default function LeagueScreen() {
       return;
     }
     
+    if (!selectedTeam) {
+      Alert.alert('Error', 'No team selected');
+      return;
+    }
+    
     setLoading(true);
     try {
-      const league = await leaguesAPI.create(leagueName.trim());
+      const league = await leaguesAPI.create(leagueName.trim(), selectedTeam.team_id);
       await fetchLeagues();
       await refreshTeams();
       setSelectedLeague(league);
