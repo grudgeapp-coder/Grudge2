@@ -1098,10 +1098,14 @@ async def clear_chat_messages(chat_type: str, reference_id: str, request: Reques
 # ==================== LEAGUE ROUTES ====================
 
 @api_router.post("/leagues")
-async def create_league(league_data: LeagueCreate, request: Request):
+async def create_league(request: Request):
     user = await require_auth(request)
     body = await request.json()
+    name = body.get("name")
     team_id = body.get("team_id")
+    
+    if not name:
+        raise HTTPException(status_code=400, detail="League name required")
     
     # User must be admin of at least one team
     if team_id:
@@ -1129,7 +1133,7 @@ async def create_league(league_data: LeagueCreate, request: Request):
     
     league = {
         "league_id": league_id,
-        "name": league_data.name,
+        "name": name,
         "invite_code": invite_code,
         "manager_id": user.user_id,
         "manager_user_ids": [user.user_id],
