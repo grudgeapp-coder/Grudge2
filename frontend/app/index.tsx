@@ -1,30 +1,392 @@
-import { Text, View, StyleSheet, Image } from "react-native";
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Image, Dimensions, Platform, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { COLORS } from '../src/utils/constants';
+import { useAuth } from '../src/contexts/AuthContext';
+import Button from '../src/components/Button';
+import Input from '../src/components/Input';
 
-const EXPO_PUBLIC_BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+const { width } = Dimensions.get('window');
 
-export default function Index() {
-  console.log(EXPO_PUBLIC_BACKEND_URL, "EXPO_PUBLIC_BACKEND_URL");
+const FEATURES = [
+  {
+    icon: 'account-group',
+    title: 'Team Management',
+    description: 'Create and manage up to 5 teams with custom roles and invite codes',
+  },
+  {
+    icon: 'calendar-clock',
+    title: 'Practice Scheduling',
+    description: 'Schedule practices and track attendance with real-time RSVPs',
+  },
+  {
+    icon: 'chat',
+    title: 'Team Chat',
+    description: 'Stay connected with your team through instant messaging',
+  },
+  {
+    icon: 'trophy',
+    title: 'League Play',
+    description: 'Manage leagues, seasons, matches, and track standings',
+  },
+];
+
+export default function SplashScreen() {
+  const { user, loading, login, register, loginWithGoogle } = useAuth();
+  const [showAuth, setShowAuth] = useState(false);
+  const [isLogin, setIsLogin] = useState(true);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+
+  useEffect(() => {
+    if (user && !loading) {
+      router.replace('/(tabs)');
+    }
+  }, [user, loading]);
+
+  const handleEmailAuth = async () => {
+    setError('');
+    setAuthLoading(true);
+    
+    try {
+      if (isLogin) {
+        await login(email, password);
+      } else {
+        if (!name.trim()) {
+          setError('Please enter your name');
+          setAuthLoading(false);
+          return;
+        }
+        await register(email, password, name);
+      }
+      router.replace('/(tabs)');
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Authentication failed');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    try {
+      await loginWithGoogle();
+    } catch (err: any) {
+      setError('Google login failed');
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={COLORS.accent} />
+      </View>
+    );
+  }
+
+  if (user) {
+    return null;
+  }
 
   return (
-    <View style={styles.container}>
-      <Image
-        source={require("../assets/images/app-image.png")}
-        style={styles.image}
-      />
-    </View>
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Hero Section */}
+        <View style={styles.heroSection}>
+          <View style={styles.logoContainer}>
+            <MaterialCommunityIcons name="tennis" size={64} color={COLORS.accent} />
+          </View>
+          <Text style={styles.appName}>GRUDGE</Text>
+          <Text style={styles.tagline}>Pickleball Team Management</Text>
+          <Text style={styles.subtitle}>
+            Organize your team, schedule practices, manage leagues, and dominate the court
+          </Text>
+        </View>
+
+        {!showAuth ? (
+          <>
+            {/* Features Section */}
+            <View style={styles.featuresSection}>
+              {FEATURES.map((feature, index) => (
+                <View key={index} style={styles.featureCard}>
+                  <View style={styles.featureIconContainer}>
+                    <MaterialCommunityIcons
+                      name={feature.icon as any}
+                      size={32}
+                      color={COLORS.accent}
+                    />
+                  </View>
+                  <View style={styles.featureContent}>
+                    <Text style={styles.featureTitle}>{feature.title}</Text>
+                    <Text style={styles.featureDescription}>{feature.description}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+
+            {/* CTA Section */}
+            <View style={styles.ctaSection}>
+              <Button
+                title="Get Started"
+                onPress={() => setShowAuth(true)}
+                size="large"
+                style={styles.ctaButton}
+              />
+              <Text style={styles.ctaSubtext}>Join thousands of pickleball players</Text>
+            </View>
+          </>
+        ) : (
+          /* Auth Section */
+          <View style={styles.authSection}>
+            <View style={styles.authCard}>
+              <Text style={styles.authTitle}>
+                {isLogin ? 'Welcome Back' : 'Create Account'}
+              </Text>
+
+              {!isLogin && (
+                <Input
+                  label="Name"
+                  placeholder="Enter your name"
+                  value={name}
+                  onChangeText={setName}
+                  leftIcon={<MaterialCommunityIcons name="account" size={20} color={COLORS.textMuted} />}
+                />
+              )}
+
+              <Input
+                label="Email"
+                placeholder="Enter your email"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                leftIcon={<MaterialCommunityIcons name="email" size={20} color={COLORS.textMuted} />}
+              />
+
+              <Input
+                label="Password"
+                placeholder="Enter your password"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                leftIcon={<MaterialCommunityIcons name="lock" size={20} color={COLORS.textMuted} />}
+              />
+
+              {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+              <Button
+                title={isLogin ? 'Sign In' : 'Sign Up'}
+                onPress={handleEmailAuth}
+                loading={authLoading}
+                style={styles.authButton}
+              />
+
+              <View style={styles.divider}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>or</Text>
+                <View style={styles.dividerLine} />
+              </View>
+
+              <Button
+                title="Continue with Google"
+                onPress={handleGoogleLogin}
+                variant="outline"
+                icon={<MaterialCommunityIcons name="google" size={20} color={COLORS.accent} style={{ marginRight: 8 }} />}
+                style={styles.googleButton}
+              />
+
+              <View style={styles.switchAuth}>
+                <Text style={styles.switchAuthText}>
+                  {isLogin ? "Don't have an account? " : "Already have an account? "}
+                </Text>
+                <Text
+                  style={styles.switchAuthLink}
+                  onPress={() => {
+                    setIsLogin(!isLogin);
+                    setError('');
+                  }}
+                >
+                  {isLogin ? 'Sign Up' : 'Sign In'}
+                </Text>
+              </View>
+
+              <Button
+                title="Back"
+                onPress={() => setShowAuth(false)}
+                variant="secondary"
+                size="small"
+                style={styles.backButton}
+              />
+            </View>
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0c0c0c",
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: COLORS.background,
   },
-  image: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "contain",
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingBottom: 40,
+  },
+  heroSection: {
+    alignItems: 'center',
+    paddingTop: 40,
+    paddingBottom: 32,
+  },
+  logoContainer: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: COLORS.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+    borderWidth: 3,
+    borderColor: COLORS.accent,
+  },
+  appName: {
+    fontSize: 42,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    letterSpacing: 4,
+  },
+  tagline: {
+    fontSize: 16,
+    color: COLORS.accent,
+    marginTop: 4,
+    fontWeight: '500',
+  },
+  subtitle: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    marginTop: 12,
+    lineHeight: 22,
+    maxWidth: 300,
+  },
+  featuresSection: {
+    marginTop: 24,
+  },
+  featureCard: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 16,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.accent,
+  },
+  featureIconContainer: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: COLORS.primaryLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  featureContent: {
+    flex: 1,
+  },
+  featureTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text,
+    marginBottom: 4,
+  },
+  featureDescription: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    lineHeight: 20,
+  },
+  ctaSection: {
+    marginTop: 32,
+    alignItems: 'center',
+  },
+  ctaButton: {
+    width: '100%',
+    maxWidth: 300,
+  },
+  ctaSubtext: {
+    color: COLORS.textMuted,
+    fontSize: 14,
+    marginTop: 12,
+  },
+  authSection: {
+    marginTop: 16,
+  },
+  authCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    padding: 24,
+  },
+  authTitle: {
+    fontSize: 24,
+    fontWeight: '600',
+    color: COLORS.text,
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  errorText: {
+    color: COLORS.error,
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  authButton: {
+    marginTop: 8,
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 24,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: COLORS.border,
+  },
+  dividerText: {
+    color: COLORS.textMuted,
+    marginHorizontal: 16,
+    fontSize: 14,
+  },
+  googleButton: {
+    borderColor: COLORS.accent,
+  },
+  switchAuth: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 24,
+  },
+  switchAuthText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+  },
+  switchAuthLink: {
+    color: COLORS.accent,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  backButton: {
+    marginTop: 16,
   },
 });
