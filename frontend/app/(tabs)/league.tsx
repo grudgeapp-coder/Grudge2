@@ -1381,7 +1381,7 @@ const styles = StyleSheet.create({
   inviteCodeContainer: { flexDirection: 'row', alignItems: 'center', marginTop: 12, backgroundColor: COLORS.surface, padding: 12, borderRadius: 8, gap: 8 },
   inviteCodeLabel: { fontSize: 14, color: COLORS.textSecondary },
   inviteCode: { fontSize: 16, fontWeight: 'bold', color: COLORS.accent, letterSpacing: 2, flex: 1 },
-  archiveSeasonButton: { padding: 6, backgroundColor: COLORS.warning + '20', borderRadius: 8 },
+  deleteSeasonButton: { padding: 6, backgroundColor: COLORS.error + '20', borderRadius: 8 },
   needMoreTeamsCard: { margin: 20, padding: 24, backgroundColor: COLORS.warning + '15', borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: COLORS.warning + '30' },
   needMoreTeamsText: { fontSize: 14, color: COLORS.warning, fontWeight: '600', textAlign: 'center', marginTop: 8 },
   needMoreTeamsSubtext: { fontSize: 12, color: COLORS.textMuted, textAlign: 'center', marginTop: 4 },
