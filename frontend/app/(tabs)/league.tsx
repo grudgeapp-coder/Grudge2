@@ -901,6 +901,74 @@ export default function LeagueScreen() {
           )}
         </View>
       </Modal>
+
+      {/* Season Matches Management Modal (for League Manager) */}
+      <Modal visible={showSeasonMatches} transparent animationType="slide">
+        <View style={styles.seasonMatchesContainer}>
+          <View style={styles.seasonMatchesHeader}>
+            <Text style={styles.seasonMatchesTitle}>Manage Season Matches</Text>
+            <TouchableOpacity onPress={() => setShowSeasonMatches(false)}>
+              <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+            </TouchableOpacity>
+          </View>
+          
+          <ScrollView style={styles.seasonMatchesList}>
+            {matches.map((match) => (
+              <View key={match.match_id} style={styles.seasonMatchItem}>
+                <View style={styles.seasonMatchTeams}>
+                  <Text style={styles.seasonMatchTeamName}>{match.home_team_name}</Text>
+                  <Text style={styles.seasonMatchVs}>vs</Text>
+                  <Text style={styles.seasonMatchTeamName}>{match.away_team_name}</Text>
+                </View>
+                
+                <View style={styles.seasonMatchDetails}>
+                  {match.date ? (
+                    <View style={styles.seasonMatchDateRow}>
+                      <MaterialCommunityIcons name="calendar" size={16} color={COLORS.textSecondary} />
+                      <Text style={styles.seasonMatchDateText}>{match.date} {match.time}</Text>
+                      {match.location && (
+                        <>
+                          <MaterialCommunityIcons name="map-marker" size={16} color={COLORS.textSecondary} />
+                          <Text style={styles.seasonMatchDateText}>{match.location}</Text>
+                        </>
+                      )}
+                    </View>
+                  ) : (
+                    <Text style={styles.seasonMatchUnscheduled}>Not scheduled</Text>
+                  )}
+                </View>
+                
+                <View style={styles.seasonMatchActions}>
+                  <TouchableOpacity
+                    style={styles.seasonMatchActionBtn}
+                    onPress={() => {
+                      setSelectedMatch(match);
+                      setScheduleDate(match.date || '');
+                      setScheduleTime(match.time || '');
+                      setScheduleLocation(match.location || '');
+                      setShowSeasonMatches(false);
+                      setShowScheduleModal(true);
+                    }}
+                  >
+                    <MaterialCommunityIcons name="calendar-edit" size={18} color={COLORS.accent} />
+                    <Text style={styles.seasonMatchActionText}>Schedule</Text>
+                  </TouchableOpacity>
+                </View>
+                
+                <View style={[
+                  styles.seasonMatchStatusBadge,
+                  match.status === 'confirmed' && styles.seasonMatchStatusConfirmed,
+                  match.status === 'completed' && styles.seasonMatchStatusCompleted,
+                ]}>
+                  <Text style={styles.seasonMatchStatusText}>
+                    {match.status.charAt(0).toUpperCase() + match.status.slice(1)}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
