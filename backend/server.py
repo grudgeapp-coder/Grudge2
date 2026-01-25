@@ -1081,6 +1081,8 @@ async def create_league(league_data: LeagueCreate, request: Request):
         {"$set": {"league_id": league_id}}
     )
     
+    # Remove _id before returning
+    league.pop("_id", None)
     return league
 
 @api_router.get("/leagues")
