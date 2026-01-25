@@ -1099,6 +1099,126 @@ export default function LeagueScreen() {
         </View>
       </Modal>
 
+      {/* Match Score Input Modal */}
+      <Modal visible={showMatchScoreModal} transparent animationType="slide">
+        <View style={styles.scoreModalContainer}>
+          <View style={styles.scoreModalHeader}>
+            <Text style={styles.scoreModalTitle}>Enter Match Score</Text>
+            <TouchableOpacity onPress={() => { setShowMatchScoreModal(false); setGames([]); }}>
+              <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+            </TouchableOpacity>
+          </View>
+          
+          {selectedMatch && (
+            <ScrollView style={styles.scoreModalContent}>
+              <View style={styles.scoreMatchHeader}>
+                <Text style={styles.scoreTeamName}>{selectedMatch.home_team_name}</Text>
+                <Text style={styles.scoreVs}>vs</Text>
+                <Text style={styles.scoreTeamName}>{selectedMatch.away_team_name}</Text>
+              </View>
+              
+              {/* Overall Score Preview */}
+              <View style={styles.overallScorePreview}>
+                <Text style={styles.overallScoreLabel}>Current Match Score</Text>
+                <View style={styles.overallScoreRow}>
+                  <Text style={styles.overallScoreNum}>{calculateMatchScore().homeWins}</Text>
+                  <Text style={styles.overallScoreDash}>-</Text>
+                  <Text style={styles.overallScoreNum}>{calculateMatchScore().awayWins}</Text>
+                </View>
+              </View>
+              
+              {/* Games */}
+              {games.map((game, gameIndex) => (
+                <View key={gameIndex} style={styles.gameCard}>
+                  <View style={styles.gameHeader}>
+                    <Text style={styles.gameTitle}>
+                      {game.game_type === 'doubles' ? 'Doubles' : 'Singles'} Game {game.game_number}
+                    </Text>
+                    {game.winner && (
+                      <View style={[styles.gameWinnerBadge, { backgroundColor: game.winner === 'home' ? COLORS.accent + '30' : COLORS.warning + '30' }]}>
+                        <Text style={[styles.gameWinnerText, { color: game.winner === 'home' ? COLORS.accent : COLORS.warning }]}>
+                          {game.winner === 'home' ? selectedMatch.home_team_name : selectedMatch.away_team_name} wins
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                  
+                  {/* Player Selection */}
+                  <View style={styles.playerSelectionRow}>
+                    <View style={styles.playerSelectionSide}>
+                      <Text style={styles.playerSelectionLabel}>{selectedMatch.home_team_name}</Text>
+                      {[0, ...(game.game_type === 'doubles' ? [1] : [])].map((idx) => (
+                        <TextInput
+                          key={idx}
+                          style={styles.playerInput}
+                          placeholder={`Player ${idx + 1}`}
+                          placeholderTextColor={COLORS.textMuted}
+                          value={game.home_players[idx] || ''}
+                          onChangeText={(text) => updateGamePlayer(gameIndex, 'home', idx, text)}
+                        />
+                      ))}
+                    </View>
+                    <View style={styles.playerSelectionSide}>
+                      <Text style={styles.playerSelectionLabel}>{selectedMatch.away_team_name}</Text>
+                      {[0, ...(game.game_type === 'doubles' ? [1] : [])].map((idx) => (
+                        <TextInput
+                          key={idx}
+                          style={styles.playerInput}
+                          placeholder={`Player ${idx + 1}`}
+                          placeholderTextColor={COLORS.textMuted}
+                          value={game.away_players[idx] || ''}
+                          onChangeText={(text) => updateGamePlayer(gameIndex, 'away', idx, text)}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                  
+                  {/* Set Scores */}
+                  <Text style={styles.setsLabel}>Set Scores</Text>
+                  {game.sets.map((set, setIndex) => (
+                    <View key={setIndex} style={styles.setRow}>
+                      <Text style={styles.setNumber}>Set {setIndex + 1}</Text>
+                      <View style={styles.setScoreInputs}>
+                        <TextInput
+                          style={[styles.setScoreInput, set.home_score > set.away_score && styles.setScoreInputWinner]}
+                          keyboardType="number-pad"
+                          value={set.home_score > 0 ? String(set.home_score) : ''}
+                          onChangeText={(text) => updateSetScore(gameIndex, setIndex, 'home', parseInt(text) || 0)}
+                          placeholder="0"
+                          placeholderTextColor={COLORS.textMuted}
+                        />
+                        <Text style={styles.setScoreDash}>-</Text>
+                        <TextInput
+                          style={[styles.setScoreInput, set.away_score > set.home_score && styles.setScoreInputWinner]}
+                          keyboardType="number-pad"
+                          value={set.away_score > 0 ? String(set.away_score) : ''}
+                          onChangeText={(text) => updateSetScore(gameIndex, setIndex, 'away', parseInt(text) || 0)}
+                          placeholder="0"
+                          placeholderTextColor={COLORS.textMuted}
+                        />
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              ))}
+              
+              {/* Submit Button */}
+              <TouchableOpacity
+                style={styles.submitScoreButton}
+                onPress={handleSubmitScore}
+                disabled={loading}
+              >
+                <Text style={styles.submitScoreText}>
+                  {loading ? 'Submitting...' : 'Submit Score for Confirmation'}
+                </Text>
+              </TouchableOpacity>
+              
+              <View style={{ height: 40 }} />
+            </ScrollView>
+          )}
+        </View>
+      </Modal>
+
       {/* Season Matches Management Modal (for League Manager) */}
       <Modal visible={showSeasonMatches} transparent animationType="slide">
         <View style={styles.seasonMatchesContainer}>
