@@ -315,6 +315,66 @@ backend:
           agent: "testing"
           comment: "✅ CONFIRMED: Notifications API working correctly - retrieves user notifications"
 
+  - task: "Team Roster Cross-League Access API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "GET /api/teams/{team_id}/roster - Returns roster for teams in the same league. Users can view rosters of other teams if both teams are in the same league."
+        - working: true
+          agent: "testing"
+          comment: "✅ CONFIRMED: Team roster cross-league access working perfectly! Users in same league can view each other's rosters. Users NOT in same league correctly get 403 Forbidden. Proper authorization and data filtering implemented."
+
+  - task: "League Managers Endpoint API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "GET /api/leagues/{league_id}/managers - Returns the names of league managers as array of objects with user_id and name."
+        - working: true
+          agent: "testing"
+          comment: "✅ CONFIRMED: League managers endpoint working correctly! Returns array of manager objects with user_id and name fields as expected."
+
+  - task: "League Creation with Team ID API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "POST /api/leagues - Create league now accepts team_id in the request body to specify which team creates the league."
+        - working: true
+          agent: "testing"
+          comment: "✅ CONFIRMED: League creation with team_id working perfectly! League created successfully with specified team_id parameter and team correctly added to league."
+
+  - task: "Profile Update Propagation API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "PUT /api/auth/profile - Profile updates should now propagate to team memberships. When user updates name/picture, changes reflect in all team member records."
+        - working: true
+          agent: "testing"
+          comment: "✅ CONFIRMED: Profile update propagation working perfectly! Name and picture changes correctly propagate to all team memberships. Team member data updated automatically when profile is modified."
+
 frontend:
   - task: "Splash Screen with Logo"
     implemented: true
