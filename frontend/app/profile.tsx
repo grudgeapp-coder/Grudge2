@@ -75,7 +75,7 @@ export default function ProfileScreen() {
 
     setLoading(true);
     try {
-      await api.put('/api/auth/profile', {
+      await api.put('/auth/profile', {
         name: name.trim(),
         phone: phone.trim() || null,
         picture: profileImage,
