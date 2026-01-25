@@ -583,6 +583,8 @@ async def create_team(team_data: TeamCreate, request: Request):
     }
     await db.chats.insert_one(chat)
     
+    # Remove _id before returning
+    team.pop("_id", None)
     return team
 
 @api_router.get("/teams")
