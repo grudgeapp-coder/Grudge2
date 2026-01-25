@@ -1,17 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { TouchableOpacity, View, Text, StyleSheet, Modal, FlatList, Platform } from 'react-native';
+import { TouchableOpacity, View, Text, StyleSheet, Modal, FlatList, Platform, Alert } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { COLORS } from '../utils/constants';
-import { notificationsAPI } from '../services/api';
-import { Notification } from '../types';
+import { notificationsAPI, teamsAPI, leaguesAPI } from '../services/api';
+import { Notification, JoinRequest, LeagueJoinRequest } from '../types';
 import { useAuth } from '../contexts/AuthContext';
+import { useTeam } from '../contexts/TeamContext';
 
 export default function NotificationBell() {
   const { user } = useAuth();
+  const { selectedTeam, teams, setSelectedTeam } = useTeam();
+  const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [modalVisible, setModalVisible] = useState(false);
   const [pressed, setPressed] = useState(false);
+  
+  // Join request states
+  const [showTeamJoinRequests, setShowTeamJoinRequests] = useState(false);
+  const [showLeagueJoinRequests, setShowLeagueJoinRequests] = useState(false);
+  const [teamJoinRequests, setTeamJoinRequests] = useState<JoinRequest[]>([]);
+  const [leagueJoinRequests, setLeagueJoinRequests] = useState<LeagueJoinRequest[]>([]);
+  const [requestTargetTeamId, setRequestTargetTeamId] = useState<string | null>(null);
+  const [requestTargetLeagueId, setRequestTargetLeagueId] = useState<string | null>(null);
+  const [requestTargetName, setRequestTargetName] = useState<string>('');
 
   useEffect(() => {
     if (user) {
