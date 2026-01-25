@@ -424,6 +424,9 @@ export default function LeagueScreen() {
             <Text style={styles.seasonInfo}>
               {activeSeason.doubles_per_match} doubles + {activeSeason.singles_per_match} singles per match
               {' '}| Games to {activeSeason.points_to_win}
+              {activeSeason.sets_to_win && activeSeason.sets_to_win > 1 
+                ? ` | Best of ${activeSeason.sets_to_win * 2 - 1} sets` 
+                : ''}
             </Text>
           </View>
         ) : isLeagueManager ? (
