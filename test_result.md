@@ -456,10 +456,13 @@ metadata:
 
 test_plan:
   current_focus:
-    - "League Management API"
     - "Season & Match API"
+    - "Match Score Submission and Confirmation API"
+    - "Match Scheduling with Notifications API"
   stuck_tasks:
-    - "League Management API"
+    - "Season & Match API"
+    - "Match Score Submission and Confirmation API"
+    - "Match Scheduling with Notifications API"
   test_all: false
   test_priority: "high_first"
 
@@ -468,3 +471,5 @@ agent_communication:
       message: "MVP implementation complete. Please test the backend APIs first - focus on auth (register, login), team creation, practice creation, and team join requests. All endpoints are prefixed with /api/. Authentication uses Bearer token in Authorization header."
     - agent: "testing"
       message: "Backend API testing completed. CRITICAL ISSUE: League Management API failing with MongoDB ObjectId serialization error (500 Internal Server Error). This is blocking Season & Match API testing. Most core APIs working correctly: registration, team creation, practices, chat, notifications. Minor login test issue (credential mismatch in test setup). Google OAuth endpoint properly handles invalid sessions."
+    - agent: "testing"
+      message: "FOCUSED TESTING COMPLETED for review request endpoints. ✅ WORKING: Join Team API, Team Removal API, Team Withdrawal API all functioning correctly. ❌ CRITICAL BLOCKER: Season creation failing with 520 Internal Server Error due to MongoDB ObjectId serialization issue in FastAPI. This blocks ALL match-related APIs (score submission, confirmation, scheduling). Root cause: ValueError in jsonable_encoder with ObjectId objects. URGENT: Main agent must use WEBSEARCH TOOL to research FastAPI + MongoDB ObjectId serialization solutions."
