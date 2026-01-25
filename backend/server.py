@@ -1481,6 +1481,9 @@ async def create_season(league_id: str, season_data: SeasonCreate, request: Requ
         {"$set": {"active_season_id": season_id}}
     )
     
+    # Remove _id before returning (MongoDB adds it during insert)
+    season.pop("_id", None)
+    
     return season
 
 @api_router.get("/leagues/{league_id}/seasons")
