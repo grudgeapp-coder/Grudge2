@@ -10,6 +10,7 @@ import {
   RefreshControl,
   Share,
   Image,
+  Clipboard,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
