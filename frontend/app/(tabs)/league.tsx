@@ -940,6 +940,14 @@ export default function LeagueScreen() {
               <Text style={styles.leagueTeams}>
                 {selectedLeague?.teams.length || 0} teams
               </Text>
+              {managerNames.length > 0 && (
+                <View style={styles.managerRow}>
+                  <MaterialCommunityIcons name="shield-crown" size={14} color={COLORS.accent} />
+                  <Text style={styles.managerText}>
+                    Managed by: {managerNames.join(', ')}
+                  </Text>
+                </View>
+              )}
             </View>
             {isAdmin && !isLeagueManager && (
               <TouchableOpacity
@@ -976,12 +984,20 @@ export default function LeagueScreen() {
                   <Text style={styles.seasonBadgeText}>Active</Text>
                 </View>
                 {isLeagueManager && (
-                  <TouchableOpacity
-                    style={styles.deleteSeasonButton}
-                    onPress={handleArchiveSeason}
-                  >
-                    <MaterialCommunityIcons name="delete" size={16} color={COLORS.error} />
-                  </TouchableOpacity>
+                  <View style={{ flexDirection: 'row', gap: 4 }}>
+                    <TouchableOpacity
+                      style={styles.archiveSeasonButton}
+                      onPress={handleArchiveSeason}
+                    >
+                      <MaterialCommunityIcons name="archive" size={16} color={COLORS.warning} />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.deleteSeasonButton}
+                      onPress={handleDeleteSeason}
+                    >
+                      <MaterialCommunityIcons name="delete" size={16} color={COLORS.error} />
+                    </TouchableOpacity>
+                  </View>
                 )}
               </View>
             </View>
