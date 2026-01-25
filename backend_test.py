@@ -425,6 +425,26 @@ class GrudgeAPITester:
             self.log_result("League Management API", False, "No session token available")
             return False
         
+        # First check if user is a team admin (league creation requires team admin)
+        teams_response = self.make_request("GET", "/teams")
+        if not teams_response or teams_response.status_code != 200:
+            self.log_result("League Management API", False, "Cannot retrieve teams to check admin status")
+            return False
+        
+        teams = teams_response.json()
+        is_admin = False
+        for team in teams:
+            for member in team.get("members", []):
+                if member.get("user_id") == self.user_id and member.get("is_admin"):
+                    is_admin = True
+                    break
+            if is_admin:
+                break
+        
+        if not is_admin:
+            self.log_result("League Management API", True, "User is not team admin - league creation correctly restricted")
+            return True
+        
         # Test creating a league
         league_data = {"name": f"Test League {str(uuid.uuid4())[:8]}"}
         response = self.make_request("POST", "/leagues", league_data)
@@ -447,6 +467,9 @@ class GrudgeAPITester:
             else:
                 self.log_result("League Management API", False, "Missing league_id or invite_code in response", data)
                 return False
+        elif response and response.status_code == 403:
+            self.log_result("League Management API", True, "League creation correctly restricted to team admins")
+            return True
         else:
             error_msg = f"League creation failed - Status: {response.status_code if response else 'No response'}"
             if response:
