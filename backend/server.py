@@ -1561,6 +1561,24 @@ async def update_match_schedule(match_id: str, request: Request):
             {"match_id": match_id},
             {"$set": update_data}
         )
+        
+        # Notify all members of both teams when a match is scheduled
+        home_team = await db.teams.find_one({"team_id": match["home_team_id"]}, {"_id": 0})
+        away_team = await db.teams.find_one({"team_id": match["away_team_id"]}, {"_id": 0})
+        
+        match_info = f"{match['home_team_name']} vs {match['away_team_name']}"
+        date_info = body.get("date", match.get("date", "TBD"))
+        
+        for team in [home_team, away_team]:
+            if team:
+                for member in team.get("members", []):
+                    await create_notification(
+                        member["user_id"],
+                        "match_assignment",
+                        "Match Scheduled",
+                        f"{match_info} on {date_info}. Please update your availability.",
+                        {"match_id": match_id}
+                    )
     
     return {"message": "Schedule updated"}
 
