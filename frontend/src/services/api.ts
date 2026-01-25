@@ -232,6 +232,16 @@ export const leaguesAPI = {
     return response.data;
   },
   
+  archiveSeason: async (leagueId: string, seasonId: string) => {
+    const response = await api.post(`/leagues/${leagueId}/seasons/${seasonId}/archive`);
+    return response.data;
+  },
+  
+  getManagers: async (leagueId: string) => {
+    const response = await api.get(`/leagues/${leagueId}/managers`);
+    return response.data;
+  },
+  
   updateManager: async (leagueId: string, userId: string, isManager: boolean) => {
     const response = await api.put(`/leagues/${leagueId}/managers/${userId}`, { is_manager: isManager });
     return response.data;
