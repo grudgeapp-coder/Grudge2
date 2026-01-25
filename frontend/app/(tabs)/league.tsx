@@ -31,6 +31,8 @@ export default function LeagueScreen() {
   const [matches, setMatches] = useState<Match[]>([]);
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [managerNames, setManagerNames] = useState<string[]>([]);
+  const [showArchivedSeasons, setShowArchivedSeasons] = useState(false);
   
   // Modal states
   const [showCreateLeagueModal, setShowCreateLeagueModal] = useState(false);
