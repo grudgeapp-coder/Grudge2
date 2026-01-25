@@ -182,8 +182,8 @@ export const chatAPI = {
 
 // League API
 export const leaguesAPI = {
-  create: async (name: string) => {
-    const response = await api.post('/leagues', { name });
+  create: async (name: string, teamId: string) => {
+    const response = await api.post('/leagues', { name, team_id: teamId });
     return response.data;
   },
   
