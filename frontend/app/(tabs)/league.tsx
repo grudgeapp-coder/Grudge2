@@ -516,8 +516,39 @@ export default function LeagueScreen() {
     }
     
     Alert.alert(
+      'Archive Season',
+      `Archive "${currentActiveSeason.name}"? This will end the season and preserve its history. You can then create a new season.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Archive',
+          onPress: async () => {
+            try {
+              await leaguesAPI.archiveSeason(selectedLeague.league_id, currentActiveSeason.season_id);
+              await Promise.all([fetchLeagues(), fetchSeasons()]);
+              Alert.alert('Success', 'Season archived successfully');
+            } catch (error: any) {
+              Alert.alert('Error', error.response?.data?.detail || 'Failed to archive season');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleDeleteSeason = async () => {
+    if (!selectedLeague) return;
+    
+    // Find active season from current seasons list
+    const currentActiveSeason = seasons.find(s => s.status === 'active');
+    if (!currentActiveSeason) {
+      Alert.alert('Error', 'No active season found');
+      return;
+    }
+    
+    Alert.alert(
       'Delete Season',
-      `Are you sure you want to delete "${currentActiveSeason.name}"? This will remove all matches and allow you to create a new season.`,
+      `Are you sure you want to DELETE "${currentActiveSeason.name}"? This is permanent and cannot be undone.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -535,6 +566,16 @@ export default function LeagueScreen() {
         },
       ]
     );
+  };
+
+  const handleViewTeamRoster = async (teamId: string, teamName: string) => {
+    try {
+      const roster = await leaguesAPI.getTeamRoster(teamId);
+      setViewingTeamRoster(roster);
+      setShowTeamRosterModal(true);
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to load team roster');
+    }
   };
 
   const canCreateSeason = () => {
