@@ -1100,14 +1100,29 @@ async def clear_chat_messages(chat_type: str, reference_id: str, request: Reques
 @api_router.post("/leagues")
 async def create_league(league_data: LeagueCreate, request: Request):
     user = await require_auth(request)
+    body = await request.json()
+    team_id = body.get("team_id")
     
     # User must be admin of at least one team
-    team = await db.teams.find_one(
-        {"members": {"$elemMatch": {"user_id": user.user_id, "is_admin": True}}},
-        {"_id": 0}
-    )
+    if team_id:
+        # Use specific team if provided
+        team = await db.teams.find_one(
+            {"team_id": team_id, "members": {"$elemMatch": {"user_id": user.user_id, "is_admin": True}}},
+            {"_id": 0}
+        )
+    else:
+        # Fall back to first team where user is admin
+        team = await db.teams.find_one(
+            {"members": {"$elemMatch": {"user_id": user.user_id, "is_admin": True}}},
+            {"_id": 0}
+        )
+    
     if not team:
         raise HTTPException(status_code=403, detail="Must be a team admin to create league")
+    
+    # Check team not already in a league
+    if team.get("league_id"):
+        raise HTTPException(status_code=400, detail="Team is already in a league")
     
     league_id = generate_id("league_")
     invite_code = generate_invite_code()
