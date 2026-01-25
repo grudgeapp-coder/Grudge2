@@ -465,7 +465,9 @@ metadata:
 
 test_plan:
   current_focus:
-    - "All major league workflows completed and tested successfully"
+    - "Test new Team Roster endpoint for viewing rosters of other teams in the same league"
+    - "Test league managers endpoint for fetching manager names"
+    - "Test profile update endpoint propagates changes to all team memberships"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -479,3 +481,5 @@ agent_communication:
       message: "FOCUSED TESTING COMPLETED for review request endpoints. ✅ WORKING: Join Team API, Team Removal API, Team Withdrawal API all functioning correctly. ❌ CRITICAL BLOCKER: Season creation failing with 520 Internal Server Error due to MongoDB ObjectId serialization issue in FastAPI. This blocks ALL match-related APIs (score submission, confirmation, scheduling). Root cause: ValueError in jsonable_encoder with ObjectId objects. URGENT: Main agent must use WEBSEARCH TOOL to research FastAPI + MongoDB ObjectId serialization solutions."
     - agent: "testing"
       message: "🎉 COMPREHENSIVE LEAGUE WORKFLOW TESTING COMPLETED SUCCESSFULLY! ✅ ALL MAJOR WORKFLOWS WORKING: (1) Teams Joining Leagues - User registration, team creation, league creation, join requests, and approvals all working perfectly. (2) Creating and Scheduling Matches - Season creation, match generation, and match scheduling all functioning correctly. (3) Match Score Input and Confirmation - Score submission, opposing team notifications, score confirmation, and match status updates all working. (4) Additional APIs - Admin privilege controls, league manager controls, season archiving, and member removal all working with proper validation. The previous MongoDB ObjectId serialization issue has been resolved. Minor note: League standings may not auto-update after score confirmation, but this is an enhancement, not a critical issue. The complete league workflow is now fully functional!"
+    - agent: "main"
+      message: "NEW FEATURES IMPLEMENTED: (1) Fixed Create League button - now properly passes team_id to the backend. (2) Added Archive Season functionality (separate from Delete) - archive preserves history while allowing new season creation. (3) Added League Manager names display in the league header. (4) Profile picture updates now propagate to all team memberships. (5) Users can now view rosters of other teams in their league via the Teams tab. NEW ENDPOINTS TO TEST: GET /api/teams/{team_id}/roster - returns roster for teams in the same league. GET /api/leagues/{league_id}/managers - returns manager names. PUT /api/auth/profile - now updates team memberships when name/picture changes."
