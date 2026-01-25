@@ -971,6 +971,11 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginBottom: 8,
   },
+  inviteCodeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   inviteCode: {
     fontSize: 36,
     fontWeight: 'bold',
