@@ -9,17 +9,54 @@ import {
   Alert,
   RefreshControl,
   Platform,
+  ScrollView,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import DateTimePicker from '@react-native-community/datetimepicker';
-import { COLORS } from '../../src/utils/constants';
+import { LinearGradient } from 'expo-linear-gradient';
+import { COLORS, SHADOWS } from '../../src/utils/constants';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { useTeam } from '../../src/contexts/TeamContext';
 import { practicesAPI } from '../../src/services/api';
 import { Practice } from '../../src/types';
 import Button from '../../src/components/Button';
 import Input from '../../src/components/Input';
+
+// Generate date options for the next 60 days
+const generateDateOptions = () => {
+  const options = [];
+  const today = new Date();
+  for (let i = 0; i < 60; i++) {
+    const date = new Date(today);
+    date.setDate(today.getDate() + i);
+    options.push({
+      value: date.toISOString().split('T')[0],
+      label: date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+    });
+  }
+  return options;
+};
+
+// Generate time options in 30-minute increments
+const generateTimeOptions = () => {
+  const options = [];
+  for (let hour = 6; hour <= 22; hour++) {
+    for (let min = 0; min < 60; min += 30) {
+      const hour12 = hour > 12 ? hour - 12 : hour === 0 ? 12 : hour;
+      const ampm = hour >= 12 ? 'PM' : 'AM';
+      const minStr = min.toString().padStart(2, '0');
+      options.push({
+        value: `${hour12}:${minStr} ${ampm}`,
+        label: `${hour12}:${minStr} ${ampm}`,
+      });
+    }
+  }
+  return options;
+};
+
+const DATE_OPTIONS = generateDateOptions();
+const TIME_OPTIONS = generateTimeOptions();
 
 export default function PracticesScreen() {
   const { user } = useAuth();
@@ -31,8 +68,8 @@ export default function PracticesScreen() {
   const [loading, setLoading] = useState(false);
   
   // Form state
-  const [date, setDate] = useState(new Date());
-  const [time, setTime] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(DATE_OPTIONS[0].value);
+  const [selectedTime, setSelectedTime] = useState(TIME_OPTIONS[8].value); // Default 10:00 AM
   const [location, setLocation] = useState('');
   const [maxParticipants, setMaxParticipants] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -67,8 +104,8 @@ export default function PracticesScreen() {
     setLoading(true);
     try {
       await practicesAPI.create(selectedTeam.team_id, {
-        date: date.toISOString().split('T')[0],
-        time: time.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        date: selectedDate,
+        time: selectedTime,
         location: location.trim(),
         max_participants: maxParticipants ? parseInt(maxParticipants) : undefined,
       });
@@ -94,8 +131,8 @@ export default function PracticesScreen() {
   };
 
   const resetForm = () => {
-    setDate(new Date());
-    setTime(new Date());
+    setSelectedDate(DATE_OPTIONS[0].value);
+    setSelectedTime(TIME_OPTIONS[8].value);
     setLocation('');
     setMaxParticipants('');
   };
@@ -115,100 +152,116 @@ export default function PracticesScreen() {
     return { going, notGoing };
   };
 
-  const isPastPractice = (dateStr: string, timeStr: string) => {
-    const practiceDate = new Date(`${dateStr}T${timeStr}`);
-    return practiceDate < new Date();
+  const isPastPractice = (dateStr: string) => {
+    const practiceDate = new Date(dateStr);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return practiceDate < today;
+  };
+
+  const getSelectedDateLabel = () => {
+    return DATE_OPTIONS.find(d => d.value === selectedDate)?.label || selectedDate;
   };
 
   const renderPractice = ({ item }: { item: Practice }) => {
     const userRSVP = getUserRSVP(item);
     const { going, notGoing } = getAttendanceCounts(item);
-    const isPast = isPastPractice(item.date, item.time);
+    const isPast = isPastPractice(item.date);
     
     return (
       <TouchableOpacity
-        style={[styles.practiceCard, isPast && styles.pastPractice]}
+        style={styles.practiceCard}
         onPress={() => setSelectedPractice(item)}
+        activeOpacity={0.7}
       >
-        <View style={styles.practiceHeader}>
-          <View style={styles.dateContainer}>
-            <MaterialCommunityIcons name="calendar" size={20} color={COLORS.accent} />
-            <Text style={styles.dateText}>{formatDate(item.date)}</Text>
-          </View>
-          <View style={styles.timeContainer}>
-            <MaterialCommunityIcons name="clock" size={18} color={COLORS.textSecondary} />
-            <Text style={styles.timeText}>{item.time}</Text>
-          </View>
-        </View>
-        
-        <View style={styles.locationContainer}>
-          <MaterialCommunityIcons name="map-marker" size={18} color={COLORS.textSecondary} />
-          <Text style={styles.locationText}>{item.location}</Text>
-        </View>
-        
-        <View style={styles.attendanceRow}>
-          <View style={styles.attendanceInfo}>
-            <View style={styles.attendanceBadge}>
-              <MaterialCommunityIcons name="check-circle" size={16} color={COLORS.success} />
-              <Text style={styles.attendanceText}>{going} going</Text>
+        <LinearGradient
+          colors={isPast ? [COLORS.surface, COLORS.primaryDark] : [COLORS.surfaceLight, COLORS.surface]}
+          style={styles.practiceCardGradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <View style={styles.practiceHeader}>
+            <View style={styles.dateContainer}>
+              <View style={styles.dateIconContainer}>
+                <MaterialCommunityIcons name="calendar" size={20} color={COLORS.accent} />
+              </View>
+              <Text style={styles.dateText}>{formatDate(item.date)}</Text>
             </View>
-            <View style={styles.attendanceBadge}>
-              <MaterialCommunityIcons name="close-circle" size={16} color={COLORS.error} />
-              <Text style={styles.attendanceText}>{notGoing} not going</Text>
+            <View style={styles.timeContainer}>
+              <MaterialCommunityIcons name="clock-outline" size={16} color={COLORS.textSecondary} />
+              <Text style={styles.timeText}>{item.time}</Text>
             </View>
-            {item.max_participants && (
-              <Text style={styles.maxText}>Max: {item.max_participants}</Text>
-            )}
           </View>
-        </View>
-        
-        {!isPast && (
-          <View style={styles.rsvpButtons}>
-            <TouchableOpacity
-              style={[
-                styles.rsvpButton,
-                styles.goingButton,
-                userRSVP === 'going' && styles.rsvpButtonActive,
-              ]}
-              onPress={() => handleRSVP(item.practice_id, 'going')}
-            >
-              <MaterialCommunityIcons
-                name="check"
-                size={20}
-                color={userRSVP === 'going' ? COLORS.white : COLORS.success}
-              />
-              <Text style={[
-                styles.rsvpButtonText,
-                userRSVP === 'going' && styles.rsvpButtonTextActive,
-              ]}>Going</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity
-              style={[
-                styles.rsvpButton,
-                styles.notGoingButton,
-                userRSVP === 'not_going' && styles.rsvpButtonActiveRed,
-              ]}
-              onPress={() => handleRSVP(item.practice_id, 'not_going')}
-            >
-              <MaterialCommunityIcons
-                name="close"
-                size={20}
-                color={userRSVP === 'not_going' ? COLORS.white : COLORS.error}
-              />
-              <Text style={[
-                styles.rsvpButtonText,
-                userRSVP === 'not_going' && styles.rsvpButtonTextActive,
-              ]}>Not Going</Text>
-            </TouchableOpacity>
+          
+          <View style={styles.locationContainer}>
+            <MaterialCommunityIcons name="map-marker" size={16} color={COLORS.textMuted} />
+            <Text style={styles.locationText}>{item.location}</Text>
           </View>
-        )}
-        
-        {isPast && (
-          <View style={styles.pastBadge}>
-            <Text style={styles.pastBadgeText}>Completed</Text>
+          
+          <View style={styles.attendanceRow}>
+            <View style={styles.attendanceInfo}>
+              <View style={styles.attendanceBadge}>
+                <MaterialCommunityIcons name="check-circle" size={14} color={COLORS.success} />
+                <Text style={[styles.attendanceText, { color: COLORS.success }]}>{going} going</Text>
+              </View>
+              <View style={styles.attendanceBadge}>
+                <MaterialCommunityIcons name="close-circle" size={14} color={COLORS.error} />
+                <Text style={[styles.attendanceText, { color: COLORS.error }]}>{notGoing} not going</Text>
+              </View>
+              {item.max_participants && (
+                <Text style={styles.maxText}>Max: {item.max_participants}</Text>
+              )}
+            </View>
           </View>
-        )}
+          
+          {!isPast && (
+            <View style={styles.rsvpButtons}>
+              <TouchableOpacity
+                style={[
+                  styles.rsvpButton,
+                  styles.goingButton,
+                  userRSVP === 'going' && styles.rsvpButtonActive,
+                ]}
+                onPress={() => handleRSVP(item.practice_id, 'going')}
+              >
+                <MaterialCommunityIcons
+                  name="check"
+                  size={18}
+                  color={userRSVP === 'going' ? COLORS.white : COLORS.success}
+                />
+                <Text style={[
+                  styles.rsvpButtonText,
+                  { color: userRSVP === 'going' ? COLORS.white : COLORS.success },
+                ]}>Going</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={[
+                  styles.rsvpButton,
+                  styles.notGoingButton,
+                  userRSVP === 'not_going' && styles.rsvpButtonActiveRed,
+                ]}
+                onPress={() => handleRSVP(item.practice_id, 'not_going')}
+              >
+                <MaterialCommunityIcons
+                  name="close"
+                  size={18}
+                  color={userRSVP === 'not_going' ? COLORS.white : COLORS.error}
+                />
+                <Text style={[
+                  styles.rsvpButtonText,
+                  { color: userRSVP === 'not_going' ? COLORS.white : COLORS.error },
+                ]}>Not Going</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          
+          {isPast && (
+            <View style={styles.pastBadge}>
+              <Text style={styles.pastBadgeText}>Completed</Text>
+            </View>
+          )}
+        </LinearGradient>
       </TouchableOpacity>
     );
   };
@@ -217,7 +270,9 @@ export default function PracticesScreen() {
     return (
       <SafeAreaView style={styles.container} edges={['bottom']}>
         <View style={styles.emptyContainer}>
-          <MaterialCommunityIcons name="calendar-clock" size={80} color={COLORS.textMuted} />
+          <View style={styles.emptyIconContainer}>
+            <MaterialCommunityIcons name="calendar-clock" size={64} color={COLORS.accent} />
+          </View>
           <Text style={styles.emptyTitle}>No Team Selected</Text>
           <Text style={styles.emptyText}>Join or create a team to schedule practices</Text>
         </View>
@@ -233,7 +288,12 @@ export default function PracticesScreen() {
           style={styles.addButton}
           onPress={() => setShowCreateModal(true)}
         >
-          <MaterialCommunityIcons name="plus" size={24} color={COLORS.white} />
+          <LinearGradient
+            colors={[COLORS.accent, COLORS.accentDark]}
+            style={styles.addButtonGradient}
+          >
+            <MaterialCommunityIcons name="plus" size={24} color={COLORS.white} />
+          </LinearGradient>
         </TouchableOpacity>
       </View>
 
@@ -261,63 +321,87 @@ export default function PracticesScreen() {
       {/* Practice Details Modal */}
       <Modal visible={!!selectedPractice} transparent animationType="slide">
         <View style={styles.detailModalContainer}>
-          <View style={styles.detailModalHeader}>
-            <Text style={styles.detailModalTitle}>Practice Details</Text>
-            <TouchableOpacity onPress={() => setSelectedPractice(null)}>
-              <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
-            </TouchableOpacity>
-          </View>
-          
-          {selectedPractice && (
-            <View style={styles.detailContent}>
-              <View style={styles.detailRow}>
-                <MaterialCommunityIcons name="calendar" size={24} color={COLORS.accent} />
-                <Text style={styles.detailText}>{formatDate(selectedPractice.date)}</Text>
-              </View>
-              <View style={styles.detailRow}>
-                <MaterialCommunityIcons name="clock" size={24} color={COLORS.accent} />
-                <Text style={styles.detailText}>{selectedPractice.time}</Text>
-              </View>
-              <View style={styles.detailRow}>
-                <MaterialCommunityIcons name="map-marker" size={24} color={COLORS.accent} />
-                <Text style={styles.detailText}>{selectedPractice.location}</Text>
-              </View>
-              {selectedPractice.max_participants && (
-                <View style={styles.detailRow}>
-                  <MaterialCommunityIcons name="account-group" size={24} color={COLORS.accent} />
-                  <Text style={styles.detailText}>Max {selectedPractice.max_participants} participants</Text>
-                </View>
-              )}
-              
-              <Text style={styles.attendeesTitle}>Attendance</Text>
-              
-              <View style={styles.attendeesList}>
-                <Text style={styles.attendeesSubtitle}>Going</Text>
-                {selectedPractice.attendees.filter(a => a.status === 'going').map((attendee) => (
-                  <View key={attendee.user_id} style={styles.attendeeItem}>
-                    <MaterialCommunityIcons name="check-circle" size={20} color={COLORS.success} />
-                    <Text style={styles.attendeeName}>{attendee.name}</Text>
-                  </View>
-                ))}
-                {selectedPractice.attendees.filter(a => a.status === 'going').length === 0 && (
-                  <Text style={styles.noAttendees}>No one yet</Text>
-                )}
-              </View>
-              
-              <View style={styles.attendeesList}>
-                <Text style={styles.attendeesSubtitle}>Not Going</Text>
-                {selectedPractice.attendees.filter(a => a.status === 'not_going').map((attendee) => (
-                  <View key={attendee.user_id} style={styles.attendeeItem}>
-                    <MaterialCommunityIcons name="close-circle" size={20} color={COLORS.error} />
-                    <Text style={styles.attendeeName}>{attendee.name}</Text>
-                  </View>
-                ))}
-                {selectedPractice.attendees.filter(a => a.status === 'not_going').length === 0 && (
-                  <Text style={styles.noAttendees}>No one yet</Text>
-                )}
-              </View>
+          <LinearGradient
+            colors={[COLORS.primaryLight, COLORS.primary]}
+            style={styles.detailModalGradient}
+          >
+            <View style={styles.detailModalHeader}>
+              <Text style={styles.detailModalTitle}>Practice Details</Text>
+              <TouchableOpacity 
+                style={styles.closeButton}
+                onPress={() => setSelectedPractice(null)}
+              >
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
             </View>
-          )}
+            
+            {selectedPractice && (
+              <ScrollView style={styles.detailContent}>
+                <View style={styles.detailRow}>
+                  <View style={styles.detailIconContainer}>
+                    <MaterialCommunityIcons name="calendar" size={22} color={COLORS.accent} />
+                  </View>
+                  <Text style={styles.detailText}>{formatDate(selectedPractice.date)}</Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <View style={styles.detailIconContainer}>
+                    <MaterialCommunityIcons name="clock" size={22} color={COLORS.accent} />
+                  </View>
+                  <Text style={styles.detailText}>{selectedPractice.time}</Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <View style={styles.detailIconContainer}>
+                    <MaterialCommunityIcons name="map-marker" size={22} color={COLORS.accent} />
+                  </View>
+                  <Text style={styles.detailText}>{selectedPractice.location}</Text>
+                </View>
+                {selectedPractice.max_participants && (
+                  <View style={styles.detailRow}>
+                    <View style={styles.detailIconContainer}>
+                      <MaterialCommunityIcons name="account-group" size={22} color={COLORS.accent} />
+                    </View>
+                    <Text style={styles.detailText}>Max {selectedPractice.max_participants} participants</Text>
+                  </View>
+                )}
+                
+                <Text style={styles.attendeesTitle}>Attendance</Text>
+                
+                <View style={styles.attendeesList}>
+                  <Text style={styles.attendeesSubtitle}>
+                    <MaterialCommunityIcons name="check-circle" size={14} color={COLORS.success} /> Going ({selectedPractice.attendees.filter(a => a.status === 'going').length})
+                  </Text>
+                  {selectedPractice.attendees.filter(a => a.status === 'going').map((attendee) => (
+                    <View key={attendee.user_id} style={styles.attendeeItem}>
+                      <View style={styles.attendeeAvatar}>
+                        <MaterialCommunityIcons name="account" size={16} color={COLORS.success} />
+                      </View>
+                      <Text style={styles.attendeeName}>{attendee.name}</Text>
+                    </View>
+                  ))}
+                  {selectedPractice.attendees.filter(a => a.status === 'going').length === 0 && (
+                    <Text style={styles.noAttendees}>No one yet</Text>
+                  )}
+                </View>
+                
+                <View style={styles.attendeesList}>
+                  <Text style={styles.attendeesSubtitle}>
+                    <MaterialCommunityIcons name="close-circle" size={14} color={COLORS.error} /> Not Going ({selectedPractice.attendees.filter(a => a.status === 'not_going').length})
+                  </Text>
+                  {selectedPractice.attendees.filter(a => a.status === 'not_going').map((attendee) => (
+                    <View key={attendee.user_id} style={styles.attendeeItem}>
+                      <View style={[styles.attendeeAvatar, { backgroundColor: COLORS.error + '20' }]}>
+                        <MaterialCommunityIcons name="account" size={16} color={COLORS.error} />
+                      </View>
+                      <Text style={styles.attendeeName}>{attendee.name}</Text>
+                    </View>
+                  ))}
+                  {selectedPractice.attendees.filter(a => a.status === 'not_going').length === 0 && (
+                    <Text style={styles.noAttendees}>No one yet</Text>
+                  )}
+                </View>
+              </ScrollView>
+            )}
+          </LinearGradient>
         </View>
       </Modal>
 
@@ -327,42 +411,27 @@ export default function PracticesScreen() {
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Schedule Practice</Text>
             
+            {/* Date Picker */}
+            <Text style={styles.inputLabel}>Date</Text>
             <TouchableOpacity
-              style={styles.datePickerButton}
+              style={styles.pickerButton}
               onPress={() => setShowDatePicker(true)}
             >
               <MaterialCommunityIcons name="calendar" size={20} color={COLORS.accent} />
-              <Text style={styles.datePickerText}>
-                {date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-              </Text>
+              <Text style={styles.pickerButtonText}>{getSelectedDateLabel()}</Text>
+              <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
             </TouchableOpacity>
             
+            {/* Time Picker */}
+            <Text style={styles.inputLabel}>Time</Text>
             <TouchableOpacity
-              style={styles.datePickerButton}
+              style={styles.pickerButton}
               onPress={() => setShowTimePicker(true)}
             >
               <MaterialCommunityIcons name="clock" size={20} color={COLORS.accent} />
-              <Text style={styles.datePickerText}>
-                {time.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-              </Text>
+              <Text style={styles.pickerButtonText}>{selectedTime}</Text>
+              <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
             </TouchableOpacity>
-            
-            {(showDatePicker || showTimePicker) && (
-              <DateTimePicker
-                value={showDatePicker ? date : time}
-                mode={showDatePicker ? 'date' : 'time'}
-                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                onChange={(event, selectedDate) => {
-                  if (showDatePicker) {
-                    setShowDatePicker(Platform.OS === 'ios');
-                    if (selectedDate) setDate(selectedDate);
-                  } else {
-                    setShowTimePicker(Platform.OS === 'ios');
-                    if (selectedDate) setTime(selectedDate);
-                  }
-                }}
-              />
-            )}
             
             <Input
               label="Location"
@@ -401,6 +470,78 @@ export default function PracticesScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Date Selection Modal */}
+      <Modal visible={showDatePicker} transparent animationType="fade">
+        <TouchableOpacity 
+          style={styles.pickerModalOverlay}
+          activeOpacity={1}
+          onPress={() => setShowDatePicker(false)}
+        >
+          <View style={styles.pickerModalContent}>
+            <Text style={styles.pickerModalTitle}>Select Date</Text>
+            <ScrollView style={styles.pickerScrollView}>
+              {DATE_OPTIONS.map((option) => (
+                <TouchableOpacity
+                  key={option.value}
+                  style={[
+                    styles.pickerOption,
+                    selectedDate === option.value && styles.pickerOptionSelected,
+                  ]}
+                  onPress={() => {
+                    setSelectedDate(option.value);
+                    setShowDatePicker(false);
+                  }}
+                >
+                  <Text style={[
+                    styles.pickerOptionText,
+                    selectedDate === option.value && styles.pickerOptionTextSelected,
+                  ]}>{option.label}</Text>
+                  {selectedDate === option.value && (
+                    <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Time Selection Modal */}
+      <Modal visible={showTimePicker} transparent animationType="fade">
+        <TouchableOpacity 
+          style={styles.pickerModalOverlay}
+          activeOpacity={1}
+          onPress={() => setShowTimePicker(false)}
+        >
+          <View style={styles.pickerModalContent}>
+            <Text style={styles.pickerModalTitle}>Select Time</Text>
+            <ScrollView style={styles.pickerScrollView}>
+              {TIME_OPTIONS.map((option) => (
+                <TouchableOpacity
+                  key={option.value}
+                  style={[
+                    styles.pickerOption,
+                    selectedTime === option.value && styles.pickerOptionSelected,
+                  ]}
+                  onPress={() => {
+                    setSelectedTime(option.value);
+                    setShowTimePicker(false);
+                  }}
+                >
+                  <Text style={[
+                    styles.pickerOptionText,
+                    selectedTime === option.value && styles.pickerOptionTextSelected,
+                  ]}>{option.label}</Text>
+                  {selectedTime === option.value && (
+                    <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -418,15 +559,18 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: 'bold',
     color: COLORS.text,
   },
   addButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.accent,
+    borderRadius: 14,
+    overflow: 'hidden',
+    ...SHADOWS.medium,
+  },
+  addButtonGradient: {
+    width: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -435,13 +579,13 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   practiceCard: {
-    backgroundColor: COLORS.surface,
     borderRadius: 16,
-    padding: 16,
+    overflow: 'hidden',
     marginBottom: 12,
+    ...SHADOWS.small,
   },
-  pastPractice: {
-    opacity: 0.6,
+  practiceCardGradient: {
+    padding: 16,
   },
   practiceHeader: {
     flexDirection: 'row',
@@ -452,7 +596,15 @@ const styles = StyleSheet.create({
   dateContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
+  },
+  dateIconContainer: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: COLORS.accentGlow,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   dateText: {
     fontSize: 16,
@@ -463,15 +615,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    backgroundColor: COLORS.surface,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
   },
   timeText: {
-    fontSize: 14,
+    fontSize: 13,
     color: COLORS.textSecondary,
   },
   locationContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
     marginBottom: 12,
   },
   locationText: {
@@ -480,14 +636,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   attendanceRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     marginBottom: 12,
   },
   attendanceInfo: {
     flexDirection: 'row',
     gap: 12,
+    flexWrap: 'wrap',
   },
   attendanceBadge: {
     flexDirection: 'row',
@@ -496,7 +650,7 @@ const styles = StyleSheet.create({
   },
   attendanceText: {
     fontSize: 12,
-    color: COLORS.textSecondary,
+    fontWeight: '500',
   },
   maxText: {
     fontSize: 12,
@@ -511,41 +665,42 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 1.5,
     gap: 6,
   },
   goingButton: {
     borderColor: COLORS.success,
+    backgroundColor: COLORS.success + '10',
   },
   notGoingButton: {
     borderColor: COLORS.error,
+    backgroundColor: COLORS.error + '10',
   },
   rsvpButtonActive: {
     backgroundColor: COLORS.success,
+    borderColor: COLORS.success,
   },
   rsvpButtonActiveRed: {
     backgroundColor: COLORS.error,
+    borderColor: COLORS.error,
   },
   rsvpButtonText: {
     fontSize: 14,
-    fontWeight: '500',
-    color: COLORS.textSecondary,
-  },
-  rsvpButtonTextActive: {
-    color: COLORS.white,
+    fontWeight: '600',
   },
   pastBadge: {
     alignSelf: 'flex-start',
     backgroundColor: COLORS.textMuted + '30',
-    paddingVertical: 4,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 8,
   },
   pastBadgeText: {
     fontSize: 12,
     color: COLORS.textMuted,
+    fontWeight: '500',
   },
   emptyContainer: {
     flex: 1,
@@ -553,11 +708,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 40,
   },
+  emptyIconContainer: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: COLORS.accentGlow,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
   emptyTitle: {
     fontSize: 24,
     fontWeight: 'bold',
     color: COLORS.text,
-    marginTop: 16,
   },
   emptyText: {
     fontSize: 16,
@@ -581,48 +744,102 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: COLORS.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   modalContent: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 20,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 24,
     padding: 24,
     width: '100%',
     maxWidth: 400,
+    ...SHADOWS.large,
   },
   modalTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '600',
     color: COLORS.text,
     textAlign: 'center',
-    marginBottom: 20,
+    marginBottom: 24,
   },
   modalButtons: {
     flexDirection: 'row',
     marginTop: 8,
   },
-  datePickerButton: {
+  inputLabel: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: 8,
+  },
+  pickerButton: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.surface,
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     gap: 12,
   },
-  datePickerText: {
+  pickerButtonText: {
+    flex: 1,
     fontSize: 16,
     color: COLORS.text,
   },
+  pickerModalOverlay: {
+    flex: 1,
+    backgroundColor: COLORS.overlay,
+    justifyContent: 'flex-end',
+  },
+  pickerModalContent: {
+    backgroundColor: COLORS.primaryLight,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: '60%',
+  },
+  pickerModalTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text,
+    textAlign: 'center',
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  pickerScrollView: {
+    padding: 12,
+  },
+  pickerOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 4,
+  },
+  pickerOptionSelected: {
+    backgroundColor: COLORS.accentGlow,
+  },
+  pickerOptionText: {
+    fontSize: 16,
+    color: COLORS.text,
+  },
+  pickerOptionTextSelected: {
+    color: COLORS.accent,
+    fontWeight: '600',
+  },
   detailModalContainer: {
     flex: 1,
-    backgroundColor: COLORS.primary,
-    marginTop: 50,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    marginTop: 60,
+  },
+  detailModalGradient: {
+    flex: 1,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
   },
   detailModalHeader: {
     flexDirection: 'row',
@@ -637,6 +854,14 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.text,
   },
+  closeButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   detailContent: {
     padding: 20,
   },
@@ -644,7 +869,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 16,
-    gap: 12,
+    gap: 14,
+  },
+  detailIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: COLORS.accentGlow,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   detailText: {
     fontSize: 16,
@@ -654,23 +887,31 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     color: COLORS.text,
-    marginTop: 16,
-    marginBottom: 12,
+    marginTop: 20,
+    marginBottom: 16,
   },
   attendeesList: {
-    marginBottom: 16,
+    marginBottom: 20,
   },
   attendeesSubtitle: {
     fontSize: 14,
     fontWeight: '500',
     color: COLORS.textSecondary,
-    marginBottom: 8,
+    marginBottom: 12,
   },
   attendeeItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
-    gap: 8,
+    paddingVertical: 10,
+    gap: 12,
+  },
+  attendeeAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: COLORS.success + '20',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   attendeeName: {
     fontSize: 14,
