@@ -868,10 +868,14 @@ export default function LeagueScreen() {
             )}
           </View>
           {isLeagueManager && (
-            <View style={styles.inviteCodeContainer}>
+            <TouchableOpacity 
+              style={styles.inviteCodeContainer}
+              onPress={() => copyToClipboard(selectedLeague?.invite_code || '', 'League invite code')}
+            >
               <Text style={styles.inviteCodeLabel}>Invite Code:</Text>
               <Text style={styles.inviteCode}>{selectedLeague?.invite_code}</Text>
-            </View>
+              <MaterialCommunityIcons name="content-copy" size={18} color={COLORS.accent} />
+            </TouchableOpacity>
           )}
         </View>
 
@@ -884,8 +888,18 @@ export default function LeagueScreen() {
           >
             <View style={styles.seasonHeader}>
               <Text style={styles.seasonName}>{activeSeason.name}</Text>
-              <View style={styles.seasonBadge}>
-                <Text style={styles.seasonBadgeText}>Active</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={styles.seasonBadge}>
+                  <Text style={styles.seasonBadgeText}>Active</Text>
+                </View>
+                {isLeagueManager && (
+                  <TouchableOpacity
+                    style={styles.archiveSeasonButton}
+                    onPress={handleArchiveSeason}
+                  >
+                    <MaterialCommunityIcons name="archive" size={16} color={COLORS.warning} />
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
             <Text style={styles.seasonInfo}>
@@ -905,7 +919,7 @@ export default function LeagueScreen() {
               </View>
             )}
           </TouchableOpacity>
-        ) : isLeagueManager ? (
+        ) : isLeagueManager && canCreateSeason() ? (
           <TouchableOpacity
             style={styles.createSeasonButton}
             onPress={() => setShowCreateSeasonModal(true)}
@@ -913,6 +927,16 @@ export default function LeagueScreen() {
             <MaterialCommunityIcons name="plus" size={24} color={COLORS.accent} />
             <Text style={styles.createSeasonText}>Create Season</Text>
           </TouchableOpacity>
+        ) : isLeagueManager && !canCreateSeason() ? (
+          <View style={styles.needMoreTeamsCard}>
+            <MaterialCommunityIcons name="information" size={24} color={COLORS.warning} />
+            <Text style={styles.needMoreTeamsText}>
+              You need at least 2 teams to create a season
+            </Text>
+            <Text style={styles.needMoreTeamsSubtext}>
+              Share your invite code to add more teams
+            </Text>
+          </View>
         ) : (
           <View style={styles.noSeasonCard}>
             <Text style={styles.noSeasonText}>No active season</Text>
