@@ -228,6 +228,42 @@ backend:
           agent: "main"
           comment: "✅ FIXED: League API now working - tested via curl. ObjectId issue was already resolved in code."
 
+  - task: "Match Score Submission and Confirmation API"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Match score submission and opposing team confirmation workflow - needs testing"
+
+  - task: "Team Removal and Withdrawal from League API"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "DELETE /api/leagues/{league_id}/teams/{team_id} and POST /api/leagues/{league_id}/withdraw - needs testing"
+
+  - task: "Match Scheduling with Notifications API"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "PUT /api/matches/{match_id}/schedule - sends notifications when match is scheduled - needs testing"
+
   - task: "Season & Match API"
     implemented: true
     working: "NA"
