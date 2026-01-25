@@ -490,6 +490,9 @@ class GrudgeAPITester:
         elif response and response.status_code == 403:
             self.log_result("League Management API", True, "League creation correctly restricted to team admins")
             return True
+        elif response and response.status_code == 520:
+            self.log_result("League Management API", False, "Server error (520) - possible MongoDB serialization issue")
+            return False
         else:
             error_msg = f"League creation failed - Status: {response.status_code if response else 'No response'}"
             if response:
