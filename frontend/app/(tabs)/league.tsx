@@ -3,37 +3,45 @@ import {
   View,
   Text,
   StyleSheet,
-  FlatList,
   TouchableOpacity,
   Modal,
   Alert,
   RefreshControl,
   ScrollView,
+  TextInput,
+  FlatList,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS } from '../../src/utils/constants';
+import { COLORS, SHADOWS } from '../../src/utils/constants';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { useTeam } from '../../src/contexts/TeamContext';
-import { leaguesAPI, matchesAPI } from '../../src/services/api';
-import { League, Season, Match, LeagueTeam } from '../../src/types';
+import { leaguesAPI, matchesAPI, teamsAPI } from '../../src/services/api';
+import { League, Season, Match, LeagueTeam, TeamMember, PlayerAvailability, MatchAssignment } from '../../src/types';
 import Button from '../../src/components/Button';
 import Input from '../../src/components/Input';
 
 export default function LeagueScreen() {
   const { user } = useAuth();
-  const { selectedTeam } = useTeam();
+  const { selectedTeam, refreshTeams } = useTeam();
   const [leagues, setLeagues] = useState<League[]>([]);
   const [selectedLeague, setSelectedLeague] = useState<League | null>(null);
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  
+  // Modal states
   const [showCreateLeagueModal, setShowCreateLeagueModal] = useState(false);
   const [showJoinLeagueModal, setShowJoinLeagueModal] = useState(false);
   const [showCreateSeasonModal, setShowCreateSeasonModal] = useState(false);
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [showAssignModal, setShowAssignModal] = useState(false);
+  const [showTeamsModal, setShowTeamsModal] = useState(false);
+  
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'standings' | 'matches'>('standings');
+  const [activeTab, setActiveTab] = useState<'standings' | 'matches' | 'teams'>('standings');
 
   // Form state
   const [leagueName, setLeagueName] = useState('');
@@ -43,7 +51,12 @@ export default function LeagueScreen() {
   const [doublesPerMatch, setDoublesPerMatch] = useState('3');
   const [singlesPerMatch, setSinglesPerMatch] = useState('2');
   const [pointsToWin, setPointsToWin] = useState('11');
-  const [setsToWin, setSetsToWin] = useState('1'); // Best of X sets (1 = single set, 2 = best of 3, 3 = best of 5)
+  const [setsToWin, setSetsToWin] = useState('1');
+  
+  // Schedule form state
+  const [scheduleDate, setScheduleDate] = useState('');
+  const [scheduleTime, setScheduleTime] = useState('');
+  const [scheduleLocation, setScheduleLocation] = useState('');
 
   const isAdmin = selectedTeam?.members.find(m => m.user_id === user?.user_id)?.is_admin ?? false;
   const isLeagueManager = selectedLeague?.manager_user_ids.includes(user?.user_id || '') ?? false;
@@ -54,11 +67,15 @@ export default function LeagueScreen() {
       setLeagues(data);
       if (data.length > 0 && !selectedLeague) {
         setSelectedLeague(data[0]);
+      } else if (selectedLeague) {
+        // Refresh current league data
+        const updated = data.find((l: League) => l.league_id === selectedLeague.league_id);
+        if (updated) setSelectedLeague(updated);
       }
     } catch (error) {
       console.error('Failed to fetch leagues:', error);
     }
-  }, []);
+  }, [selectedLeague]);
 
   const fetchSeasons = useCallback(async () => {
     if (!selectedLeague) return;
@@ -66,7 +83,6 @@ export default function LeagueScreen() {
       const data = await leaguesAPI.getSeasons(selectedLeague.league_id);
       setSeasons(data);
       
-      // Fetch matches for active season
       const activeSeason = data.find((s: Season) => s.status === 'active');
       if (activeSeason) {
         const matchesData = await matchesAPI.getSeasonMatches(activeSeason.season_id);
@@ -79,6 +95,16 @@ export default function LeagueScreen() {
     }
   }, [selectedLeague]);
 
+  const fetchTeamMembers = useCallback(async () => {
+    if (!selectedTeam) return;
+    try {
+      const team = await teamsAPI.get(selectedTeam.team_id);
+      setTeamMembers(team.members);
+    } catch (error) {
+      console.error('Failed to fetch team members:', error);
+    }
+  }, [selectedTeam]);
+
   useEffect(() => {
     fetchLeagues();
   }, [fetchLeagues]);
@@ -89,9 +115,13 @@ export default function LeagueScreen() {
     }
   }, [selectedLeague, fetchSeasons]);
 
+  useEffect(() => {
+    fetchTeamMembers();
+  }, [fetchTeamMembers]);
+
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([fetchLeagues(), fetchSeasons()]);
+    await Promise.all([fetchLeagues(), fetchSeasons(), fetchTeamMembers()]);
     setRefreshing(false);
   };
 
@@ -105,6 +135,7 @@ export default function LeagueScreen() {
     try {
       const league = await leaguesAPI.create(leagueName.trim());
       await fetchLeagues();
+      await refreshTeams();
       setSelectedLeague(league);
       setShowCreateLeagueModal(false);
       setLeagueName('');
@@ -155,9 +186,31 @@ export default function LeagueScreen() {
       await Promise.all([fetchLeagues(), fetchSeasons()]);
       setShowCreateSeasonModal(false);
       resetSeasonForm();
-      Alert.alert('Success', 'Season created!');
+      Alert.alert('Success', 'Season created! Matches have been generated.');
     } catch (error: any) {
       Alert.alert('Error', error.response?.data?.detail || 'Failed to create season');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleScheduleMatch = async () => {
+    if (!selectedMatch) return;
+    
+    setLoading(true);
+    try {
+      await matchesAPI.updateSchedule(selectedMatch.match_id, {
+        date: scheduleDate || undefined,
+        time: scheduleTime || undefined,
+        location: scheduleLocation || undefined,
+      });
+      
+      await fetchSeasons();
+      setShowScheduleModal(false);
+      resetScheduleForm();
+      Alert.alert('Success', 'Match scheduled! Team members have been notified.');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to schedule match');
     } finally {
       setLoading(false);
     }
@@ -172,6 +225,84 @@ export default function LeagueScreen() {
     }
   };
 
+  const handleAssignPlayer = async (playerId: string) => {
+    if (!selectedMatch) return;
+    
+    try {
+      await matchesAPI.assignPlayer(selectedMatch.match_id, playerId);
+      await fetchSeasons();
+      
+      // Update selected match
+      const updatedMatch = await matchesAPI.get(selectedMatch.match_id);
+      setSelectedMatch(updatedMatch);
+      
+      Alert.alert('Success', 'Player assigned! They will be notified to confirm.');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to assign player');
+    }
+  };
+
+  const handleConfirmAssignment = async (matchId: string) => {
+    try {
+      await matchesAPI.confirmAssignment(matchId);
+      await fetchSeasons();
+      Alert.alert('Success', 'Assignment confirmed!');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to confirm assignment');
+    }
+  };
+
+  const handleRemoveTeam = async (teamId: string, teamName: string) => {
+    if (!selectedLeague) return;
+    
+    Alert.alert(
+      'Remove Team',
+      `Are you sure you want to remove "${teamName}" from the league?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await leaguesAPI.removeTeam(selectedLeague.league_id, teamId);
+              await fetchLeagues();
+              Alert.alert('Success', 'Team removed from league');
+            } catch (error: any) {
+              Alert.alert('Error', error.response?.data?.detail || 'Failed to remove team');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleWithdrawTeam = async () => {
+    if (!selectedLeague || !selectedTeam) return;
+    
+    Alert.alert(
+      'Withdraw from League',
+      `Are you sure you want to withdraw "${selectedTeam.name}" from "${selectedLeague.name}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Withdraw',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await leaguesAPI.withdrawTeam(selectedLeague.league_id, selectedTeam.team_id);
+              await Promise.all([fetchLeagues(), refreshTeams()]);
+              setSelectedLeague(null);
+              Alert.alert('Success', 'Team has withdrawn from the league');
+            } catch (error: any) {
+              Alert.alert('Error', error.response?.data?.detail || 'Failed to withdraw');
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const resetSeasonForm = () => {
     setSeasonName('');
     setRoundsRobin('1');
@@ -181,10 +312,40 @@ export default function LeagueScreen() {
     setSetsToWin('1');
   };
 
+  const resetScheduleForm = () => {
+    setScheduleDate('');
+    setScheduleTime('');
+    setScheduleLocation('');
+  };
+
   const getMyAvailability = (match: Match) => {
     const isHome = selectedTeam?.team_id === match.home_team_id;
     const availabilities = isHome ? match.home_availability : match.away_availability;
-    return availabilities.find(a => a.user_id === user?.user_id)?.status;
+    return availabilities?.find(a => a.user_id === user?.user_id)?.status;
+  };
+
+  const getMyAssignment = (match: Match) => {
+    const isHome = selectedTeam?.team_id === match.home_team_id;
+    const assignments = isHome ? match.home_assignments : match.away_assignments;
+    return assignments?.find(a => a.user_id === user?.user_id);
+  };
+
+  const getAvailablePlayers = (match: Match) => {
+    const isHome = selectedTeam?.team_id === match.home_team_id;
+    const availabilities = isHome ? match.home_availability : match.away_availability;
+    const assignments = isHome ? match.home_assignments : match.away_assignments;
+    
+    // Get players who are available and not already assigned
+    const assignedIds = (assignments || []).map(a => a.user_id);
+    const availablePlayers = (availabilities || [])
+      .filter(a => a.status === 'available' && !assignedIds.includes(a.user_id))
+      .map(a => {
+        const member = teamMembers.find(m => m.user_id === a.user_id);
+        return member ? { ...a, name: member.name } : null;
+      })
+      .filter(Boolean);
+    
+    return availablePlayers;
   };
 
   const sortedTeams = selectedLeague?.teams
@@ -194,36 +355,32 @@ export default function LeagueScreen() {
       return (b.points_for - b.points_against) - (a.points_for - a.points_against);
     }) ?? [];
 
-  const renderStanding = ({ item, index }: { item: LeagueTeam; index: number }) => (
-    <View style={styles.standingRow}>
-      <Text style={styles.standingRank}>{index + 1}</Text>
-      <Text style={styles.standingTeam}>{item.team_name}</Text>
-      <Text style={styles.standingWins}>{item.wins}</Text>
-      <Text style={styles.standingLosses}>{item.losses}</Text>
-      <Text style={styles.standingPoints}>{item.points_for - item.points_against}</Text>
-    </View>
-  );
-
-  const renderMatch = ({ item }: { item: Match }) => {
-    const myAvailability = getMyAvailability(item);
-    const isMyMatch = selectedTeam?.team_id === item.home_team_id || selectedTeam?.team_id === item.away_team_id;
+  const renderMatch = (match: Match) => {
+    const myAvailability = getMyAvailability(match);
+    const myAssignment = getMyAssignment(match);
+    const isMyMatch = selectedTeam?.team_id === match.home_team_id || selectedTeam?.team_id === match.away_team_id;
+    const isHome = selectedTeam?.team_id === match.home_team_id;
+    const confirmedPlayers = isHome 
+      ? (match.home_assignments || []).filter(a => a.confirmed).length
+      : (match.away_assignments || []).filter(a => a.confirmed).length;
     
     return (
       <TouchableOpacity
+        key={match.match_id}
         style={styles.matchCard}
-        onPress={() => setSelectedMatch(item)}
+        onPress={() => setSelectedMatch(match)}
       >
         <View style={styles.matchTeams}>
           <Text style={[
             styles.matchTeamName,
-            item.winner_team_id === item.home_team_id && styles.matchWinner,
+            match.winner_team_id === match.home_team_id && styles.matchWinner,
           ]}>
-            {item.home_team_name}
+            {match.home_team_name}
           </Text>
           <View style={styles.matchScore}>
-            {item.status === 'confirmed' ? (
+            {match.status === 'confirmed' || match.status === 'completed' ? (
               <Text style={styles.matchScoreText}>
-                {item.home_final_score} - {item.away_final_score}
+                {match.home_final_score} - {match.away_final_score}
               </Text>
             ) : (
               <Text style={styles.matchVs}>vs</Text>
@@ -231,53 +388,112 @@ export default function LeagueScreen() {
           </View>
           <Text style={[
             styles.matchTeamName,
-            item.winner_team_id === item.away_team_id && styles.matchWinner,
+            match.winner_team_id === match.away_team_id && styles.matchWinner,
           ]}>
-            {item.away_team_name}
+            {match.away_team_name}
           </Text>
         </View>
         
-        {item.date && (
+        {match.date && (
           <View style={styles.matchInfo}>
             <MaterialCommunityIcons name="calendar" size={14} color={COLORS.textMuted} />
-            <Text style={styles.matchInfoText}>{item.date}</Text>
-            {item.time && (
+            <Text style={styles.matchInfoText}>{match.date}</Text>
+            {match.time && (
               <>
                 <MaterialCommunityIcons name="clock" size={14} color={COLORS.textMuted} />
-                <Text style={styles.matchInfoText}>{item.time}</Text>
+                <Text style={styles.matchInfoText}>{match.time}</Text>
+              </>
+            )}
+            {match.location && (
+              <>
+                <MaterialCommunityIcons name="map-marker" size={14} color={COLORS.textMuted} />
+                <Text style={styles.matchInfoText}>{match.location}</Text>
               </>
             )}
           </View>
         )}
         
-        {isMyMatch && item.status === 'scheduled' && (
-          <View style={styles.availabilityButtons}>
-            {(['available', 'maybe', 'unavailable'] as const).map((status) => (
-              <TouchableOpacity
-                key={status}
-                style={[
-                  styles.availabilityButton,
-                  myAvailability === status && styles.availabilityButtonActive,
-                  status === 'available' && myAvailability === status && styles.availabilityButtonGreen,
-                  status === 'maybe' && myAvailability === status && styles.availabilityButtonYellow,
-                  status === 'unavailable' && myAvailability === status && styles.availabilityButtonRed,
-                ]}
-                onPress={() => handleUpdateAvailability(item.match_id, status)}
-              >
-                <Text style={[
-                  styles.availabilityButtonText,
-                  myAvailability === status && styles.availabilityButtonTextActive,
-                ]}>
-                  {status.charAt(0).toUpperCase() + status.slice(1)}
-                </Text>
-              </TouchableOpacity>
-            ))}
+        {/* League Manager: Schedule Button */}
+        {isLeagueManager && match.status === 'scheduled' && !match.date && (
+          <TouchableOpacity
+            style={styles.scheduleButton}
+            onPress={() => {
+              setSelectedMatch(match);
+              setShowScheduleModal(true);
+            }}
+          >
+            <MaterialCommunityIcons name="calendar-edit" size={16} color={COLORS.accent} />
+            <Text style={styles.scheduleButtonText}>Schedule Match</Text>
+          </TouchableOpacity>
+        )}
+        
+        {/* Player Availability Buttons */}
+        {isMyMatch && match.status === 'scheduled' && match.date && (
+          <View style={styles.availabilitySection}>
+            <Text style={styles.availabilityLabel}>Your availability:</Text>
+            <View style={styles.availabilityButtons}>
+              {(['available', 'maybe', 'unavailable'] as const).map((status) => (
+                <TouchableOpacity
+                  key={status}
+                  style={[
+                    styles.availabilityButton,
+                    myAvailability === status && styles.availabilityButtonActive,
+                    status === 'available' && myAvailability === status && styles.availabilityButtonGreen,
+                    status === 'maybe' && myAvailability === status && styles.availabilityButtonYellow,
+                    status === 'unavailable' && myAvailability === status && styles.availabilityButtonRed,
+                  ]}
+                  onPress={() => handleUpdateAvailability(match.match_id, status)}
+                >
+                  <Text style={[
+                    styles.availabilityButtonText,
+                    myAvailability === status && styles.availabilityButtonTextActive,
+                  ]}>
+                    {status === 'available' ? '✓' : status === 'maybe' ? '?' : '✗'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
+        )}
+        
+        {/* Assignment Confirmation */}
+        {myAssignment && !myAssignment.confirmed && (
+          <TouchableOpacity
+            style={styles.confirmAssignmentButton}
+            onPress={() => handleConfirmAssignment(match.match_id)}
+          >
+            <MaterialCommunityIcons name="check-circle" size={20} color={COLORS.white} />
+            <Text style={styles.confirmAssignmentText}>Confirm Your Attendance</Text>
+          </TouchableOpacity>
+        )}
+        
+        {/* Assignment Status */}
+        {myAssignment?.confirmed && (
+          <View style={styles.assignedBadge}>
+            <MaterialCommunityIcons name="check-decagram" size={16} color={COLORS.success} />
+            <Text style={styles.assignedBadgeText}>You're confirmed for this match</Text>
+          </View>
+        )}
+        
+        {/* Admin: Assign Players Button */}
+        {isAdmin && isMyMatch && match.status === 'scheduled' && match.date && (
+          <TouchableOpacity
+            style={styles.assignPlayersButton}
+            onPress={() => {
+              setSelectedMatch(match);
+              setShowAssignModal(true);
+            }}
+          >
+            <MaterialCommunityIcons name="account-plus" size={16} color={COLORS.accent} />
+            <Text style={styles.assignPlayersText}>
+              Manage Players ({confirmedPlayers} confirmed)
+            </Text>
+          </TouchableOpacity>
         )}
         
         <View style={styles.matchStatusBadge}>
           <Text style={styles.matchStatusText}>
-            {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
+            {match.status.charAt(0).toUpperCase() + match.status.slice(1)}
           </Text>
         </View>
       </TouchableOpacity>
@@ -322,7 +538,7 @@ export default function LeagueScreen() {
           )}
         </View>
 
-        {/* Create League Modal */}
+        {/* Modals for empty state */}
         <Modal visible={showCreateLeagueModal} transparent animationType="fade">
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
@@ -351,7 +567,6 @@ export default function LeagueScreen() {
           </View>
         </Modal>
 
-        {/* Join League Modal */}
         <Modal visible={showJoinLeagueModal} transparent animationType="fade">
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
@@ -400,10 +615,22 @@ export default function LeagueScreen() {
       >
         {/* League Header */}
         <View style={styles.leagueHeader}>
-          <Text style={styles.leagueName}>{selectedLeague?.name || 'League'}</Text>
-          <Text style={styles.leagueTeams}>
-            {selectedLeague?.teams.length || 0} teams
-          </Text>
+          <View style={styles.leagueHeaderTop}>
+            <View>
+              <Text style={styles.leagueName}>{selectedLeague?.name || 'League'}</Text>
+              <Text style={styles.leagueTeams}>
+                {selectedLeague?.teams.length || 0} teams
+              </Text>
+            </View>
+            {isAdmin && !isLeagueManager && (
+              <TouchableOpacity
+                style={styles.withdrawButton}
+                onPress={handleWithdrawTeam}
+              >
+                <MaterialCommunityIcons name="exit-run" size={20} color={COLORS.error} />
+              </TouchableOpacity>
+            )}
+          </View>
           {isLeagueManager && (
             <View style={styles.inviteCodeContainer}>
               <Text style={styles.inviteCodeLabel}>Invite Code:</Text>
@@ -427,6 +654,9 @@ export default function LeagueScreen() {
               {activeSeason.sets_to_win && activeSeason.sets_to_win > 1 
                 ? ` | Best of ${activeSeason.sets_to_win * 2 - 1} sets` 
                 : ''}
+            </Text>
+            <Text style={styles.seasonMatchCount}>
+              {matches.length} matches • {matches.filter(m => m.status === 'confirmed').length} completed
             </Text>
           </View>
         ) : isLeagueManager ? (
@@ -461,10 +691,20 @@ export default function LeagueScreen() {
               Matches
             </Text>
           </TouchableOpacity>
+          {isLeagueManager && (
+            <TouchableOpacity
+              style={[styles.tab, activeTab === 'teams' && styles.tabActive]}
+              onPress={() => setActiveTab('teams')}
+            >
+              <Text style={[styles.tabText, activeTab === 'teams' && styles.tabTextActive]}>
+                Teams
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Content */}
-        {activeTab === 'standings' ? (
+        {activeTab === 'standings' && (
           <View style={styles.standingsContainer}>
             <View style={styles.standingsHeader}>
               <Text style={styles.standingsHeaderRank}>#</Text>
@@ -474,9 +714,22 @@ export default function LeagueScreen() {
               <Text style={styles.standingsHeaderStat}>+/-</Text>
             </View>
             {sortedTeams.map((team, index) => (
-              <View key={team.team_id} style={styles.standingRow}>
-                <Text style={styles.standingRank}>{index + 1}</Text>
-                <Text style={styles.standingTeam}>{team.team_name}</Text>
+              <View 
+                key={team.team_id} 
+                style={[
+                  styles.standingRow,
+                  team.team_id === selectedTeam?.team_id && styles.standingRowHighlight
+                ]}
+              >
+                <Text style={[styles.standingRank, index === 0 && styles.standingRankFirst]}>
+                  {index + 1}
+                </Text>
+                <Text style={[
+                  styles.standingTeam,
+                  team.team_id === selectedTeam?.team_id && styles.standingTeamHighlight
+                ]}>
+                  {team.team_name}
+                </Text>
                 <Text style={styles.standingWins}>{team.wins}</Text>
                 <Text style={styles.standingLosses}>{team.losses}</Text>
                 <Text style={styles.standingPoints}>
@@ -486,16 +739,42 @@ export default function LeagueScreen() {
               </View>
             ))}
           </View>
-        ) : (
+        )}
+
+        {activeTab === 'matches' && (
           <View style={styles.matchesContainer}>
             {matches.length > 0 ? (
-              matches.map((match) => renderMatch({ item: match }))
+              matches.map(match => renderMatch(match))
             ) : (
               <View style={styles.emptyMatches}>
                 <MaterialCommunityIcons name="calendar-blank" size={48} color={COLORS.textMuted} />
                 <Text style={styles.emptyMatchesText}>No matches scheduled</Text>
+                {isLeagueManager && (
+                  <Text style={styles.emptyMatchesSubtext}>Create a season to generate matches</Text>
+                )}
               </View>
             )}
+          </View>
+        )}
+
+        {activeTab === 'teams' && isLeagueManager && (
+          <View style={styles.teamsContainer}>
+            {selectedLeague?.teams.map((team) => (
+              <View key={team.team_id} style={styles.teamRow}>
+                <View style={styles.teamRowInfo}>
+                  <MaterialCommunityIcons name="account-group" size={24} color={COLORS.accent} />
+                  <Text style={styles.teamRowName}>{team.team_name}</Text>
+                </View>
+                {team.team_id !== selectedTeam?.team_id && (
+                  <TouchableOpacity
+                    style={styles.removeTeamButton}
+                    onPress={() => handleRemoveTeam(team.team_id, team.team_name)}
+                  >
+                    <MaterialCommunityIcons name="close" size={20} color={COLORS.error} />
+                  </TouchableOpacity>
+                )}
+              </View>
+            ))}
           </View>
         )}
       </ScrollView>
@@ -507,139 +786,104 @@ export default function LeagueScreen() {
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>Create Season</Text>
               
-              <Input
-                label="Season Name"
-                placeholder="e.g., Spring 2025"
-                value={seasonName}
-                onChangeText={setSeasonName}
-              />
-              
-              <Input
-                label="Rounds (times each team plays each other)"
-                placeholder="1"
-                value={roundsRobin}
-                onChangeText={setRoundsRobin}
-                keyboardType="number-pad"
-              />
-              
-              <Input
-                label="Doubles matches per game"
-                placeholder="3"
-                value={doublesPerMatch}
-                onChangeText={setDoublesPerMatch}
-                keyboardType="number-pad"
-              />
-              
-              <Input
-                label="Singles matches per game"
-                placeholder="2"
-                value={singlesPerMatch}
-                onChangeText={setSinglesPerMatch}
-                keyboardType="number-pad"
-              />
-              
-              <Input
-                label="Points to win"
-                placeholder="11"
-                value={pointsToWin}
-                onChangeText={setPointsToWin}
-                keyboardType="number-pad"
-              />
-              
-              <Input
-                label="Sets to win (1=single set, 2=best of 3, 3=best of 5)"
-                placeholder="1"
-                value={setsToWin}
-                onChangeText={setSetsToWin}
-                keyboardType="number-pad"
-              />
+              <Input label="Season Name" placeholder="e.g., Spring 2025" value={seasonName} onChangeText={setSeasonName} />
+              <Input label="Rounds (times each team plays each other)" placeholder="1" value={roundsRobin} onChangeText={setRoundsRobin} keyboardType="number-pad" />
+              <Input label="Doubles matches per game" placeholder="3" value={doublesPerMatch} onChangeText={setDoublesPerMatch} keyboardType="number-pad" />
+              <Input label="Singles matches per game" placeholder="2" value={singlesPerMatch} onChangeText={setSinglesPerMatch} keyboardType="number-pad" />
+              <Input label="Points to win" placeholder="11" value={pointsToWin} onChangeText={setPointsToWin} keyboardType="number-pad" />
+              <Input label="Sets to win (1=single, 2=best of 3)" placeholder="1" value={setsToWin} onChangeText={setSetsToWin} keyboardType="number-pad" />
               
               <View style={styles.modalButtons}>
-                <Button
-                  title="Cancel"
-                  onPress={() => {
-                    setShowCreateSeasonModal(false);
-                    resetSeasonForm();
-                  }}
-                  variant="secondary"
-                  style={{ flex: 1, marginRight: 8 }}
-                />
-                <Button
-                  title="Create"
-                  onPress={handleCreateSeason}
-                  loading={loading}
-                  style={{ flex: 1, marginLeft: 8 }}
-                />
+                <Button title="Cancel" onPress={() => { setShowCreateSeasonModal(false); resetSeasonForm(); }} variant="secondary" style={{ flex: 1, marginRight: 8 }} />
+                <Button title="Create" onPress={handleCreateSeason} loading={loading} style={{ flex: 1, marginLeft: 8 }} />
               </View>
             </View>
           </ScrollView>
         </View>
       </Modal>
 
-      {/* Match Details Modal */}
-      <Modal visible={!!selectedMatch} transparent animationType="slide">
-        <View style={styles.matchModalContainer}>
-          <View style={styles.matchModalHeader}>
-            <Text style={styles.matchModalTitle}>Match Details</Text>
-            <TouchableOpacity onPress={() => setSelectedMatch(null)}>
+      {/* Schedule Match Modal */}
+      <Modal visible={showScheduleModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Schedule Match</Text>
+            {selectedMatch && (
+              <Text style={styles.scheduleMatchTeams}>
+                {selectedMatch.home_team_name} vs {selectedMatch.away_team_name}
+              </Text>
+            )}
+            
+            <Input label="Date (YYYY-MM-DD)" placeholder="2025-02-15" value={scheduleDate} onChangeText={setScheduleDate} />
+            <Input label="Time" placeholder="6:00 PM" value={scheduleTime} onChangeText={setScheduleTime} />
+            <Input label="Location" placeholder="Court name/address" value={scheduleLocation} onChangeText={setScheduleLocation} />
+            
+            <View style={styles.modalButtons}>
+              <Button title="Cancel" onPress={() => { setShowScheduleModal(false); resetScheduleForm(); }} variant="secondary" style={{ flex: 1, marginRight: 8 }} />
+              <Button title="Save" onPress={handleScheduleMatch} loading={loading} style={{ flex: 1, marginLeft: 8 }} />
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Assign Players Modal */}
+      <Modal visible={showAssignModal} transparent animationType="slide">
+        <View style={styles.assignModalContainer}>
+          <View style={styles.assignModalHeader}>
+            <Text style={styles.assignModalTitle}>Manage Players</Text>
+            <TouchableOpacity onPress={() => setShowAssignModal(false)}>
               <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
             </TouchableOpacity>
           </View>
           
           {selectedMatch && (
-            <ScrollView style={styles.matchModalContent}>
-              <View style={styles.matchDetailTeams}>
-                <Text style={styles.matchDetailTeamName}>{selectedMatch.home_team_name}</Text>
-                <Text style={styles.matchDetailVs}>vs</Text>
-                <Text style={styles.matchDetailTeamName}>{selectedMatch.away_team_name}</Text>
-              </View>
-              
-              {selectedMatch.date && (
-                <View style={styles.matchDetailRow}>
-                  <MaterialCommunityIcons name="calendar" size={20} color={COLORS.accent} />
-                  <Text style={styles.matchDetailText}>{selectedMatch.date}</Text>
-                </View>
-              )}
-              
-              {selectedMatch.time && (
-                <View style={styles.matchDetailRow}>
-                  <MaterialCommunityIcons name="clock" size={20} color={COLORS.accent} />
-                  <Text style={styles.matchDetailText}>{selectedMatch.time}</Text>
-                </View>
-              )}
-              
-              {selectedMatch.location && (
-                <View style={styles.matchDetailRow}>
-                  <MaterialCommunityIcons name="map-marker" size={20} color={COLORS.accent} />
-                  <Text style={styles.matchDetailText}>{selectedMatch.location}</Text>
-                </View>
-              )}
-              
-              {selectedMatch.status === 'confirmed' && (
-                <View style={styles.matchResultSection}>
-                  <Text style={styles.matchResultTitle}>Final Score</Text>
-                  <View style={styles.matchFinalScore}>
-                    <Text style={styles.matchFinalScoreText}>
-                      {selectedMatch.home_final_score} - {selectedMatch.away_final_score}
+            <ScrollView style={styles.assignModalContent}>
+              {/* Currently Assigned */}
+              <Text style={styles.assignSectionTitle}>Assigned Players</Text>
+              {((selectedTeam?.team_id === selectedMatch.home_team_id 
+                ? selectedMatch.home_assignments 
+                : selectedMatch.away_assignments) || []).length > 0 ? (
+                ((selectedTeam?.team_id === selectedMatch.home_team_id 
+                  ? selectedMatch.home_assignments 
+                  : selectedMatch.away_assignments) || []).map((assignment) => (
+                  <View key={assignment.user_id} style={styles.assignedPlayerRow}>
+                    <View style={styles.assignedPlayerInfo}>
+                      <MaterialCommunityIcons 
+                        name={assignment.confirmed ? "check-circle" : "clock-outline"} 
+                        size={20} 
+                        color={assignment.confirmed ? COLORS.success : COLORS.warning} 
+                      />
+                      <Text style={styles.assignedPlayerName}>{assignment.name}</Text>
+                    </View>
+                    <Text style={[
+                      styles.assignedPlayerStatus,
+                      { color: assignment.confirmed ? COLORS.success : COLORS.warning }
+                    ]}>
+                      {assignment.confirmed ? 'Confirmed' : 'Pending'}
                     </Text>
                   </View>
-                  
-                  {selectedMatch.games.length > 0 && (
-                    <>
-                      <Text style={styles.matchGamesTitle}>Individual Games</Text>
-                      {selectedMatch.games.map((game, index) => (
-                        <View key={game.game_id} style={styles.gameRow}>
-                          <Text style={styles.gameType}>
-                            {game.game_type.charAt(0).toUpperCase() + game.game_type.slice(1)} {index + 1}
-                          </Text>
-                          <Text style={styles.gameScore}>
-                            {game.home_score} - {game.away_score}
-                          </Text>
-                        </View>
-                      ))}
-                    </>
-                  )}
-                </View>
+                ))
+              ) : (
+                <Text style={styles.noPlayersText}>No players assigned yet</Text>
+              )}
+              
+              {/* Available to Assign */}
+              <Text style={[styles.assignSectionTitle, { marginTop: 24 }]}>Available Players</Text>
+              {getAvailablePlayers(selectedMatch).length > 0 ? (
+                getAvailablePlayers(selectedMatch).map((player: any) => (
+                  <TouchableOpacity
+                    key={player.user_id}
+                    style={styles.availablePlayerRow}
+                    onPress={() => handleAssignPlayer(player.user_id)}
+                  >
+                    <View style={styles.availablePlayerInfo}>
+                      <MaterialCommunityIcons name="account" size={20} color={COLORS.textSecondary} />
+                      <Text style={styles.availablePlayerName}>{player.name}</Text>
+                    </View>
+                    <MaterialCommunityIcons name="plus-circle" size={24} color={COLORS.accent} />
+                  </TouchableOpacity>
+                ))
+              ) : (
+                <Text style={styles.noPlayersText}>No available players to assign</Text>
               )}
             </ScrollView>
           )}
@@ -650,444 +894,106 @@ export default function LeagueScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  leagueHeader: {
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  leagueName: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.text,
-  },
-  leagueTeams: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    marginTop: 4,
-  },
-  inviteCodeContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 12,
-    backgroundColor: COLORS.surface,
-    padding: 12,
-    borderRadius: 8,
-  },
-  inviteCodeLabel: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    marginRight: 8,
-  },
-  inviteCode: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: COLORS.accent,
-    letterSpacing: 2,
-  },
-  seasonCard: {
-    margin: 20,
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: 16,
-  },
-  seasonHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  seasonName: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: COLORS.text,
-  },
-  seasonBadge: {
-    backgroundColor: COLORS.success + '30',
-    paddingVertical: 4,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-  },
-  seasonBadgeText: {
-    fontSize: 12,
-    color: COLORS.success,
-    fontWeight: '600',
-  },
-  seasonInfo: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    marginTop: 8,
-  },
-  createSeasonButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    margin: 20,
-    padding: 16,
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.accent,
-    borderStyle: 'dashed',
-    gap: 8,
-  },
-  createSeasonText: {
-    fontSize: 16,
-    color: COLORS.accent,
-    fontWeight: '500',
-  },
-  noSeasonCard: {
-    margin: 20,
-    padding: 24,
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  noSeasonText: {
-    fontSize: 16,
-    color: COLORS.textMuted,
-  },
-  tabs: {
-    flexDirection: 'row',
-    marginHorizontal: 20,
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: 4,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: 'center',
-    borderRadius: 8,
-  },
-  tabActive: {
-    backgroundColor: COLORS.accent,
-  },
-  tabText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: COLORS.textSecondary,
-  },
-  tabTextActive: {
-    color: COLORS.white,
-  },
-  standingsContainer: {
-    margin: 20,
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-  standingsHeader: {
-    flexDirection: 'row',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    backgroundColor: COLORS.primaryLight,
-  },
-  standingsHeaderRank: {
-    width: 30,
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  standingsHeaderTeam: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  standingsHeaderStat: {
-    width: 40,
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-  },
-  standingRow: {
-    flexDirection: 'row',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  standingRank: {
-    width: 30,
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.accent,
-  },
-  standingTeam: {
-    flex: 1,
-    fontSize: 14,
-    color: COLORS.text,
-  },
-  standingWins: {
-    width: 40,
-    fontSize: 14,
-    color: COLORS.success,
-    textAlign: 'center',
-  },
-  standingLosses: {
-    width: 40,
-    fontSize: 14,
-    color: COLORS.error,
-    textAlign: 'center',
-  },
-  standingPoints: {
-    width: 40,
-    fontSize: 14,
-    color: COLORS.text,
-    textAlign: 'center',
-  },
-  matchesContainer: {
-    padding: 20,
-  },
-  matchCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-  },
-  matchTeams: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  matchTeamName: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '500',
-    color: COLORS.text,
-  },
-  matchWinner: {
-    color: COLORS.accent,
-  },
-  matchScore: {
-    paddingHorizontal: 16,
-  },
-  matchScoreText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.accent,
-  },
-  matchVs: {
-    fontSize: 14,
-    color: COLORS.textMuted,
-  },
-  matchInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 12,
-    gap: 8,
-  },
-  matchInfoText: {
-    fontSize: 12,
-    color: COLORS.textMuted,
-  },
-  availabilityButtons: {
-    flexDirection: 'row',
-    marginTop: 12,
-    gap: 8,
-  },
-  availabilityButton: {
-    flex: 1,
-    paddingVertical: 8,
-    alignItems: 'center',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  availabilityButtonActive: {
-    borderColor: 'transparent',
-  },
-  availabilityButtonGreen: {
-    backgroundColor: COLORS.success,
-  },
-  availabilityButtonYellow: {
-    backgroundColor: COLORS.warning,
-  },
-  availabilityButtonRed: {
-    backgroundColor: COLORS.error,
-  },
-  availabilityButtonText: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-  },
-  availabilityButtonTextActive: {
-    color: COLORS.white,
-    fontWeight: '600',
-  },
-  matchStatusBadge: {
-    alignSelf: 'flex-start',
-    marginTop: 12,
-    backgroundColor: COLORS.primaryLight,
-    paddingVertical: 4,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-  },
-  matchStatusText: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-  },
-  emptyMatches: {
-    alignItems: 'center',
-    paddingVertical: 40,
-  },
-  emptyMatchesText: {
-    fontSize: 16,
-    color: COLORS.textMuted,
-    marginTop: 12,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 40,
-  },
-  emptyTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.text,
-    marginTop: 16,
-  },
-  emptyText: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: 8,
-  },
-  emptyActions: {
-    marginTop: 32,
-    width: '100%',
-    maxWidth: 280,
-    gap: 12,
-  },
-  emptyButton: {
-    width: '100%',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalScrollContent: {
-    flex: 1,
-    width: '100%',
-  },
-  modalContent: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 20,
-    padding: 24,
-    width: '100%',
-    maxWidth: 400,
-    alignSelf: 'center',
-    marginVertical: 40,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: COLORS.text,
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  modalButtons: {
-    flexDirection: 'row',
-    marginTop: 16,
-  },
-  matchModalContainer: {
-    flex: 1,
-    backgroundColor: COLORS.primary,
-    marginTop: 50,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-  },
-  matchModalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  matchModalTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: COLORS.text,
-  },
-  matchModalContent: {
-    padding: 20,
-  },
-  matchDetailTeams: {
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  matchDetailTeamName: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: COLORS.text,
-  },
-  matchDetailVs: {
-    fontSize: 16,
-    color: COLORS.textMuted,
-    marginVertical: 8,
-  },
-  matchDetailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-    gap: 12,
-  },
-  matchDetailText: {
-    fontSize: 16,
-    color: COLORS.text,
-  },
-  matchResultSection: {
-    marginTop: 24,
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: 16,
-  },
-  matchResultTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-    marginBottom: 12,
-  },
-  matchFinalScore: {
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  matchFinalScoreText: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: COLORS.accent,
-  },
-  matchGamesTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-    marginBottom: 8,
-  },
-  gameRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  gameType: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-  },
-  gameScore: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.text,
-  },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  scrollView: { flex: 1 },
+  leagueHeader: { padding: 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  leagueHeaderTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  leagueName: { fontSize: 24, fontWeight: 'bold', color: COLORS.text },
+  leagueTeams: { fontSize: 14, color: COLORS.textSecondary, marginTop: 4 },
+  withdrawButton: { padding: 10, backgroundColor: COLORS.surface, borderRadius: 10 },
+  inviteCodeContainer: { flexDirection: 'row', alignItems: 'center', marginTop: 12, backgroundColor: COLORS.surface, padding: 12, borderRadius: 8 },
+  inviteCodeLabel: { fontSize: 14, color: COLORS.textSecondary, marginRight: 8 },
+  inviteCode: { fontSize: 16, fontWeight: 'bold', color: COLORS.accent, letterSpacing: 2 },
+  seasonCard: { margin: 20, backgroundColor: COLORS.surface, borderRadius: 12, padding: 16 },
+  seasonHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  seasonName: { fontSize: 18, fontWeight: '600', color: COLORS.text },
+  seasonBadge: { backgroundColor: COLORS.success + '30', paddingVertical: 4, paddingHorizontal: 12, borderRadius: 12 },
+  seasonBadgeText: { fontSize: 12, color: COLORS.success, fontWeight: '600' },
+  seasonInfo: { fontSize: 14, color: COLORS.textSecondary, marginTop: 8 },
+  seasonMatchCount: { fontSize: 12, color: COLORS.textMuted, marginTop: 8 },
+  createSeasonButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', margin: 20, padding: 16, backgroundColor: COLORS.surface, borderRadius: 12, borderWidth: 1, borderColor: COLORS.accent, borderStyle: 'dashed', gap: 8 },
+  createSeasonText: { fontSize: 16, color: COLORS.accent, fontWeight: '500' },
+  noSeasonCard: { margin: 20, padding: 24, backgroundColor: COLORS.surface, borderRadius: 12, alignItems: 'center' },
+  noSeasonText: { fontSize: 16, color: COLORS.textMuted },
+  tabs: { flexDirection: 'row', marginHorizontal: 20, backgroundColor: COLORS.surface, borderRadius: 12, padding: 4 },
+  tab: { flex: 1, paddingVertical: 12, alignItems: 'center', borderRadius: 8 },
+  tabActive: { backgroundColor: COLORS.accent },
+  tabText: { fontSize: 14, fontWeight: '500', color: COLORS.textSecondary },
+  tabTextActive: { color: COLORS.white },
+  standingsContainer: { margin: 20, backgroundColor: COLORS.surface, borderRadius: 12, overflow: 'hidden' },
+  standingsHeader: { flexDirection: 'row', paddingVertical: 12, paddingHorizontal: 16, backgroundColor: COLORS.primaryLight },
+  standingsHeaderRank: { width: 30, fontSize: 12, fontWeight: '600', color: COLORS.textSecondary },
+  standingsHeaderTeam: { flex: 1, fontSize: 12, fontWeight: '600', color: COLORS.textSecondary },
+  standingsHeaderStat: { width: 40, fontSize: 12, fontWeight: '600', color: COLORS.textSecondary, textAlign: 'center' },
+  standingRow: { flexDirection: 'row', paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  standingRowHighlight: { backgroundColor: COLORS.accentGlow },
+  standingRank: { width: 30, fontSize: 14, fontWeight: '600', color: COLORS.textSecondary },
+  standingRankFirst: { color: COLORS.warning },
+  standingTeam: { flex: 1, fontSize: 14, color: COLORS.text },
+  standingTeamHighlight: { color: COLORS.accent, fontWeight: '600' },
+  standingWins: { width: 40, fontSize: 14, color: COLORS.success, textAlign: 'center' },
+  standingLosses: { width: 40, fontSize: 14, color: COLORS.error, textAlign: 'center' },
+  standingPoints: { width: 40, fontSize: 14, color: COLORS.text, textAlign: 'center' },
+  matchesContainer: { padding: 20 },
+  matchCard: { backgroundColor: COLORS.surface, borderRadius: 12, padding: 16, marginBottom: 12 },
+  matchTeams: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  matchTeamName: { flex: 1, fontSize: 14, fontWeight: '500', color: COLORS.text },
+  matchWinner: { color: COLORS.accent },
+  matchScore: { paddingHorizontal: 16 },
+  matchScoreText: { fontSize: 18, fontWeight: 'bold', color: COLORS.accent },
+  matchVs: { fontSize: 14, color: COLORS.textMuted },
+  matchInfo: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 12, gap: 8 },
+  matchInfoText: { fontSize: 12, color: COLORS.textMuted },
+  scheduleButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 12, padding: 10, backgroundColor: COLORS.accentGlow, borderRadius: 8, gap: 6 },
+  scheduleButtonText: { fontSize: 14, color: COLORS.accent, fontWeight: '500' },
+  availabilitySection: { marginTop: 12 },
+  availabilityLabel: { fontSize: 12, color: COLORS.textSecondary, marginBottom: 8 },
+  availabilityButtons: { flexDirection: 'row', gap: 8 },
+  availabilityButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, borderWidth: 1, borderColor: COLORS.border },
+  availabilityButtonActive: { borderColor: 'transparent' },
+  availabilityButtonGreen: { backgroundColor: COLORS.success },
+  availabilityButtonYellow: { backgroundColor: COLORS.warning },
+  availabilityButtonRed: { backgroundColor: COLORS.error },
+  availabilityButtonText: { fontSize: 16, color: COLORS.textSecondary },
+  availabilityButtonTextActive: { color: COLORS.white, fontWeight: '600' },
+  confirmAssignmentButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 12, padding: 12, backgroundColor: COLORS.success, borderRadius: 8, gap: 8 },
+  confirmAssignmentText: { fontSize: 14, color: COLORS.white, fontWeight: '600' },
+  assignedBadge: { flexDirection: 'row', alignItems: 'center', marginTop: 12, padding: 10, backgroundColor: COLORS.success + '20', borderRadius: 8, gap: 8 },
+  assignedBadgeText: { fontSize: 13, color: COLORS.success, fontWeight: '500' },
+  assignPlayersButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 12, padding: 10, backgroundColor: COLORS.primaryLight, borderRadius: 8, gap: 6 },
+  assignPlayersText: { fontSize: 14, color: COLORS.accent, fontWeight: '500' },
+  matchStatusBadge: { alignSelf: 'flex-start', marginTop: 12, backgroundColor: COLORS.primaryLight, paddingVertical: 4, paddingHorizontal: 12, borderRadius: 12 },
+  matchStatusText: { fontSize: 12, color: COLORS.textSecondary },
+  emptyMatches: { alignItems: 'center', paddingVertical: 40 },
+  emptyMatchesText: { fontSize: 16, color: COLORS.textMuted, marginTop: 12 },
+  emptyMatchesSubtext: { fontSize: 14, color: COLORS.textMuted, marginTop: 4 },
+  teamsContainer: { padding: 20 },
+  teamRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, backgroundColor: COLORS.surface, borderRadius: 12, marginBottom: 12 },
+  teamRowInfo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  teamRowName: { fontSize: 16, color: COLORS.text, fontWeight: '500' },
+  removeTeamButton: { padding: 8, backgroundColor: COLORS.error + '20', borderRadius: 8 },
+  emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 40 },
+  emptyTitle: { fontSize: 24, fontWeight: 'bold', color: COLORS.text, marginTop: 16 },
+  emptyText: { fontSize: 16, color: COLORS.textSecondary, textAlign: 'center', marginTop: 8 },
+  emptyActions: { marginTop: 32, width: '100%', maxWidth: 280, gap: 12 },
+  emptyButton: { width: '100%' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  modalScrollContent: { flex: 1, width: '100%' },
+  modalContent: { backgroundColor: COLORS.primary, borderRadius: 20, padding: 24, width: '100%', maxWidth: 400, alignSelf: 'center', marginVertical: 40 },
+  modalTitle: { fontSize: 20, fontWeight: '600', color: COLORS.text, textAlign: 'center', marginBottom: 20 },
+  modalButtons: { flexDirection: 'row', marginTop: 16 },
+  scheduleMatchTeams: { fontSize: 16, color: COLORS.textSecondary, textAlign: 'center', marginBottom: 20 },
+  assignModalContainer: { flex: 1, backgroundColor: COLORS.primary, marginTop: 100, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  assignModalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  assignModalTitle: { fontSize: 20, fontWeight: '600', color: COLORS.text },
+  assignModalContent: { padding: 20 },
+  assignSectionTitle: { fontSize: 14, fontWeight: '600', color: COLORS.textSecondary, textTransform: 'uppercase', marginBottom: 12, letterSpacing: 0.5 },
+  assignedPlayerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, backgroundColor: COLORS.surface, borderRadius: 10, marginBottom: 8 },
+  assignedPlayerInfo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  assignedPlayerName: { fontSize: 16, color: COLORS.text },
+  assignedPlayerStatus: { fontSize: 13, fontWeight: '500' },
+  availablePlayerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, backgroundColor: COLORS.surface, borderRadius: 10, marginBottom: 8 },
+  availablePlayerInfo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  availablePlayerName: { fontSize: 16, color: COLORS.text },
+  noPlayersText: { fontSize: 14, color: COLORS.textMuted, fontStyle: 'italic', padding: 12 },
 });
