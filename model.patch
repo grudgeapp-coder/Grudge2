@@ -16,7 +16,7 @@ index 0000000..706eb20
 +from datetime import datetime, timedelta
 +
 +# Configuration
-+BASE_URL = "https://pickle-squad-1.preview.emergentagent.com/api"
++BASE_URL = "https://picklesquad.preview.emergentagent.com/api"
 +HEADERS = {"Content-Type": "application/json"}
 +
 +class GrudgeLeagueWorkflowTester:
@@ -544,7 +544,7 @@ index e568f49..d825fc1 100644
 -+from datetime import datetime, timedelta
 -+import uuid
 -+
--+BASE_URL = "https://pickle-squad-1.preview.emergentagent.com/api"
+-+BASE_URL = "https://picklesquad.preview.emergentagent.com/api"
 -+
 -+class FinalGrudgeAPITester:
 -+    def __init__(self):
@@ -880,7 +880,7 @@ index e568f49..d825fc1 100644
 -+import uuid
 -+
 -+# Configuration
--+BASE_URL = "https://pickle-squad-1.preview.emergentagent.com/api"
+-+BASE_URL = "https://picklesquad.preview.emergentagent.com/api"
 -+HEADERS = {"Content-Type": "application/json"}
 -+
 -+class FocusedGrudgeAPITester:
