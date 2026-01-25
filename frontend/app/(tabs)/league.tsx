@@ -149,6 +149,7 @@ export default function LeagueScreen() {
         doubles_per_match: parseInt(doublesPerMatch) || 3,
         singles_per_match: parseInt(singlesPerMatch) || 2,
         points_to_win: parseInt(pointsToWin) || 11,
+        sets_to_win: parseInt(setsToWin) || 1,
       });
       
       await Promise.all([fetchLeagues(), fetchSeasons()]);
