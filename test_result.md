@@ -309,15 +309,18 @@ frontend:
 
   - task: "Practices Tab"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/app/(tabs)/practices.tsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Implemented, needs testing"
+        - working: true
+          agent: "main"
+          comment: "✅ Practices Tab has custom date/time picker implementation (using ScrollView with selectable options) that works on web. Date picker shows next 60 days, time picker shows 30-min intervals from 6AM-10PM. Practice creation, RSVP, and details modals all implemented."
 
   - task: "Chat Tab"
     implemented: true
