@@ -1126,23 +1126,36 @@ export default function LeagueScreen() {
           </View>
         )}
 
-        {activeTab === 'teams' && isLeagueManager && (
+        {activeTab === 'teams' && (
           <View style={styles.teamsContainer}>
             {selectedLeague?.teams.map((team) => (
-              <View key={team.team_id} style={styles.teamRow}>
+              <TouchableOpacity 
+                key={team.team_id} 
+                style={styles.teamRow}
+                onPress={() => handleViewTeamRoster(team.team_id, team.team_name)}
+              >
                 <View style={styles.teamRowInfo}>
                   <MaterialCommunityIcons name="account-group" size={24} color={COLORS.accent} />
-                  <Text style={styles.teamRowName}>{team.team_name}</Text>
+                  <View>
+                    <Text style={styles.teamRowName}>{team.team_name}</Text>
+                    <Text style={styles.teamRowSubtext}>Tap to view roster</Text>
+                  </View>
                 </View>
-                {team.team_id !== selectedTeam?.team_id && (
-                  <TouchableOpacity
-                    style={styles.removeTeamButton}
-                    onPress={() => handleRemoveTeam(team.team_id, team.team_name)}
-                  >
-                    <MaterialCommunityIcons name="close" size={20} color={COLORS.error} />
-                  </TouchableOpacity>
-                )}
-              </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  {isLeagueManager && team.team_id !== selectedTeam?.team_id && (
+                    <TouchableOpacity
+                      style={styles.removeTeamButton}
+                      onPress={(e) => { 
+                        e.stopPropagation(); 
+                        handleRemoveTeam(team.team_id, team.team_name); 
+                      }}
+                    >
+                      <MaterialCommunityIcons name="close" size={20} color={COLORS.error} />
+                    </TouchableOpacity>
+                  )}
+                  <MaterialCommunityIcons name="chevron-right" size={20} color={COLORS.textMuted} />
+                </View>
+              </TouchableOpacity>
             ))}
           </View>
         )}
