@@ -33,6 +33,7 @@ export default function LeagueScreen() {
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [managerNames, setManagerNames] = useState<string[]>([]);
   const [showArchivedSeasons, setShowArchivedSeasons] = useState(false);
+  const [viewingTeamRoster, setViewingTeamRoster] = useState<{team_id: string; name: string; members: TeamMember[]} | null>(null);
   
   // Modal states
   const [showCreateLeagueModal, setShowCreateLeagueModal] = useState(false);
@@ -43,6 +44,7 @@ export default function LeagueScreen() {
   const [showTeamsModal, setShowTeamsModal] = useState(false);
   const [showMatchScoreModal, setShowMatchScoreModal] = useState(false);
   const [showSeasonMatches, setShowSeasonMatches] = useState(false);
+  const [showTeamRosterModal, setShowTeamRosterModal] = useState(false);
   
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
