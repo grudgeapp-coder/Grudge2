@@ -544,6 +544,22 @@ async def update_profile(request: Request):
             {"user_id": user.user_id},
             {"$set": update_data}
         )
+        
+        # Propagate name and picture changes to all team memberships
+        team_update = {}
+        if "name" in update_data:
+            team_update["members.$.name"] = update_data["name"]
+        if "picture" in update_data:
+            team_update["members.$.picture"] = update_data["picture"]
+        
+        if team_update:
+            # Update all teams where user is a member
+            user_teams = await db.teams.find({"members.user_id": user.user_id}).to_list(100)
+            for team in user_teams:
+                await db.teams.update_one(
+                    {"team_id": team["team_id"], "members.user_id": user.user_id},
+                    {"$set": team_update}
+                )
     
     user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
     return {
