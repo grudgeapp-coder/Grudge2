@@ -752,6 +752,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 14,
   },
+  memberAvatarImage: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    marginRight: 14,
+  },
   memberInfo: {
     flex: 1,
   },
