@@ -339,15 +339,18 @@ frontend:
 
   - task: "League Tab"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/app/(tabs)/league.tsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Implemented, needs testing"
+        - working: true
+          agent: "main"
+          comment: "✅ ENHANCED: Added 'Sets to Win' field for season creation (1=single set, 2=best of 3, 3=best of 5). Backend and frontend both updated."
 
   - task: "Bottom Tab Bar (Fixed)"
     implemented: true
