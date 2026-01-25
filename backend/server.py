@@ -511,11 +511,44 @@ async def exchange_google_session(request: Request, response: Response):
 @api_router.get("/auth/me")
 async def get_me(request: Request):
     user = await require_auth(request)
+    user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
     return {
         "user_id": user.user_id,
         "email": user.email,
         "name": user.name,
-        "picture": user.picture
+        "picture": user.picture,
+        "phone": user_doc.get("phone")
+    }
+
+@api_router.put("/auth/profile")
+async def update_profile(request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    
+    update_data = {}
+    
+    if "name" in body and body["name"]:
+        update_data["name"] = body["name"]
+    
+    if "phone" in body:
+        update_data["phone"] = body["phone"]
+    
+    if "picture" in body:
+        update_data["picture"] = body["picture"]
+    
+    if update_data:
+        await db.users.update_one(
+            {"user_id": user.user_id},
+            {"$set": update_data}
+        )
+    
+    user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
+    return {
+        "user_id": user_doc["user_id"],
+        "email": user_doc["email"],
+        "name": user_doc["name"],
+        "picture": user_doc.get("picture"),
+        "phone": user_doc.get("phone")
     }
 
 @api_router.post("/auth/logout")
