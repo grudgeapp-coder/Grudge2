@@ -63,7 +63,7 @@ export interface ChatMessage {
 
 export interface Chat {
   chat_id: string;
-  chat_type: 'team' | 'practice' | 'match' | 'league';
+  chat_type: 'team' | 'practice' | 'match' | 'league' | 'interteam';
   reference_id: string;
   team_ids: string[];
   messages: ChatMessage[];
