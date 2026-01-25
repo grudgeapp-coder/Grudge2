@@ -384,15 +384,15 @@ metadata:
 
 test_plan:
   current_focus:
-    - "User Registration API"
-    - "User Login API"
-    - "Team Creation API"
-    - "Practice CRUD API"
-    - "Team Join Request API"
-  stuck_tasks: []
+    - "League Management API"
+    - "Season & Match API"
+  stuck_tasks:
+    - "League Management API"
   test_all: false
   test_priority: "high_first"
 
 agent_communication:
     - agent: "main"
       message: "MVP implementation complete. Please test the backend APIs first - focus on auth (register, login), team creation, practice creation, and team join requests. All endpoints are prefixed with /api/. Authentication uses Bearer token in Authorization header."
+    - agent: "testing"
+      message: "Backend API testing completed. CRITICAL ISSUE: League Management API failing with MongoDB ObjectId serialization error (500 Internal Server Error). This is blocking Season & Match API testing. Most core APIs working correctly: registration, team creation, practices, chat, notifications. Minor login test issue (credential mismatch in test setup). Google OAuth endpoint properly handles invalid sessions."
