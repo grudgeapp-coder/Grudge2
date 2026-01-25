@@ -465,13 +465,8 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Season & Match API"
-    - "Match Score Submission and Confirmation API"
-    - "Match Scheduling with Notifications API"
-  stuck_tasks:
-    - "Season & Match API"
-    - "Match Score Submission and Confirmation API"
-    - "Match Scheduling with Notifications API"
+    - "All major league workflows completed and tested successfully"
+  stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
