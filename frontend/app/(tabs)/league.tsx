@@ -543,6 +543,14 @@ export default function LeagueScreen() {
                 keyboardType="number-pad"
               />
               
+              <Input
+                label="Sets to win (1=single set, 2=best of 3, 3=best of 5)"
+                placeholder="1"
+                value={setsToWin}
+                onChangeText={setSetsToWin}
+                keyboardType="number-pad"
+              />
+              
               <View style={styles.modalButtons}>
                 <Button
                   title="Cancel"
