@@ -913,10 +913,10 @@ export default function LeagueScreen() {
                 </View>
                 {isLeagueManager && (
                   <TouchableOpacity
-                    style={styles.archiveSeasonButton}
+                    style={styles.deleteSeasonButton}
                     onPress={handleArchiveSeason}
                   >
-                    <MaterialCommunityIcons name="archive" size={16} color={COLORS.warning} />
+                    <MaterialCommunityIcons name="delete" size={16} color={COLORS.error} />
                   </TouchableOpacity>
                 )}
               </View>
