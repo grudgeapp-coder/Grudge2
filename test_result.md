@@ -379,6 +379,18 @@ frontend:
           agent: "main"
           comment: "Implemented, needs testing"
 
+  - task: "Profile Settings Page"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/profile.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ Profile page implemented with name edit, phone number, image upload from gallery (using expo-image-picker), and logout functionality. Backend endpoint /api/auth/profile added for profile updates."
+
 metadata:
   created_by: "main_agent"
   version: "1.0"
