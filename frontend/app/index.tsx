@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { COLORS } from '../src/utils/constants';
+import { COLORS, LOGO_URL, SHADOWS } from '../src/utils/constants';
 import { useAuth } from '../src/contexts/AuthContext';
 import Button from '../src/components/Button';
 import Input from '../src/components/Input';
