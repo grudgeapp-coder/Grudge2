@@ -1471,6 +1471,9 @@ async def create_season(league_id: str, season_data: SeasonCreate, request: Requ
     
     if matches:
         await db.matches.insert_many(matches)
+        # Remove _id from matches (MongoDB adds it during insert_many)
+        for match in matches:
+            match.pop("_id", None)
         season["matches"] = [m["match_id"] for m in matches]
     
     await db.seasons.insert_one(season)
