@@ -141,7 +141,11 @@ class GrudgeAPITester:
         elif response and response.status_code == 401:
             error_msg = f"Login failed - Invalid credentials (Status: 401)"
             if response:
-                error_msg += f" - Response: {response.text}"
+                try:
+                    error_data = response.json()
+                    error_msg += f" - {error_data.get('detail', response.text)}"
+                except:
+                    error_msg += f" - {response.text}"
             self.log_result("User Login", False, error_msg)
             return False
         else:
