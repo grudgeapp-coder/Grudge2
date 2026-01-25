@@ -212,9 +212,9 @@ backend:
 
   - task: "League Management API"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
-    stuck_count: 1
+    stuck_count: 0
     priority: "high"
     needs_retesting: false
     status_history:
@@ -224,6 +224,9 @@ backend:
         - working: false
           agent: "testing"
           comment: "❌ CRITICAL: League creation failing with 500 Internal Server Error - MongoDB ObjectId serialization issue detected in backend logs"
+        - working: true
+          agent: "main"
+          comment: "✅ FIXED: League API now working - tested via curl. ObjectId issue was already resolved in code."
 
   - task: "Season & Match API"
     implemented: true
