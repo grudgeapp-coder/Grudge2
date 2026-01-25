@@ -99,7 +99,11 @@ export default function SplashScreen() {
         {/* Hero Section */}
         <View style={styles.heroSection}>
           <View style={styles.logoContainer}>
-            <MaterialCommunityIcons name="tennis" size={64} color={COLORS.accent} />
+            <Image
+              source={{ uri: LOGO_URL }}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
           </View>
           <Text style={styles.appName}>GRUDGE</Text>
           <Text style={styles.tagline}>Pickleball Team Management</Text>
@@ -114,17 +118,24 @@ export default function SplashScreen() {
             <View style={styles.featuresSection}>
               {FEATURES.map((feature, index) => (
                 <View key={index} style={styles.featureCard}>
-                  <View style={styles.featureIconContainer}>
-                    <MaterialCommunityIcons
-                      name={feature.icon as any}
-                      size={32}
-                      color={COLORS.accent}
-                    />
-                  </View>
-                  <View style={styles.featureContent}>
-                    <Text style={styles.featureTitle}>{feature.title}</Text>
-                    <Text style={styles.featureDescription}>{feature.description}</Text>
-                  </View>
+                  <LinearGradient
+                    colors={[COLORS.surfaceLight, COLORS.surface]}
+                    style={styles.featureCardGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <View style={styles.featureIconContainer}>
+                      <MaterialCommunityIcons
+                        name={feature.icon as any}
+                        size={28}
+                        color={COLORS.accent}
+                      />
+                    </View>
+                    <View style={styles.featureContent}>
+                      <Text style={styles.featureTitle}>{feature.title}</Text>
+                      <Text style={styles.featureDescription}>{feature.description}</Text>
+                    </View>
+                  </LinearGradient>
                 </View>
               ))}
             </View>
