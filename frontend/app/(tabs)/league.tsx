@@ -125,6 +125,19 @@ export default function LeagueScreen() {
     }
   }, [selectedLeague]);
 
+  const fetchManagerNames = useCallback(async () => {
+    if (!selectedLeague) {
+      setManagerNames([]);
+      return;
+    }
+    try {
+      const managers = await leaguesAPI.getManagers(selectedLeague.league_id);
+      setManagerNames(managers.map((m: any) => m.name));
+    } catch (error) {
+      console.error('Failed to fetch manager names:', error);
+    }
+  }, [selectedLeague]);
+
   const fetchTeamMembers = useCallback(async () => {
     if (!selectedTeam) return;
     try {
@@ -142,8 +155,9 @@ export default function LeagueScreen() {
   useEffect(() => {
     if (selectedLeague) {
       fetchSeasons();
+      fetchManagerNames();
     }
-  }, [selectedLeague, fetchSeasons]);
+  }, [selectedLeague, fetchSeasons, fetchManagerNames]);
 
   useEffect(() => {
     fetchTeamMembers();
@@ -151,7 +165,7 @@ export default function LeagueScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([fetchLeagues(), fetchSeasons(), fetchTeamMembers()]);
+    await Promise.all([fetchLeagues(), fetchSeasons(), fetchTeamMembers(), fetchManagerNames()]);
     setRefreshing(false);
   };
 
