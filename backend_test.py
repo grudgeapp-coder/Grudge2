@@ -138,6 +138,12 @@ class GrudgeAPITester:
             else:
                 self.log_result("User Login", False, "Missing session_token in response", data)
                 return False
+        elif response and response.status_code == 401:
+            error_msg = f"Login failed - Invalid credentials (Status: 401)"
+            if response:
+                error_msg += f" - Response: {response.text}"
+            self.log_result("User Login", False, error_msg)
+            return False
         else:
             error_msg = f"Login failed - Status: {response.status_code if response else 'No response'}"
             if response:
