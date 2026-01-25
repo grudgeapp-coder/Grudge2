@@ -227,6 +227,16 @@ export const leaguesAPI = {
     return response.data;
   },
   
+  deleteSeason: async (leagueId: string, seasonId: string) => {
+    const response = await api.delete(`/leagues/${leagueId}/seasons/${seasonId}`);
+    return response.data;
+  },
+  
+  updateManager: async (leagueId: string, userId: string, isManager: boolean) => {
+    const response = await api.put(`/leagues/${leagueId}/managers/${userId}`, { is_manager: isManager });
+    return response.data;
+  },
+  
   removeTeam: async (leagueId: string, teamId: string) => {
     const response = await api.delete(`/leagues/${leagueId}/teams/${teamId}`);
     return response.data;
