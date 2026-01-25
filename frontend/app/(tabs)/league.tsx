@@ -178,6 +178,7 @@ export default function LeagueScreen() {
     setDoublesPerMatch('3');
     setSinglesPerMatch('2');
     setPointsToWin('11');
+    setSetsToWin('1');
   };
 
   const getMyAvailability = (match: Match) => {
