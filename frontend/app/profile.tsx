@@ -35,7 +35,7 @@ export default function ProfileScreen() {
 
   const fetchProfile = async () => {
     try {
-      const response = await api.get('/api/auth/me');
+      const response = await api.get('/auth/me');
       setName(response.data.name || '');
       setPhone(response.data.phone || '');
       setProfileImage(response.data.picture || null);
