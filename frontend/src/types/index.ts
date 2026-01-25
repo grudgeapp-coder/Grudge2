@@ -57,6 +57,7 @@ export interface ChatMessage {
   chat_id: string;
   sender_id: string;
   sender_name: string;
+  sender_picture?: string | null;
   content: string;
   created_at: string;
 }
