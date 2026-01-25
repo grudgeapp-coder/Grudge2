@@ -1420,6 +1420,93 @@ async def withdraw_team_from_league(league_id: str, request: Request):
     
     return {"message": "Team withdrawn from league"}
 
+@api_router.put("/leagues/{league_id}/managers/{user_id}")
+async def update_league_manager(league_id: str, user_id: str, request: Request):
+    """Add or remove a league manager"""
+    current_user = await require_auth(request)
+    body = await request.json()
+    is_manager = body.get("is_manager", False)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    if current_user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    # Check the target user is an admin of a team in the league
+    target_is_team_admin = False
+    for team_info in league.get("teams", []):
+        team = await db.teams.find_one({"team_id": team_info["team_id"]}, {"_id": 0})
+        if team:
+            is_admin = any(m["user_id"] == user_id and m.get("is_admin") for m in team.get("members", []))
+            if is_admin:
+                target_is_team_admin = True
+                break
+    
+    if not target_is_team_admin and is_manager:
+        raise HTTPException(status_code=400, detail="User must be a team admin to become a league manager")
+    
+    # Prevent removing the last manager
+    current_managers = league.get("manager_user_ids", [])
+    if not is_manager and user_id in current_managers and len(current_managers) <= 1:
+        raise HTTPException(status_code=400, detail="Cannot remove the last manager. Assign another manager first.")
+    
+    if is_manager:
+        if user_id not in current_managers:
+            await db.leagues.update_one(
+                {"league_id": league_id},
+                {"$addToSet": {"manager_user_ids": user_id}}
+            )
+    else:
+        await db.leagues.update_one(
+            {"league_id": league_id},
+            {"$pull": {"manager_user_ids": user_id}}
+        )
+    
+    # Notify the user
+    if user_id != current_user.user_id:
+        await create_notification(
+            user_id,
+            "league",
+            "League Manager Status Changed",
+            f"You are now {'a manager' if is_manager else 'no longer a manager'} of {league['name']}",
+            {"league_id": league_id}
+        )
+    
+    return {"message": "Manager status updated"}
+
+@api_router.delete("/leagues/{league_id}/seasons/{season_id}")
+async def delete_season(league_id: str, season_id: str, request: Request):
+    """Delete/archive a season"""
+    user = await require_auth(request)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    if user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    season = await db.seasons.find_one({"season_id": season_id, "league_id": league_id}, {"_id": 0})
+    if not season:
+        raise HTTPException(status_code=404, detail="Season not found")
+    
+    # Archive the season
+    await db.seasons.update_one(
+        {"season_id": season_id},
+        {"$set": {"status": "archived"}}
+    )
+    
+    # Clear active season from league if this was the active one
+    if league.get("active_season_id") == season_id:
+        await db.leagues.update_one(
+            {"league_id": league_id},
+            {"$set": {"active_season_id": None}}
+        )
+    
+    return {"message": "Season archived"}
+
 # ==================== SEASON ROUTES ====================
 
 @api_router.post("/leagues/{league_id}/seasons")
