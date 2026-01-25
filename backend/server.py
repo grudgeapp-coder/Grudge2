@@ -1524,6 +1524,11 @@ async def create_season(league_id: str, season_data: SeasonCreate, request: Requ
     if league.get("active_season_id"):
         raise HTTPException(status_code=400, detail="Archive current season first")
     
+    # Require at least 2 teams
+    teams = league.get("teams", [])
+    if len(teams) < 2:
+        raise HTTPException(status_code=400, detail="Need at least 2 teams to create a season")
+    
     season_id = generate_id("season_")
     
     season = {
