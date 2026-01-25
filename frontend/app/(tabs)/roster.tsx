@@ -202,13 +202,20 @@ export default function RosterScreen() {
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
         >
-          <View style={[styles.memberAvatar, { backgroundColor: badge?.color + '30' }]}>
-            <MaterialCommunityIcons
-              name={badge?.icon as any || 'account'}
-              size={28}
-              color={badge?.color || COLORS.textSecondary}
+          {item.picture ? (
+            <Image 
+              source={{ uri: item.picture }} 
+              style={styles.memberAvatarImage}
             />
-          </View>
+          ) : (
+            <View style={[styles.memberAvatar, { backgroundColor: badge?.color + '30' }]}>
+              <MaterialCommunityIcons
+                name={badge?.icon as any || 'account'}
+                size={28}
+                color={badge?.color || COLORS.textSecondary}
+              />
+            </View>
+          )}
           
           <View style={styles.memberInfo}>
             <View style={styles.memberNameRow}>
