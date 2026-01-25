@@ -578,11 +578,34 @@ const styles = StyleSheet.create({
   messageContainerRight: {
     alignSelf: 'flex-end',
   },
+  senderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+    marginLeft: 4,
+    gap: 8,
+  },
+  senderAvatar: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+  },
+  senderAvatarPlaceholder: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: COLORS.accent + '40',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  senderAvatarText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.accent,
+  },
   senderName: {
     fontSize: 12,
     color: COLORS.accent,
-    marginBottom: 4,
-    marginLeft: 12,
     fontWeight: '600',
   },
   messageBubble: {
