@@ -643,7 +643,11 @@ export default function LeagueScreen() {
 
         {/* Season Info */}
         {activeSeason ? (
-          <View style={styles.seasonCard}>
+          <TouchableOpacity
+            style={styles.seasonCard}
+            onPress={() => isLeagueManager ? setShowSeasonMatches(true) : null}
+            activeOpacity={isLeagueManager ? 0.7 : 1}
+          >
             <View style={styles.seasonHeader}>
               <Text style={styles.seasonName}>{activeSeason.name}</Text>
               <View style={styles.seasonBadge}>
@@ -660,7 +664,13 @@ export default function LeagueScreen() {
             <Text style={styles.seasonMatchCount}>
               {matches.length} matches • {matches.filter(m => m.status === 'confirmed').length} completed
             </Text>
-          </View>
+            {isLeagueManager && (
+              <View style={styles.seasonClickHint}>
+                <MaterialCommunityIcons name="calendar-edit" size={16} color={COLORS.accent} />
+                <Text style={styles.seasonClickHintText}>Tap to manage matches</Text>
+              </View>
+            )}
+          </TouchableOpacity>
         ) : isLeagueManager ? (
           <TouchableOpacity
             style={styles.createSeasonButton}
