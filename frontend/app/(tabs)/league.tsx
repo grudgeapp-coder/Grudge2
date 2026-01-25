@@ -76,20 +76,32 @@ export default function LeagueScreen() {
   const isLeagueManager = selectedLeague?.manager_user_ids.includes(user?.user_id || '') ?? false;
 
   const fetchLeagues = useCallback(async () => {
+    if (!selectedTeam) {
+      setLeagues([]);
+      setSelectedLeague(null);
+      return;
+    }
+    
     try {
       const data = await leaguesAPI.getAll();
-      setLeagues(data);
-      if (data.length > 0 && !selectedLeague) {
-        setSelectedLeague(data[0]);
-      } else if (selectedLeague) {
-        // Refresh current league data
-        const updated = data.find((l: League) => l.league_id === selectedLeague.league_id);
-        if (updated) setSelectedLeague(updated);
+      // Filter leagues to only show the one the selected team is in
+      const teamLeague = data.find((league: League) => 
+        league.teams?.some((t: any) => t.team_id === selectedTeam.team_id)
+      );
+      
+      if (teamLeague) {
+        setLeagues([teamLeague]);
+        setSelectedLeague(teamLeague);
+      } else {
+        setLeagues([]);
+        setSelectedLeague(null);
       }
     } catch (error) {
       console.error('Failed to fetch leagues:', error);
+      setLeagues([]);
+      setSelectedLeague(null);
     }
-  }, [selectedLeague]);
+  }, [selectedTeam]);
 
   const fetchSeasons = useCallback(async () => {
     if (!selectedLeague) return;
