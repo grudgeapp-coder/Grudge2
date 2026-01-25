@@ -1431,7 +1431,7 @@ async def create_season(league_id: str, season_data: SeasonCreate, request: Requ
         "points_to_win": season_data.points_to_win,
         "sets_to_win": season_data.sets_to_win,
         "status": "active",
-        "created_at": datetime.now(timezone.utc),
+        "created_at": datetime.now(timezone.utc).isoformat(),
         "matches": []
     }
     
@@ -1470,22 +1470,20 @@ async def create_season(league_id: str, season_data: SeasonCreate, request: Requ
                     matches.append(match)
     
     if matches:
-        await db.matches.insert_many(matches)
-        # Remove _id from matches (MongoDB adds it during insert_many)
-        for match in matches:
-            match.pop("_id", None)
+        # Insert copies to prevent MongoDB modifying original dicts
+        import copy
+        await db.matches.insert_many([copy.deepcopy(m) for m in matches])
         season["matches"] = [m["match_id"] for m in matches]
     
-    await db.seasons.insert_one(season)
+    # Insert copy to prevent MongoDB adding _id to our dict
+    import copy
+    await db.seasons.insert_one(copy.deepcopy(season))
     
     # Update league with active season
     await db.leagues.update_one(
         {"league_id": league_id},
         {"$set": {"active_season_id": season_id}}
     )
-    
-    # Remove _id before returning (MongoDB adds it during insert)
-    season.pop("_id", None)
     
     return season
 
