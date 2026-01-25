@@ -34,6 +34,16 @@ export interface JoinRequest {
   created_at: string;
 }
 
+export interface LeagueJoinRequest {
+  request_id: string;
+  league_id: string;
+  team_id: string;
+  team_name: string;
+  admin_user_id: string;
+  status: 'pending' | 'approved' | 'denied';
+  created_at: string;
+}
+
 export interface PracticeAttendee {
   user_id: string;
   name: string;
