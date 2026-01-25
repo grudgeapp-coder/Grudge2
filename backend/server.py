@@ -1034,11 +1034,16 @@ async def send_chat_message(chat_type: str, reference_id: str, request: Request)
     if not chat:
         raise HTTPException(status_code=404, detail="Chat not found")
     
+    # Get user's picture
+    user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
+    sender_picture = user_doc.get("picture") if user_doc else None
+    
     message = {
         "message_id": generate_id("msg_"),
         "chat_id": chat["chat_id"],
         "sender_id": user.user_id,
         "sender_name": user.name,
+        "sender_picture": sender_picture,
         "content": content,
         "created_at": datetime.now(timezone.utc)
     }
