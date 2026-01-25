@@ -665,6 +665,47 @@ async def get_team(team_id: str, request: Request):
     
     return team
 
+@api_router.get("/teams/{team_id}/roster")
+async def get_team_roster(team_id: str, request: Request):
+    """Get a team's roster - accessible if user is in the same league"""
+    user = await require_auth(request)
+    
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Check if user is a direct member of the team
+    is_member = any(m["user_id"] == user.user_id for m in team.get("members", []))
+    
+    # If not a direct member, check if user is in the same league
+    if not is_member:
+        team_league_id = team.get("league_id")
+        if team_league_id:
+            # Check if user's team is in the same league
+            user_teams = await db.teams.find({"members.user_id": user.user_id}).to_list(10)
+            is_in_same_league = any(t.get("league_id") == team_league_id for t in user_teams)
+            
+            if not is_in_same_league:
+                raise HTTPException(status_code=403, detail="Not authorized to view this roster")
+        else:
+            raise HTTPException(status_code=403, detail="Not authorized to view this roster")
+    
+    # Return roster with minimal info (public roster view)
+    return {
+        "team_id": team["team_id"],
+        "name": team["name"],
+        "members": [
+            {
+                "user_id": m["user_id"],
+                "name": m["name"],
+                "picture": m.get("picture"),
+                "role": m.get("role", "Player"),
+                "is_admin": m.get("is_admin", False)
+            }
+            for m in team.get("members", [])
+        ]
+    }
+
 @api_router.post("/teams/join-request")
 async def request_join_team(request: Request):
     user = await require_auth(request)
