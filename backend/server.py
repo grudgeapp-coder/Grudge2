@@ -135,6 +135,7 @@ class ChatMessage(BaseModel):
     chat_id: str
     sender_id: str
     sender_name: str
+    sender_picture: Optional[str] = None
     content: str
     created_at: datetime
 
