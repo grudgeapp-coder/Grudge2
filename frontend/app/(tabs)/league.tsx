@@ -483,23 +483,30 @@ export default function LeagueScreen() {
   };
 
   const handleArchiveSeason = async () => {
-    if (!selectedLeague || !activeSeason) return;
+    if (!selectedLeague) return;
+    
+    // Find active season from current seasons list
+    const currentActiveSeason = seasons.find(s => s.status === 'active');
+    if (!currentActiveSeason) {
+      Alert.alert('Error', 'No active season found');
+      return;
+    }
     
     Alert.alert(
-      'Archive Season',
-      `Are you sure you want to archive "${activeSeason.name}"? This will complete the season and allow you to create a new one.`,
+      'Delete Season',
+      `Are you sure you want to delete "${currentActiveSeason.name}"? This will remove all matches and allow you to create a new season.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Archive',
+          text: 'Delete',
           style: 'destructive',
           onPress: async () => {
             try {
-              await leaguesAPI.deleteSeason(selectedLeague.league_id, activeSeason.season_id);
+              await leaguesAPI.deleteSeason(selectedLeague.league_id, currentActiveSeason.season_id);
               await Promise.all([fetchLeagues(), fetchSeasons()]);
-              Alert.alert('Success', 'Season archived successfully');
+              Alert.alert('Success', 'Season deleted successfully');
             } catch (error: any) {
-              Alert.alert('Error', error.response?.data?.detail || 'Failed to archive season');
+              Alert.alert('Error', error.response?.data?.detail || 'Failed to delete season');
             }
           },
         },
