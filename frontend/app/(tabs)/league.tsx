@@ -60,6 +60,17 @@ export default function LeagueScreen() {
   const [scheduleTime, setScheduleTime] = useState('');
   const [scheduleLocation, setScheduleLocation] = useState('');
 
+  // Match score state
+  const [games, setGames] = useState<Array<{
+    game_type: 'doubles' | 'singles';
+    game_number: number;
+    home_players: string[];
+    away_players: string[];
+    sets: Array<{ home_score: number; away_score: number }>;
+    winner: 'home' | 'away' | null;
+  }>>([]);
+  const [opposingTeamMembers, setOpposingTeamMembers] = useState<TeamMember[]>([]);
+
   const isAdmin = selectedTeam?.members.find(m => m.user_id === user?.user_id)?.is_admin ?? false;
   const isLeagueManager = selectedLeague?.manager_user_ids.includes(user?.user_id || '') ?? false;
 
