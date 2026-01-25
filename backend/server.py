@@ -1194,6 +1194,56 @@ async def get_league(league_id: str, request: Request):
     
     return league
 
+@api_router.get("/leagues/{league_id}/managers")
+async def get_league_managers(league_id: str, request: Request):
+    """Get names of league managers"""
+    user = await require_auth(request)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    manager_ids = league.get("manager_user_ids", [])
+    managers = []
+    
+    for manager_id in manager_ids:
+        user_doc = await db.users.find_one({"user_id": manager_id}, {"_id": 0, "name": 1, "user_id": 1})
+        if user_doc:
+            managers.append({"user_id": user_doc["user_id"], "name": user_doc["name"]})
+    
+    return managers
+
+@api_router.post("/leagues/{league_id}/seasons/{season_id}/archive")
+async def archive_season(league_id: str, season_id: str, request: Request):
+    """Archive a season (keeps data, marks as completed)"""
+    user = await require_auth(request)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    if user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    season = await db.seasons.find_one({"season_id": season_id, "league_id": league_id}, {"_id": 0})
+    if not season:
+        raise HTTPException(status_code=404, detail="Season not found")
+    
+    # Archive the season (keeps data)
+    await db.seasons.update_one(
+        {"season_id": season_id},
+        {"$set": {"status": "archived"}}
+    )
+    
+    # Clear active season from league if this was the active one
+    if league.get("active_season_id") == season_id:
+        await db.leagues.update_one(
+            {"league_id": league_id},
+            {"$set": {"active_season_id": None}}
+        )
+    
+    return {"message": "Season archived successfully"}
+
 @api_router.post("/leagues/join-request")
 async def request_join_league(request: Request):
     user = await require_auth(request)
