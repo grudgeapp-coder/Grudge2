@@ -185,6 +185,7 @@ class SeasonCreate(BaseModel):
     doubles_per_match: int = 3
     singles_per_match: int = 2
     points_to_win: int = 11
+    sets_to_win: int = 1  # 1 = single set, 2 = best of 3, 3 = best of 5
 
 class Season(BaseModel):
     season_id: str
@@ -193,6 +194,7 @@ class Season(BaseModel):
     doubles_per_match: int
     singles_per_match: int
     points_to_win: int
+    sets_to_win: int = 1
     status: str = "active"  # active, archived
     created_at: datetime
     matches: List[str] = []
