@@ -235,12 +235,24 @@ export default function ChatScreen() {
         styles.messageContainer,
         isCurrentUser ? styles.messageContainerRight : styles.messageContainerLeft,
       ]}>
-        {showName && !isCurrentUser && (
-          <Text style={styles.senderName}>{item.sender_name}</Text>
+        {!isCurrentUser && showName && (
+          <View style={styles.senderRow}>
+            {item.sender_picture ? (
+              <Image source={{ uri: item.sender_picture }} style={styles.senderAvatar} />
+            ) : (
+              <View style={styles.senderAvatarPlaceholder}>
+                <Text style={styles.senderAvatarText}>
+                  {item.sender_name.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+            )}
+            <Text style={styles.senderName}>{item.sender_name}</Text>
+          </View>
         )}
         <View style={[
           styles.messageBubble,
           isCurrentUser ? styles.messageBubbleRight : styles.messageBubbleLeft,
+          !isCurrentUser && !showName && styles.messageBubbleLeftContinue,
         ]}>
           <Text style={[
             styles.messageText,
