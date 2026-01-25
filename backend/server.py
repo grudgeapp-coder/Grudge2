@@ -1327,6 +1327,7 @@ async def create_season(league_id: str, season_data: SeasonCreate, request: Requ
         "doubles_per_match": season_data.doubles_per_match,
         "singles_per_match": season_data.singles_per_match,
         "points_to_win": season_data.points_to_win,
+        "sets_to_win": season_data.sets_to_win,
         "status": "active",
         "created_at": datetime.now(timezone.utc),
         "matches": []
