@@ -652,6 +652,44 @@ export default function LeagueScreen() {
           </TouchableOpacity>
         )}
         
+        {/* Admin: Enter Score Button - for scheduled matches that have been played */}
+        {isAdmin && isMyMatch && match.status === 'scheduled' && match.date && !match.score_submitted_by && (
+          <TouchableOpacity
+            style={styles.enterScoreButton}
+            onPress={() => initializeScoreEntry(match)}
+          >
+            <MaterialCommunityIcons name="scoreboard" size={16} color={COLORS.white} />
+            <Text style={styles.enterScoreText}>Enter Match Score</Text>
+          </TouchableOpacity>
+        )}
+        
+        {/* Score Submitted - Waiting for Confirmation */}
+        {match.status === 'completed' && !match.score_confirmed && (
+          <View style={styles.scoreSubmittedBadge}>
+            <MaterialCommunityIcons name="clock" size={16} color={COLORS.warning} />
+            <Text style={styles.scoreSubmittedText}>Score submitted - awaiting confirmation</Text>
+          </View>
+        )}
+        
+        {/* Opposing Admin: Confirm Score Button */}
+        {isAdmin && isMyMatch && match.status === 'completed' && !match.score_confirmed && match.score_submitted_by !== user?.user_id && (
+          <TouchableOpacity
+            style={styles.confirmScoreButton}
+            onPress={() => handleConfirmScore(match.match_id)}
+          >
+            <MaterialCommunityIcons name="check-circle" size={16} color={COLORS.white} />
+            <Text style={styles.confirmScoreText}>Confirm Score</Text>
+          </TouchableOpacity>
+        )}
+        
+        {/* Score Confirmed Badge */}
+        {match.score_confirmed && (
+          <View style={styles.scoreConfirmedBadge}>
+            <MaterialCommunityIcons name="check-decagram" size={16} color={COLORS.success} />
+            <Text style={styles.scoreConfirmedText}>Score confirmed</Text>
+          </View>
+        )}
+        
         <View style={styles.matchStatusBadge}>
           <Text style={styles.matchStatusText}>
             {match.status.charAt(0).toUpperCase() + match.status.slice(1)}
