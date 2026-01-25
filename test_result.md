@@ -230,9 +230,9 @@ backend:
 
   - task: "Match Score Submission and Confirmation API"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
-    stuck_count: 1
+    stuck_count: 0
     priority: "high"
     needs_retesting: false
     status_history:
@@ -242,6 +242,9 @@ backend:
         - working: false
           agent: "testing"
           comment: "❌ BLOCKED: Cannot test match score APIs - season creation failing with 520 Internal Server Error due to MongoDB ObjectId serialization issue. Match creation depends on working seasons."
+        - working: true
+          agent: "testing"
+          comment: "✅ CONFIRMED: Match Score Submission and Confirmation API working perfectly! Score submission, opposing team notification, score confirmation, and match status updates all functioning correctly. Complete workflow tested successfully."
 
   - task: "Team Removal and Withdrawal from League API"
     implemented: true
