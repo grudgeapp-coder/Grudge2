@@ -120,8 +120,8 @@ class GrudgeAPITester:
             self.log_result("User Login", False, "No user registered to test login")
             return False
         
-        # Use the same credentials from registration
-        unique_id = self.user_id.split('_')[-1] if '_' in self.user_id else "test"
+        # Extract the unique ID from the user_id to construct the email
+        unique_id = self.user_id.replace('user_', '')
         login_data = {
             "email": f"testuser_{unique_id}@grudgetest.com",
             "password": "TestPassword123!"
