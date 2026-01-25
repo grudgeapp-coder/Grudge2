@@ -1,0 +1,344 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  Alert,
+  Platform,
+  KeyboardAvoidingView,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import { COLORS, SHADOWS, LOGO_URL } from '../src/utils/constants';
+import { useAuth } from '../src/contexts/AuthContext';
+import Button from '../src/components/Button';
+import Input from '../src/components/Input';
+import api from '../src/services/api';
+
+export default function ProfileScreen() {
+  const { user, logout, refreshUser } = useAuth();
+  const [name, setName] = useState(user?.name || '');
+  const [phone, setPhone] = useState('');
+  const [profileImage, setProfileImage] = useState<string | null>(user?.picture || null);
+  const [loading, setLoading] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
+
+  useEffect(() => {
+    fetchProfile();
+  }, []);
+
+  const fetchProfile = async () => {
+    try {
+      const response = await api.get('/api/auth/me');
+      setName(response.data.name || '');
+      setPhone(response.data.phone || '');
+      setProfileImage(response.data.picture || null);
+    } catch (error) {
+      console.error('Failed to fetch profile:', error);
+    }
+  };
+
+  const handlePickImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    
+    if (status !== 'granted') {
+      Alert.alert('Permission Required', 'Please allow access to your photo library to change your profile picture.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.5,
+      base64: true,
+    });
+
+    if (!result.canceled && result.assets[0].base64) {
+      const base64Image = `data:image/jpeg;base64,${result.assets[0].base64}`;
+      setProfileImage(base64Image);
+      setHasChanges(true);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!name.trim()) {
+      Alert.alert('Error', 'Name is required');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await api.put('/api/auth/profile', {
+        name: name.trim(),
+        phone: phone.trim() || null,
+        picture: profileImage,
+      });
+      
+      await refreshUser();
+      setHasChanges(false);
+      Alert.alert('Success', 'Profile updated successfully');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to update profile');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Logout',
+      'Are you sure you want to log out?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Logout',
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+            router.replace('/');
+          },
+        },
+      ]
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView 
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Header */}
+          <View style={styles.header}>
+            <TouchableOpacity 
+              style={styles.backButton}
+              onPress={() => router.back()}
+            >
+              <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.text} />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Profile Settings</Text>
+            <View style={{ width: 40 }} />
+          </View>
+
+          {/* Profile Picture */}
+          <View style={styles.profileSection}>
+            <TouchableOpacity 
+              style={styles.avatarContainer}
+              onPress={handlePickImage}
+            >
+              {profileImage ? (
+                <Image 
+                  source={{ uri: profileImage }} 
+                  style={styles.avatar}
+                />
+              ) : (
+                <LinearGradient
+                  colors={[COLORS.surfaceLight, COLORS.surface]}
+                  style={styles.avatarPlaceholder}
+                >
+                  <MaterialCommunityIcons name="account" size={60} color={COLORS.accent} />
+                </LinearGradient>
+              )}
+              <View style={styles.editBadge}>
+                <MaterialCommunityIcons name="camera" size={16} color={COLORS.white} />
+              </View>
+            </TouchableOpacity>
+            <Text style={styles.editPhotoText}>Tap to change photo</Text>
+          </View>
+
+          {/* Form */}
+          <View style={styles.formSection}>
+            <Input
+              label="Name"
+              placeholder="Enter your name"
+              value={name}
+              onChangeText={(text) => {
+                setName(text);
+                setHasChanges(true);
+              }}
+              leftIcon={<MaterialCommunityIcons name="account" size={20} color={COLORS.textMuted} />}
+            />
+
+            <Input
+              label="Email"
+              placeholder="Email"
+              value={user?.email || ''}
+              editable={false}
+              leftIcon={<MaterialCommunityIcons name="email" size={20} color={COLORS.textMuted} />}
+              containerStyle={{ opacity: 0.6 }}
+            />
+
+            <Input
+              label="Phone Number (Optional)"
+              placeholder="Enter phone number"
+              value={phone}
+              onChangeText={(text) => {
+                setPhone(text);
+                setHasChanges(true);
+              }}
+              keyboardType="phone-pad"
+              leftIcon={<MaterialCommunityIcons name="phone" size={20} color={COLORS.textMuted} />}
+            />
+
+            {hasChanges && (
+              <Button
+                title="Save Changes"
+                onPress={handleSave}
+                loading={loading}
+                style={styles.saveButton}
+              />
+            )}
+          </View>
+
+          {/* App Info */}
+          <View style={styles.appInfoSection}>
+            <Image
+              source={{ uri: LOGO_URL }}
+              style={styles.appLogo}
+              resizeMode="contain"
+            />
+            <Text style={styles.appName}>GRUDGE</Text>
+            <Text style={styles.appVersion}>Version 1.0.0</Text>
+          </View>
+
+          {/* Logout Button */}
+          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+            <MaterialCommunityIcons name="logout" size={22} color={COLORS.error} />
+            <Text style={styles.logoutText}>Logout</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  keyboardView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 40,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: COLORS.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  profileSection: {
+    alignItems: 'center',
+    paddingVertical: 24,
+  },
+  avatarContainer: {
+    position: 'relative',
+  },
+  avatar: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 3,
+    borderColor: COLORS.accent,
+  },
+  avatarPlaceholder: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 3,
+    borderColor: COLORS.accent,
+  },
+  editBadge: {
+    position: 'absolute',
+    bottom: 4,
+    right: 4,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.accent,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...SHADOWS.small,
+  },
+  editPhotoText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: COLORS.textSecondary,
+  },
+  formSection: {
+    paddingHorizontal: 24,
+    marginTop: 8,
+  },
+  saveButton: {
+    marginTop: 8,
+  },
+  appInfoSection: {
+    alignItems: 'center',
+    paddingVertical: 32,
+    marginTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    marginHorizontal: 24,
+  },
+  appLogo: {
+    width: 60,
+    height: 60,
+    marginBottom: 8,
+  },
+  appName: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    letterSpacing: 2,
+  },
+  appVersion: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 4,
+  },
+  logoutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: 24,
+    paddingVertical: 16,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: COLORS.error,
+    gap: 8,
+  },
+  logoutText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.error,
+  },
+});
