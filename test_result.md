@@ -230,47 +230,56 @@ backend:
 
   - task: "Match Score Submission and Confirmation API"
     implemented: true
-    working: "NA"
+    working: false
     file: "/app/backend/server.py"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Match score submission and opposing team confirmation workflow - needs testing"
+        - working: false
+          agent: "testing"
+          comment: "❌ BLOCKED: Cannot test match score APIs - season creation failing with 520 Internal Server Error due to MongoDB ObjectId serialization issue. Match creation depends on working seasons."
 
   - task: "Team Removal and Withdrawal from League API"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "DELETE /api/leagues/{league_id}/teams/{team_id} and POST /api/leagues/{league_id}/withdraw - needs testing"
+        - working: true
+          agent: "testing"
+          comment: "✅ CONFIRMED: Both Team Removal API (DELETE /api/leagues/{league_id}/teams/{team_id}) and Team Withdrawal API (POST /api/leagues/{league_id}/withdraw) working correctly. League manager can remove teams, team admins can withdraw their teams."
 
   - task: "Match Scheduling with Notifications API"
     implemented: true
-    working: "NA"
+    working: false
     file: "/app/backend/server.py"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "PUT /api/matches/{match_id}/schedule - sends notifications when match is scheduled - needs testing"
+        - working: false
+          agent: "testing"
+          comment: "❌ BLOCKED: Cannot test match scheduling API - season creation failing with 520 Internal Server Error due to MongoDB ObjectId serialization issue. Match scheduling depends on existing matches from seasons."
 
   - task: "Season & Match API"
     implemented: true
-    working: "NA"
+    working: false
     file: "/app/backend/server.py"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
@@ -278,6 +287,9 @@ backend:
         - working: "NA"
           agent: "testing"
           comment: "⚠️ NOT TESTED: Cannot test season/match API without working league creation (dependency issue)"
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL: Season creation API failing with 520 Internal Server Error. Root cause: MongoDB ObjectId serialization issue in FastAPI jsonable_encoder. Error: ValueError: [TypeError('ObjectId' object is not iterable), TypeError('vars() argument must have __dict__ attribute')]. This blocks all match-related functionality."
 
   - task: "Notifications API"
     implemented: true
