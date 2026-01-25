@@ -222,18 +222,18 @@ export const leaguesAPI = {
     return response.data;
   },
   
-  archiveSeason: async (seasonId: string) => {
-    const response = await api.post(`/seasons/${seasonId}/archive`);
-    return response.data;
-  },
-  
   deleteSeason: async (leagueId: string, seasonId: string) => {
     const response = await api.delete(`/leagues/${leagueId}/seasons/${seasonId}`);
     return response.data;
   },
   
   archiveSeason: async (leagueId: string, seasonId: string) => {
-    const response = await api.post(`/leagues/${leagueId}/seasons/${seasonId}/archive`);
+    const response = await api.post(`/seasons/${seasonId}/archive`);
+    return response.data;
+  },
+  
+  getTeamRoster: async (teamId: string) => {
+    const response = await api.get(`/teams/${teamId}/roster`);
     return response.data;
   },
   
