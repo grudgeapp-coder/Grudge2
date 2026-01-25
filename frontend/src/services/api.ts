@@ -212,7 +212,7 @@ export const leaguesAPI = {
     return response.data;
   },
   
-  createSeason: async (leagueId: string, data: { name: string; rounds_robin?: number; doubles_per_match: number; singles_per_match: number; points_to_win: number }) => {
+  createSeason: async (leagueId: string, data: { name: string; rounds_robin?: number; doubles_per_match: number; singles_per_match: number; points_to_win: number; sets_to_win?: number }) => {
     const response = await api.post(`/leagues/${leagueId}/seasons`, data);
     return response.data;
   },
