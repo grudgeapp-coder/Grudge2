@@ -617,6 +617,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderTopLeftRadius: 4,
   },
+  messageBubbleLeftContinue: {
+    marginLeft: 32,
+  },
   messageBubbleRight: {
     backgroundColor: COLORS.accent,
     borderTopRightRadius: 4,
