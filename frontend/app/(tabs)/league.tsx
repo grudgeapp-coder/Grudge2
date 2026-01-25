@@ -1684,4 +1684,28 @@ const styles = StyleSheet.create({
   setScoreDash: { fontSize: 16, color: COLORS.textMuted },
   submitScoreButton: { backgroundColor: COLORS.accent, borderRadius: 12, padding: 16, alignItems: 'center', marginTop: 20 },
   submitScoreText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
+  // Manager names
+  managerRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 6 },
+  managerText: { fontSize: 13, color: COLORS.accent },
+  // Archive season button
+  archiveSeasonButton: { padding: 6, backgroundColor: COLORS.warning + '20', borderRadius: 8 },
+  // Team row subtext
+  teamRowSubtext: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
+  // Team Roster Modal
+  rosterModalContainer: { flex: 1, backgroundColor: COLORS.primary, marginTop: 80, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  rosterModalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  rosterModalTitle: { fontSize: 20, fontWeight: '600', color: COLORS.text },
+  rosterModalContent: { padding: 16 },
+  rosterMemberRow: { flexDirection: 'row', alignItems: 'center', padding: 14, backgroundColor: COLORS.surface, borderRadius: 12, marginBottom: 10 },
+  rosterMemberAvatar: { width: 48, height: 48, borderRadius: 24, marginRight: 12 },
+  rosterMemberAvatarPlaceholder: { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.primaryLight, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  rosterMemberInfo: { flex: 1 },
+  rosterMemberName: { fontSize: 16, fontWeight: '600', color: COLORS.text },
+  rosterMemberBadges: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 8 },
+  rosterRoleBadge: { paddingVertical: 2, paddingHorizontal: 8, backgroundColor: COLORS.primaryLight, borderRadius: 6 },
+  rosterRoleText: { fontSize: 12, color: COLORS.textSecondary },
+  rosterAdminBadge: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2, paddingHorizontal: 8, backgroundColor: COLORS.accentGlow, borderRadius: 6, gap: 4 },
+  rosterAdminText: { fontSize: 12, color: COLORS.accent, fontWeight: '500' },
+  rosterEmptyState: { alignItems: 'center', paddingVertical: 40 },
+  rosterEmptyText: { fontSize: 14, color: COLORS.textMuted, marginTop: 12 },
 });
