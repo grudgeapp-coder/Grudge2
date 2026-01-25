@@ -9,7 +9,7 @@ import { useTeam } from '../contexts/TeamContext';
 
 export default function NotificationBell() {
   const { user } = useAuth();
-  const { selectedTeam, teams, setSelectedTeam, refreshTeams } = useTeam();
+  const { selectedTeam, teams, refreshTeams } = useTeam();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [modalVisible, setModalVisible] = useState(false);
