@@ -46,11 +46,17 @@ class GrudgeAPITester:
         
         # Add auth header if we have a session token
         if self.session_token and headers is None:
-            headers = {"Authorization": f"Bearer {self.session_token}"}
+            headers = {"Authorization": f"Bearer {self.session_token}", "Content-Type": "application/json"}
         elif self.session_token and headers:
             headers["Authorization"] = f"Bearer {self.session_token}"
+            headers["Content-Type"] = "application/json"
+        elif headers is None:
+            headers = {"Content-Type": "application/json"}
+        else:
+            headers["Content-Type"] = "application/json"
         
         try:
+            print(f"🔄 {method.upper()} {url}")
             if method.upper() == "GET":
                 response = requests.get(url, headers=headers, timeout=TIMEOUT)
             elif method.upper() == "POST":
@@ -62,9 +68,11 @@ class GrudgeAPITester:
             else:
                 raise ValueError(f"Unsupported method: {method}")
             
+            print(f"   Status: {response.status_code}")
             return response
         except requests.exceptions.RequestException as e:
-            return None, str(e)
+            print(f"   Error: {str(e)}")
+            return None
     
     def test_health_check(self):
         """Test basic health check endpoint"""
