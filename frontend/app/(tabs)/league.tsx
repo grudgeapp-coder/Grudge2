@@ -608,25 +608,27 @@ export default function LeagueScreen() {
       return;
     }
     
-    Alert.alert(
-      'Archive Season',
-      `Archive "${currentActiveSeason.name}"? This will end the season and preserve its history. You can then create a new season.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Archive',
-          onPress: async () => {
-            try {
-              await leaguesAPI.archiveSeason(selectedLeague.league_id, currentActiveSeason.season_id);
-              await Promise.all([fetchLeagues(), fetchSeasons()]);
-              Alert.alert('Success', 'Season archived successfully');
-            } catch (error: any) {
-              Alert.alert('Error', error.response?.data?.detail || 'Failed to archive season');
-            }
-          },
-        },
-      ]
-    );
+    // Show custom confirm modal
+    setShowArchiveConfirm(true);
+  };
+
+  const confirmArchiveSeason = async () => {
+    if (!selectedLeague) return;
+    
+    const currentActiveSeason = seasons.find(s => s.status === 'active');
+    if (!currentActiveSeason) return;
+    
+    setLoading(true);
+    try {
+      await leaguesAPI.archiveSeason(selectedLeague.league_id, currentActiveSeason.season_id);
+      await Promise.all([fetchLeagues(), fetchSeasons()]);
+      setShowArchiveConfirm(false);
+      Alert.alert('Success', 'Season archived successfully');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to archive season');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDeleteSeason = async () => {
@@ -639,26 +641,27 @@ export default function LeagueScreen() {
       return;
     }
     
-    Alert.alert(
-      'Delete Season',
-      `Are you sure you want to DELETE "${currentActiveSeason.name}"? This is permanent and cannot be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await leaguesAPI.deleteSeason(selectedLeague.league_id, currentActiveSeason.season_id);
-              await Promise.all([fetchLeagues(), fetchSeasons()]);
-              Alert.alert('Success', 'Season deleted successfully');
-            } catch (error: any) {
-              Alert.alert('Error', error.response?.data?.detail || 'Failed to delete season');
-            }
-          },
-        },
-      ]
-    );
+    // Show custom confirm modal
+    setShowDeleteConfirm(true);
+  };
+
+  const confirmDeleteSeason = async () => {
+    if (!selectedLeague) return;
+    
+    const currentActiveSeason = seasons.find(s => s.status === 'active');
+    if (!currentActiveSeason) return;
+    
+    setLoading(true);
+    try {
+      await leaguesAPI.deleteSeason(selectedLeague.league_id, currentActiveSeason.season_id);
+      await Promise.all([fetchLeagues(), fetchSeasons()]);
+      setShowDeleteConfirm(false);
+      Alert.alert('Success', 'Season deleted successfully');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to delete season');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleViewTeamRoster = async (teamId: string, teamName: string) => {
