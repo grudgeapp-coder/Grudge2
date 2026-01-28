@@ -493,14 +493,14 @@ def test_match_result_notifications_to_all_league_members():
     try:
         # Step 1: Create two users with teams
         alice_data = {
-            "email": "alice.match@test.com",
+            "email": f"alice.match.{int(time.time())}@test.com",
             "password": "password123",
             "name": "Alice Match",
             "dupr_rating": 4.5
         }
         
         bob_data = {
-            "email": "bob.match@test.com", 
+            "email": f"bob.match.{int(time.time())}@test.com", 
             "password": "password123",
             "name": "Bob Match",
             "dupr_rating": 4.0
