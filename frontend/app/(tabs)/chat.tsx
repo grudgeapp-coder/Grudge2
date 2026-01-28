@@ -93,15 +93,24 @@ export default function ChatScreen() {
       );
       setPractices(attendingPractices);
       
-      // Fetch leagues
+      // Fetch leagues - only show leagues that the current team is actually in
       const leagueData = await leaguesAPI.getAll();
-      setLeagues(leagueData);
-      if (leagueData.length > 0) {
-        setSelectedLeague(leagueData[0]);
-        const otherTeams = leagueData[0].teams.filter(
-          (t: LeagueTeamInfo) => t.team_id !== selectedTeam?.team_id
+      const teamLeagues = leagueData.filter((league: League) =>
+        league.teams.some((t: LeagueTeamInfo) => t.team_id === selectedTeam.team_id)
+      );
+      setLeagues(teamLeagues);
+      
+      if (teamLeagues.length > 0) {
+        setSelectedLeague(teamLeagues[0]);
+        // Only show other teams that are IN THE SAME LEAGUE as the current team
+        const otherTeams = teamLeagues[0].teams.filter(
+          (t: LeagueTeamInfo) => t.team_id !== selectedTeam.team_id
         );
         setLeagueTeams(otherTeams);
+      } else {
+        // No leagues - clear league-related state
+        setSelectedLeague(null);
+        setLeagueTeams([]);
       }
     } catch (error) {
       console.error('Failed to fetch conversations:', error);
