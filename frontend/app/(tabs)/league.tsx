@@ -2259,6 +2259,62 @@ export default function LeagueScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Archive Season Confirm Modal */}
+      <Modal visible={showArchiveConfirm} transparent animationType="fade">
+        <View style={styles.confirmModalOverlay}>
+          <View style={styles.confirmModalContent}>
+            <MaterialCommunityIcons name="archive" size={48} color={COLORS.warning} />
+            <Text style={styles.confirmModalTitle}>Archive Season?</Text>
+            <Text style={styles.confirmModalText}>
+              This will end "{activeSeason?.name}" and preserve its history. You can then create a new season.
+            </Text>
+            <View style={styles.confirmModalButtons}>
+              <TouchableOpacity 
+                style={styles.confirmCancelButton} 
+                onPress={() => setShowArchiveConfirm(false)}
+              >
+                <Text style={styles.confirmCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.confirmArchiveButton} 
+                onPress={confirmArchiveSeason}
+                disabled={loading}
+              >
+                <Text style={styles.confirmArchiveText}>{loading ? 'Archiving...' : 'Archive'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Delete Season Confirm Modal */}
+      <Modal visible={showDeleteConfirm} transparent animationType="fade">
+        <View style={styles.confirmModalOverlay}>
+          <View style={styles.confirmModalContent}>
+            <MaterialCommunityIcons name="delete-alert" size={48} color={COLORS.error} />
+            <Text style={styles.confirmModalTitle}>Delete Season?</Text>
+            <Text style={styles.confirmModalText}>
+              Are you sure you want to permanently delete "{activeSeason?.name}"? This action cannot be undone.
+            </Text>
+            <View style={styles.confirmModalButtons}>
+              <TouchableOpacity 
+                style={styles.confirmCancelButton} 
+                onPress={() => setShowDeleteConfirm(false)}
+              >
+                <Text style={styles.confirmCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.confirmDeleteButton} 
+                onPress={confirmDeleteSeason}
+                disabled={loading}
+              >
+                <Text style={styles.confirmDeleteText}>{loading ? 'Deleting...' : 'Delete'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
