@@ -210,8 +210,8 @@ export default function PracticesScreen() {
   };
 
   const handleCreatePractice = async () => {
-    if (!selectedTeam || !location.trim()) {
-      Alert.alert('Error', 'Please enter a location');
+    if (!selectedTeam || !locationName.trim()) {
+      Alert.alert('Error', 'Please enter a venue/location name');
       return;
     }
     
@@ -225,8 +225,8 @@ export default function PracticesScreen() {
       await practicesAPI.create(selectedTeam.team_id, {
         date: selectedDate,
         time: selectedTime,
-        location: location.trim(),
-        location_name: locationName.trim() || undefined,
+        location: locationName.trim(),  // Use venue name as primary location
+        location_name: locationName.trim(),
         location_address: locationAddress.trim() || undefined,
         max_participants: maxParticipants ? parseInt(maxParticipants) : undefined,
         is_league_wide: isLeagueWide,
