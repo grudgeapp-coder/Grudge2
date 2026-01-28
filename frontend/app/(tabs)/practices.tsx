@@ -261,7 +261,13 @@ export default function PracticesScreen() {
     setLocationName('');
     setLocationAddress('');
     setMaxParticipants('');
+    setIsLeagueWide(false);
   };
+  
+  // Check if team is in a league
+  const teamLeague = leagues.find(l => 
+    l.teams.some(t => t.team_id === selectedTeam?.team_id)
+  );
 
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
