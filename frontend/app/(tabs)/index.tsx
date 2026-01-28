@@ -44,12 +44,17 @@ export default function DashboardScreen() {
       }).slice(0, 3);
       setPractices(upcoming);
 
-      // Fetch pending availability matches
+      // Fetch pending availability matches for the selected team only
       try {
         const pendingMatches = await matchesAPI.getUserPendingAvailability();
-        setPendingAvailabilityMatches(pendingMatches);
+        // Filter to only show matches for the currently selected team
+        const filteredPending = pendingMatches.filter((m: Match) =>
+          m.home_team_id === selectedTeam.team_id || m.away_team_id === selectedTeam.team_id
+        );
+        setPendingAvailabilityMatches(filteredPending);
       } catch (e) {
         console.log('No pending availability matches');
+        setPendingAvailabilityMatches([]);
       }
 
       // Fetch league data if team is in a league
