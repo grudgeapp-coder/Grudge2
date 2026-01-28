@@ -373,9 +373,11 @@ class NotificationTester:
             
             # Test 1: User Registration
             print("\n📝 Test 1: User Registration")
-            alice = await self.register_user("Alice", "alice@test.com", "password123", 4.5)
-            bob = await self.register_user("Bob", "bob@test.com", "password123", 3.8)
-            charlie = await self.register_user("Charlie", "charlie@test.com", "password123", 4.2)
+            import time
+            timestamp = int(time.time())
+            alice = await self.register_user("Alice", f"alice{timestamp}@test.com", "password123", 4.5)
+            bob = await self.register_user("Bob", f"bob{timestamp}@test.com", "password123", 3.8)
+            charlie = await self.register_user("Charlie", f"charlie{timestamp}@test.com", "password123", 4.2)
             
             if not all([alice, bob, charlie]):
                 print("❌ User registration failed")
