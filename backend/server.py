@@ -50,6 +50,7 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str
     name: str
+    dupr_rating: Optional[float] = None
 
 class UserLogin(BaseModel):
     email: EmailStr
