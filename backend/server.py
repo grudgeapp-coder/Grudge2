@@ -1000,6 +1000,8 @@ async def create_practice(team_id: str, practice_data: PracticeCreate, request: 
         "date": practice_data.date,
         "time": practice_data.time,
         "location": practice_data.location,
+        "location_name": practice_data.location_name,
+        "location_address": practice_data.location_address,
         "max_participants": practice_data.max_participants,
         "created_by": user.user_id,
         "created_at": datetime.now(timezone.utc),
