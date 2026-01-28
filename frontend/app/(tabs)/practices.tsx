@@ -233,13 +233,20 @@ export default function PracticesScreen() {
   const resetForm = () => {
     setSelectedDate(DATE_OPTIONS[0].value);
     setSelectedTime(TIME_OPTIONS[8].value);
+    setSelectedDateObj(new Date());
     setLocation('');
+    setLocationName('');
+    setLocationAddress('');
     setMaxParticipants('');
   };
 
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
     return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  };
+
+  const formatSelectedDate = () => {
+    return selectedDateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   };
 
   const getUserRSVP = (practice: Practice) => {
