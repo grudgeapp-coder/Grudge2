@@ -525,25 +525,16 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Test join request approval workflow for both teams and leagues"
-    - "Test notification tap navigation to approval modals"
+    - "Test DUPR rating in registration, profile update, and team member data"
+    - "Test profile picture propagation to all teams"
+    - "Test new chat endpoints: DM, practice attendee chat, users list for DM"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
 agent_communication:
     - agent: "main"
-      message: "MVP implementation complete. Please test the backend APIs first - focus on auth (register, login), team creation, practice creation, and team join requests. All endpoints are prefixed with /api/. Authentication uses Bearer token in Authorization header."
-    - agent: "testing"
-      message: "Backend API testing completed. CRITICAL ISSUE: League Management API failing with MongoDB ObjectId serialization error (500 Internal Server Error). This is blocking Season & Match API testing. Most core APIs working correctly: registration, team creation, practices, chat, notifications. Minor login test issue (credential mismatch in test setup). Google OAuth endpoint properly handles invalid sessions."
-    - agent: "testing"
-      message: "FOCUSED TESTING COMPLETED for review request endpoints. ✅ WORKING: Join Team API, Team Removal API, Team Withdrawal API all functioning correctly. ❌ CRITICAL BLOCKER: Season creation failing with 520 Internal Server Error due to MongoDB ObjectId serialization issue in FastAPI. This blocks ALL match-related APIs (score submission, confirmation, scheduling). Root cause: ValueError in jsonable_encoder with ObjectId objects. URGENT: Main agent must use WEBSEARCH TOOL to research FastAPI + MongoDB ObjectId serialization solutions."
-    - agent: "testing"
-      message: "🎉 COMPREHENSIVE LEAGUE WORKFLOW TESTING COMPLETED SUCCESSFULLY! ✅ ALL MAJOR WORKFLOWS WORKING: (1) Teams Joining Leagues - User registration, team creation, league creation, join requests, and approvals all working perfectly. (2) Creating and Scheduling Matches - Season creation, match generation, and match scheduling all functioning correctly. (3) Match Score Input and Confirmation - Score submission, opposing team notifications, score confirmation, and match status updates all working. (4) Additional APIs - Admin privilege controls, league manager controls, season archiving, and member removal all working with proper validation. The previous MongoDB ObjectId serialization issue has been resolved. Minor note: League standings may not auto-update after score confirmation, but this is an enhancement, not a critical issue. The complete league workflow is now fully functional!"
-    - agent: "testing"
-      message: "✅ ALL NEW FEATURE TESTS PASSED (9/9): (1) Team Roster Viewing - Users in same league can view other team rosters via GET /api/teams/{team_id}/roster (2) League Manager Names - Manager names returned via GET /api/leagues/{league_id}/managers (3) Create League with team_id - POST /api/leagues now properly accepts team_id (4) Profile Propagation - Profile updates (name/picture) propagate to all team memberships"
-    - agent: "main"
-      message: "JOIN REQUEST APPROVAL WORKFLOW IMPLEMENTED: Users now tap on join request notifications to view approve/deny modal. The NotificationBell component detects notification type (join_request for teams, league_join for leagues) and fetches pending requests to show in a modal with approve/deny buttons. ENDPOINTS USED: GET /api/teams/{team_id}/join-requests, POST /api/teams/{team_id}/join-requests/{request_id}/respond, GET /api/leagues/{league_id}/join-requests, POST /api/leagues/{league_id}/join-requests/{request_id}/respond. Please test the team and league join request workflows to verify notifications navigate to approval screens."
+      message: "NEW FEATURES IMPLEMENTED: (1) DUPR Rating - Users can set DUPR during registration and edit in profile settings. DUPR appears on roster next to names (hidden if not set). (2) Profile Picture Propagation - Already implemented, profile changes propagate to all team memberships. (3) Enhanced Chat - Added DM endpoints, practice attendee-only chat, and user listing for DM selection. ENDPOINTS TO TEST: POST /api/auth/register (with dupr_rating), PUT /api/auth/profile (with dupr_rating), GET /api/chats/dm/{other_user_id}, POST /api/chats/dm/{other_user_id}/messages, GET /api/chats/dm/list, GET /api/chats/practice/{practice_id}/attendees, POST /api/chats/practice/{practice_id}/attendees/messages, GET /api/users/team/{team_id}, GET /api/users/league/{league_id}"
     - agent: "testing"
       message: "🎉 NEW ENDPOINTS TESTING COMPLETED SUCCESSFULLY! ✅ ALL 4 NEW ENDPOINTS WORKING PERFECTLY: (1) GET /api/teams/{team_id}/roster - Successfully returns roster for teams in same league, correctly blocks access with 403 for users not in same league. (2) GET /api/leagues/{league_id}/managers - Returns manager names with user_id and name fields as expected. (3) POST /api/leagues with team_id - League creation now accepts team_id parameter and creates league for specified team. (4) PUT /api/auth/profile - Profile updates (name/picture) correctly propagate to all team memberships. All endpoints require proper authentication and handle edge cases correctly. Comprehensive testing with 3 users, 3 teams, league creation, join requests, and cross-team access validation completed successfully. 9/9 tests passed (100% success rate)."
     - agent: "testing"
