@@ -64,7 +64,8 @@ export default function SplashScreen() {
           setAuthLoading(false);
           return;
         }
-        await register(email, password, name);
+        const duprValue = duprRating ? parseFloat(duprRating) : undefined;
+        await register(email, password, name, duprValue);
       }
       router.replace('/(tabs)');
     } catch (err: any) {
