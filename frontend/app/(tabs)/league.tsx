@@ -1552,6 +1552,155 @@ export default function LeagueScreen() {
         </View>
       </Modal>
 
+      {/* Reschedule Match Modal */}
+      <Modal visible={showRescheduleModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <ScrollView>
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>Reschedule Match</Text>
+              {selectedMatch && (
+                <Text style={styles.scheduleMatchTeams}>
+                  {selectedMatch.home_team_name} vs {selectedMatch.away_team_name}
+                </Text>
+              )}
+              
+              <Text style={styles.rescheduleWarning}>
+                ⚠️ Rescheduling will reset all player availabilities and assignments. All players will be notified to update their availability.
+              </Text>
+              
+              {/* New Date Picker */}
+              <Text style={styles.scheduleInputLabel}>New Date</Text>
+              <TouchableOpacity
+                style={styles.schedulePickerButton}
+                onPress={() => setShowRescheduleDatePicker(true)}
+              >
+                <MaterialCommunityIcons name="calendar" size={20} color={COLORS.accent} />
+                <Text style={styles.schedulePickerButtonText}>
+                  {rescheduleDate ? getFormattedDate(rescheduleDate) : 'Select Date'}
+                </Text>
+                <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
+              </TouchableOpacity>
+              
+              {/* New Time Picker */}
+              <Text style={styles.scheduleInputLabel}>New Time</Text>
+              <TouchableOpacity
+                style={styles.schedulePickerButton}
+                onPress={() => setShowRescheduleTimePicker(true)}
+              >
+                <MaterialCommunityIcons name="clock" size={20} color={COLORS.accent} />
+                <Text style={styles.schedulePickerButtonText}>
+                  {rescheduleTime || 'Select Time'}
+                </Text>
+                <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
+              </TouchableOpacity>
+              
+              <Input 
+                label="Reason (Optional)" 
+                placeholder="e.g., Weather conditions, venue unavailable" 
+                value={rescheduleReason} 
+                onChangeText={setRescheduleReason}
+                multiline
+                leftIcon={<MaterialCommunityIcons name="information" size={20} color={COLORS.textMuted} />}
+              />
+              
+              <View style={styles.modalButtons}>
+                <Button 
+                  title="Cancel" 
+                  onPress={() => { 
+                    setShowRescheduleModal(false); 
+                    setRescheduleDate('');
+                    setRescheduleTime('');
+                    setRescheduleReason('');
+                  }} 
+                  variant="secondary" 
+                  style={{ flex: 1, marginRight: 8 }} 
+                />
+                <Button 
+                  title="Reschedule" 
+                  onPress={handleRescheduleMatch} 
+                  loading={loading} 
+                  style={{ flex: 1, marginLeft: 8 }} 
+                />
+              </View>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+
+      {/* Reschedule Date Picker Modal */}
+      <Modal visible={showRescheduleDatePicker} transparent animationType="fade">
+        <View style={styles.pickerModalOverlay}>
+          <View style={styles.pickerModalContainer}>
+            <View style={styles.pickerModalHeader}>
+              <Text style={styles.pickerModalTitle}>Select New Date</Text>
+              <TouchableOpacity onPress={() => setShowRescheduleDatePicker(false)}>
+                <Text style={styles.pickerModalDone}>Done</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.pickerScrollView}>
+              {DATE_OPTIONS.map((option) => (
+                <TouchableOpacity
+                  key={option.value}
+                  style={[
+                    styles.pickerOption,
+                    rescheduleDate === option.value && styles.pickerOptionSelected,
+                  ]}
+                  onPress={() => {
+                    setRescheduleDate(option.value);
+                    setShowRescheduleDatePicker(false);
+                  }}
+                >
+                  <Text style={[
+                    styles.pickerOptionText,
+                    rescheduleDate === option.value && styles.pickerOptionTextSelected,
+                  ]}>{option.label}</Text>
+                  {rescheduleDate === option.value && (
+                    <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Reschedule Time Picker Modal */}
+      <Modal visible={showRescheduleTimePicker} transparent animationType="fade">
+        <View style={styles.pickerModalOverlay}>
+          <View style={styles.pickerModalContainer}>
+            <View style={styles.pickerModalHeader}>
+              <Text style={styles.pickerModalTitle}>Select New Time</Text>
+              <TouchableOpacity onPress={() => setShowRescheduleTimePicker(false)}>
+                <Text style={styles.pickerModalDone}>Done</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.pickerScrollView}>
+              {TIME_OPTIONS.map((option) => (
+                <TouchableOpacity
+                  key={option.value}
+                  style={[
+                    styles.pickerOption,
+                    rescheduleTime === option.value && styles.pickerOptionSelected,
+                  ]}
+                  onPress={() => {
+                    setRescheduleTime(option.value);
+                    setShowRescheduleTimePicker(false);
+                  }}
+                >
+                  <Text style={[
+                    styles.pickerOptionText,
+                    rescheduleTime === option.value && styles.pickerOptionTextSelected,
+                  ]}>{option.label}</Text>
+                  {rescheduleTime === option.value && (
+                    <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
       {/* Assign Players Modal */}
       <Modal visible={showAssignModal} transparent animationType="slide">
         <View style={styles.assignModalContainer}>
