@@ -14,6 +14,7 @@
       "infoPlist": {
         "NSCameraUsageDescription": "Capture profile photos",
         "NSPhotoLibraryUsageDescription": "Select profile photos",
+        "NSCalendarsUsageDescription": "Add practices and matches to your calendar",
         "UIBackgroundModes": ["remote-notification"]
       }
     },
@@ -27,7 +28,9 @@
       "permissions": [
         "RECEIVE_BOOT_COMPLETED",
         "CAMERA",
-        "READ_EXTERNAL_STORAGE"
+        "READ_EXTERNAL_STORAGE",
+        "READ_CALENDAR",
+        "WRITE_CALENDAR"
       ]
     },
     "web": {
@@ -38,6 +41,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "expo-calendar",
       [
         "expo-splash-screen",
         {
