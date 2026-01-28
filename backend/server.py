@@ -129,6 +129,8 @@ class Practice(BaseModel):
     date: str
     time: str
     location: str
+    location_name: Optional[str] = None  # e.g., "Central Park Tennis Courts"
+    location_address: Optional[str] = None  # e.g., "123 Main St, City, State"
     max_participants: Optional[int] = None
     created_by: str
     created_at: datetime
