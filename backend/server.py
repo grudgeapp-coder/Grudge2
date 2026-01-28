@@ -630,7 +630,8 @@ async def create_team(team_data: TeamCreate, request: Request):
             "picture": user.picture,
             "role": "Captain",
             "is_admin": True,
-            "joined_at": datetime.now(timezone.utc)
+            "joined_at": datetime.now(timezone.utc),
+            "dupr_rating": user.dupr_rating
         }],
         "league_id": None
     }
