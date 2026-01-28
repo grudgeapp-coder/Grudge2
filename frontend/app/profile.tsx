@@ -25,6 +25,7 @@ export default function ProfileScreen() {
   const { user, logout, refreshUser } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState('');
+  const [duprRating, setDuprRating] = useState('');
   const [profileImage, setProfileImage] = useState<string | null>(user?.picture || null);
   const [loading, setLoading] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
@@ -38,6 +39,7 @@ export default function ProfileScreen() {
       const response = await api.get('/auth/me');
       setName(response.data.name || '');
       setPhone(response.data.phone || '');
+      setDuprRating(response.data.dupr_rating?.toString() || '');
       setProfileImage(response.data.picture || null);
     } catch (error) {
       console.error('Failed to fetch profile:', error);
