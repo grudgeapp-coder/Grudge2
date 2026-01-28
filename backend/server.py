@@ -1075,16 +1075,42 @@ async def get_team_practices(team_id: str, request: Request):
     if not is_member:
         raise HTTPException(status_code=403, detail="Not a team member")
     
-    # Get team practices (non-league-wide)
+    # Get today's date in ISO format for comparison
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    
+    # Delete past practices (cleanup)
+    await db.practices.delete_many({
+        "team_id": team_id,
+        "date": {"$lt": today},
+        "$or": [{"is_league_wide": False}, {"is_league_wide": {"$exists": False}}]
+    })
+    
+    # Get team practices (non-league-wide) - only future/today
     practices = await db.practices.find(
-        {"team_id": team_id, "$or": [{"is_league_wide": False}, {"is_league_wide": {"$exists": False}}]},
+        {
+            "team_id": team_id, 
+            "date": {"$gte": today},
+            "$or": [{"is_league_wide": False}, {"is_league_wide": {"$exists": False}}]
+        },
         {"_id": 0}
     ).sort("date", 1).to_list(100)
     
     # Also get league-wide practices if team is in a league
     if team.get("league_id"):
+        # Delete past league-wide practices
+        await db.practices.delete_many({
+            "league_id": team["league_id"],
+            "is_league_wide": True,
+            "date": {"$lt": today}
+        })
+        
+        # Get future/today league-wide practices
         league_practices = await db.practices.find(
-            {"league_id": team["league_id"], "is_league_wide": True},
+            {
+                "league_id": team["league_id"], 
+                "is_league_wide": True,
+                "date": {"$gte": today}
+            },
             {"_id": 0}
         ).sort("date", 1).to_list(100)
         practices.extend(league_practices)
