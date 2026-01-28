@@ -322,6 +322,12 @@ export default function PracticesScreen() {
                 <MaterialCommunityIcons name="calendar" size={20} color={COLORS.accent} />
               </View>
               <Text style={styles.dateText}>{formatDate(item.date)}</Text>
+              {item.is_league_wide && (
+                <View style={styles.leagueWideBadge}>
+                  <MaterialCommunityIcons name="trophy" size={12} color={COLORS.warning} />
+                  <Text style={styles.leagueWideBadgeText}>League</Text>
+                </View>
+              )}
             </View>
             <View style={styles.timeContainer}>
               <MaterialCommunityIcons name="clock-outline" size={16} color={COLORS.textSecondary} />
