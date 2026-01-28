@@ -1312,6 +1312,42 @@ export default function LeagueScreen() {
           </View>
         )}
 
+        {/* Archived Seasons Toggle */}
+        {seasons.filter(s => s.status === 'archived').length > 0 && (
+          <TouchableOpacity
+            style={styles.archivedSeasonsToggle}
+            onPress={() => setShowArchivedSeasons(!showArchivedSeasons)}
+          >
+            <MaterialCommunityIcons 
+              name={showArchivedSeasons ? 'chevron-up' : 'chevron-down'} 
+              size={20} 
+              color={COLORS.textSecondary} 
+            />
+            <Text style={styles.archivedSeasonsToggleText}>
+              {showArchivedSeasons ? 'Hide' : 'Show'} Archived Seasons ({seasons.filter(s => s.status === 'archived').length})
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {/* Archived Seasons List */}
+        {showArchivedSeasons && seasons.filter(s => s.status === 'archived').length > 0 && (
+          <View style={styles.archivedSeasonsList}>
+            {seasons.filter(s => s.status === 'archived').map(archivedSeason => (
+              <View key={archivedSeason.season_id} style={styles.archivedSeasonCard}>
+                <View style={styles.archivedSeasonHeader}>
+                  <Text style={styles.archivedSeasonName}>{archivedSeason.name}</Text>
+                  <View style={styles.archivedBadge}>
+                    <Text style={styles.archivedBadgeText}>Archived</Text>
+                  </View>
+                </View>
+                <Text style={styles.archivedSeasonInfo}>
+                  {archivedSeason.doubles_per_match} doubles + {archivedSeason.singles_per_match} singles
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
+
         {/* Tabs */}
         <View style={styles.tabs}>
           <TouchableOpacity
