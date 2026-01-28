@@ -525,10 +525,9 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Test match reschedule functionality"
-    - "Test match scheduled notifications"
-    - "Test availability filtering for player assignment"
-    - "Test score entry restriction (only after match time)"
+    - "Test all notification types and their data fields"
+    - "Test notifications clear-read and clear-all endpoints"
+    - "Test notification actions - verify data contains correct IDs for navigation"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -536,6 +535,8 @@ test_plan:
 agent_communication:
     - agent: "main"
       message: "MATCH MANAGEMENT ENHANCEMENTS IMPLEMENTED: (1) ASSIGN PLAYERS - Only players marked as 'available' appear in the list (maybe/unavailable filtered out). (2) NOTIFICATIONS - When match is scheduled, all team members receive notification prompting them to set availability. (3) SCORE ENTRY - Button is disabled/greyed out until match date/time passes. Shows 'Score Entry (After Match)' when not yet playable. (4) RESCHEDULE/POSTPONE - League managers can reschedule matches which resets all availabilities and assignments, notifies all players to re-enter availability. (5) PENDING AVAILABILITY - Added endpoint to get matches where user hasn't set availability yet. NEW ENDPOINTS: POST /api/matches/{match_id}/reschedule (resets all data, notifies players), GET /api/matches/pending-availability (returns matches needing availability)."
+    - agent: "main"
+      message: "ACTIONABLE NOTIFICATIONS TESTING REQUEST: Please test all notification types comprehensively. Frontend NotificationBell.tsx has been implemented to handle: (1) join_request - expects data.team_id, (2) league_join - expects data.league_id, (3) match_assignment - expects data.match_id and optionally data.action='set_availability', (4) match_result - expects data.match_id and data.league_id, (5) practice - for RSVP notifications, (6) chat - for chat messages. ALSO TEST: (A) GET /api/notifications - returns list with notification_id, type, title, body, data, read, created_at, (B) POST /api/notifications/{id}/read - mark single notification read, (C) POST /api/notifications/read-all - mark all read, (D) DELETE /api/notifications/{id} - delete single notification, (E) DELETE /api/notifications/clear-read - delete all read notifications. VERIFY: Each notification type contains correct data fields (team_id, league_id, match_id) for frontend navigation."
     - agent: "testing"
       message: "🎉 NEW ENDPOINTS TESTING COMPLETED SUCCESSFULLY! ✅ ALL 4 NEW ENDPOINTS WORKING PERFECTLY: (1) GET /api/teams/{team_id}/roster - Successfully returns roster for teams in same league, correctly blocks access with 403 for users not in same league. (2) GET /api/leagues/{league_id}/managers - Returns manager names with user_id and name fields as expected. (3) POST /api/leagues with team_id - League creation now accepts team_id parameter and creates league for specified team. (4) PUT /api/auth/profile - Profile updates (name/picture) correctly propagate to all team memberships. All endpoints require proper authentication and handle edge cases correctly. Comprehensive testing with 3 users, 3 teams, league creation, join requests, and cross-team access validation completed successfully. 9/9 tests passed (100% success rate)."
     - agent: "testing"
