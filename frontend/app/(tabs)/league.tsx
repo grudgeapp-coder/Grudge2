@@ -2139,13 +2139,19 @@ const styles = StyleSheet.create({
   seasonMatchStatusText: { fontSize: 11, color: COLORS.textSecondary, fontWeight: '500' },
   // Score entry buttons
   enterScoreButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 12, padding: 12, backgroundColor: COLORS.accent, borderRadius: 8, gap: 8 },
+  enterScoreButtonDisabled: { backgroundColor: COLORS.surfaceLight },
   enterScoreText: { fontSize: 14, color: COLORS.white, fontWeight: '600' },
+  enterScoreTextDisabled: { color: COLORS.textMuted },
   scoreSubmittedBadge: { flexDirection: 'row', alignItems: 'center', marginTop: 12, padding: 10, backgroundColor: COLORS.warning + '20', borderRadius: 8, gap: 8 },
   scoreSubmittedText: { fontSize: 13, color: COLORS.warning, fontWeight: '500' },
   confirmScoreButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 12, padding: 12, backgroundColor: COLORS.success, borderRadius: 8, gap: 8 },
   confirmScoreText: { fontSize: 14, color: COLORS.white, fontWeight: '600' },
   scoreConfirmedBadge: { flexDirection: 'row', alignItems: 'center', marginTop: 12, padding: 10, backgroundColor: COLORS.success + '20', borderRadius: 8, gap: 8 },
   scoreConfirmedText: { fontSize: 13, color: COLORS.success, fontWeight: '500' },
+  // Reschedule button
+  rescheduleButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 8, padding: 10, backgroundColor: COLORS.warning + '20', borderRadius: 8, gap: 8 },
+  rescheduleButtonText: { fontSize: 13, color: COLORS.warning, fontWeight: '600' },
+  rescheduleWarning: { fontSize: 13, color: COLORS.warning, backgroundColor: COLORS.warning + '15', padding: 12, borderRadius: 8, marginBottom: 16, textAlign: 'center' },
   // Score modal
   scoreModalContainer: { flex: 1, backgroundColor: COLORS.primary, marginTop: 40, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   scoreModalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
