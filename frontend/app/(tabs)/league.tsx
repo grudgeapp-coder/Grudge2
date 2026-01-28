@@ -798,12 +798,27 @@ export default function LeagueScreen() {
               </>
             )}
             {match.location && (
-              <>
-                <MaterialCommunityIcons name="map-marker" size={14} color={COLORS.textMuted} />
-                <Text style={styles.matchInfoText}>{match.location}</Text>
-              </>
+              <TouchableOpacity 
+                style={styles.matchLocationLink}
+                onPress={() => openMatchInMaps(match.location || '')}
+              >
+                <MaterialCommunityIcons name="map-marker" size={14} color={COLORS.accent} />
+                <Text style={styles.matchLocationText}>{match.location}</Text>
+                <Text style={styles.matchOpenMapsHint}>→ Maps</Text>
+              </TouchableOpacity>
             )}
           </View>
+        )}
+        
+        {/* Add to Calendar Button - for scheduled matches with date */}
+        {isMyMatch && match.date && match.time && (
+          <TouchableOpacity
+            style={styles.addToCalendarMatchButton}
+            onPress={() => addMatchToCalendar(match)}
+          >
+            <MaterialCommunityIcons name="calendar-plus" size={16} color={COLORS.accent} />
+            <Text style={styles.addToCalendarMatchText}>Add to Calendar</Text>
+          </TouchableOpacity>
         )}
         
         {/* League Manager: Schedule Button */}
