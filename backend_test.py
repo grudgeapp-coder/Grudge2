@@ -397,14 +397,340 @@ def test_league_join_request_workflow(team_context):
     
     return results
 
+def test_practice_with_enhanced_location():
+    """Test practice creation with location_name and location_address fields"""
+    print("\n🧪 TESTING PRACTICE WITH ENHANCED LOCATION")
+    print("-" * 50)
+    
+    results = TestResults()
+    
+    try:
+        # Register user
+        user_data = {
+            "email": "alice.practice@test.com",
+            "password": "password123",
+            "name": "Alice Practice",
+            "dupr_rating": 4.5
+        }
+        
+        response = make_request("POST", "/auth/register", user_data)
+        if not response.get("success"):
+            results.add_result("User Registration", False, "Failed to register user", response.get("error", ""))
+            return results, None
+        
+        token = response["data"]["session_token"]
+        results.add_result("User Registration", True, "User registered successfully")
+        
+        # Create team
+        team_data = {"name": "Practice Team Alpha"}
+        response = make_request("POST", "/teams", team_data, token=token)
+        if not response.get("success"):
+            results.add_result("Team Creation", False, "Failed to create team", response.get("error", ""))
+            return results, None
+        
+        team_id = response["data"]["team_id"]
+        results.add_result("Team Creation", True, "Team created successfully")
+        
+        # Create practice with enhanced location fields
+        tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+        practice_data = {
+            "date": tomorrow,
+            "time": "10:00 AM",
+            "location": "Near the main entrance",
+            "location_name": "Central Park Tennis Courts",
+            "location_address": "123 Central Park West, New York, NY 10023",
+            "max_participants": 8
+        }
+        
+        response = make_request("POST", f"/teams/{team_id}/practices", practice_data, token=token)
+        if not response.get("success"):
+            results.add_result("Practice Creation with Location", False, "Failed to create practice", response.get("error", ""))
+            return results, None
+        
+        practice = response["data"]
+        results.add_result("Practice Creation with Location", True, "Practice created successfully")
+        
+        # Verify all location fields are present
+        required_fields = ["location", "location_name", "location_address"]
+        missing_fields = []
+        
+        for field in required_fields:
+            if field not in practice or practice[field] is None:
+                missing_fields.append(field)
+        
+        if missing_fields:
+            results.add_result("Location Fields Verification", False, f"Missing fields: {missing_fields}")
+            return results, None
+        
+        # Verify field values
+        if practice["location_name"] != practice_data["location_name"]:
+            results.add_result("Location Name Verification", False, 
+                             f"Expected '{practice_data['location_name']}', got '{practice['location_name']}'")
+            return results, None
+        
+        if practice["location_address"] != practice_data["location_address"]:
+            results.add_result("Location Address Verification", False,
+                             f"Expected '{practice_data['location_address']}', got '{practice['location_address']}'")
+            return results, None
+        
+        results.add_result("Location Fields Verification", True, "All location fields present and correct")
+        results.add_result("Location Name Verification", True, "Location name matches input")
+        results.add_result("Location Address Verification", True, "Location address matches input")
+        
+        return results, {"token": token, "team_id": team_id, "practice": practice}
+        
+    except Exception as e:
+        results.add_result("Practice Enhanced Location Test", False, f"Unexpected error: {str(e)}")
+        return results, None
+
+def test_match_result_notifications_to_all_league_members():
+    """Test that match result notifications are sent to ALL league members"""
+    print("\n🧪 TESTING MATCH RESULT NOTIFICATIONS TO ALL LEAGUE MEMBERS")
+    print("-" * 60)
+    
+    results = TestResults()
+    
+    try:
+        # Step 1: Create two users with teams
+        alice_data = {
+            "email": "alice.match@test.com",
+            "password": "password123",
+            "name": "Alice Match",
+            "dupr_rating": 4.5
+        }
+        
+        bob_data = {
+            "email": "bob.match@test.com", 
+            "password": "password123",
+            "name": "Bob Match",
+            "dupr_rating": 4.0
+        }
+        
+        # Register Alice
+        response = make_request("POST", "/auth/register", alice_data)
+        if not response.get("success"):
+            results.add_result("Alice Registration", False, "Failed to register Alice", response.get("error", ""))
+            return results
+        
+        alice_token = response["data"]["session_token"]
+        results.add_result("Alice Registration", True, "Alice registered successfully")
+        
+        # Register Bob
+        response = make_request("POST", "/auth/register", bob_data)
+        if not response.get("success"):
+            results.add_result("Bob Registration", False, "Failed to register Bob", response.get("error", ""))
+            return results
+        
+        bob_token = response["data"]["session_token"]
+        results.add_result("Bob Registration", True, "Bob registered successfully")
+        
+        # Create Alice's team
+        alice_team_data = {"name": "Alpha Match Team"}
+        response = make_request("POST", "/teams", alice_team_data, token=alice_token)
+        if not response.get("success"):
+            results.add_result("Alice Team Creation", False, "Failed to create Alice's team", response.get("error", ""))
+            return results
+        
+        alice_team_id = response["data"]["team_id"]
+        results.add_result("Alice Team Creation", True, "Alice's team created successfully")
+        
+        # Create Bob's team
+        bob_team_data = {"name": "Beta Match Team"}
+        response = make_request("POST", "/teams", bob_team_data, token=bob_token)
+        if not response.get("success"):
+            results.add_result("Bob Team Creation", False, "Failed to create Bob's team", response.get("error", ""))
+            return results
+        
+        bob_team_id = response["data"]["team_id"]
+        results.add_result("Bob Team Creation", True, "Bob's team created successfully")
+        
+        # Step 2: Create league with Alice's team
+        league_data = {"name": "Elite Match League", "team_id": alice_team_id}
+        response = make_request("POST", "/leagues", league_data, token=alice_token)
+        if not response.get("success"):
+            results.add_result("League Creation", False, "Failed to create league", response.get("error", ""))
+            return results
+        
+        league_id = response["data"]["league_id"]
+        invite_code = response["data"]["invite_code"]
+        results.add_result("League Creation", True, "League created successfully")
+        
+        # Step 3: Bob's team joins the league
+        join_data = {"invite_code": invite_code, "team_id": bob_team_id}
+        response = make_request("POST", "/leagues/join-request", join_data, token=bob_token)
+        if not response.get("success"):
+            results.add_result("League Join Request", False, "Failed to send join request", response.get("error", ""))
+            return results
+        
+        results.add_result("League Join Request", True, "Join request sent successfully")
+        
+        # Get and approve join request
+        response = make_request("GET", f"/leagues/{league_id}/join-requests", token=alice_token)
+        if not response.get("success") or not response["data"]:
+            results.add_result("Get Join Requests", False, "Failed to get join requests", response.get("error", ""))
+            return results
+        
+        request_id = response["data"][0]["request_id"]
+        results.add_result("Get Join Requests", True, "Join requests retrieved successfully")
+        
+        approve_data = {"action": "approve"}
+        response = make_request("POST", f"/leagues/{league_id}/join-requests/{request_id}/respond", approve_data, token=alice_token)
+        if not response.get("success"):
+            results.add_result("Approve Join Request", False, "Failed to approve join request", response.get("error", ""))
+            return results
+        
+        results.add_result("Approve Join Request", True, "Join request approved successfully")
+        
+        # Step 4: Create season
+        season_data = {
+            "name": "Spring Match Season 2025",
+            "doubles_per_match": 3,
+            "singles_per_match": 2,
+            "points_to_win": 11,
+            "sets_to_win": 1
+        }
+        
+        response = make_request("POST", f"/leagues/{league_id}/seasons", season_data, token=alice_token)
+        if not response.get("success"):
+            results.add_result("Season Creation", False, "Failed to create season", response.get("error", ""))
+            return results
+        
+        season_id = response["data"]["season_id"]
+        results.add_result("Season Creation", True, "Season created successfully")
+        
+        # Step 5: Get matches from season
+        response = make_request("GET", f"/seasons/{season_id}/matches", token=alice_token)
+        if not response.get("success") or not response["data"]:
+            results.add_result("Get Season Matches", False, "Failed to get season matches", response.get("error", ""))
+            return results
+        
+        matches = response["data"]
+        results.add_result("Get Season Matches", True, f"Retrieved {len(matches)} matches")
+        
+        # Find match between Alice and Bob's teams
+        target_match = None
+        for match in matches:
+            if ((match["home_team_id"] == alice_team_id and match["away_team_id"] == bob_team_id) or
+                (match["home_team_id"] == bob_team_id and match["away_team_id"] == alice_team_id)):
+                target_match = match
+                break
+        
+        if not target_match:
+            results.add_result("Match Selection", False, "No match found between Alice and Bob's teams")
+            return results
+        
+        match_id = target_match["match_id"]
+        home_team_id = target_match["home_team_id"]
+        results.add_result("Match Selection", True, "Match found between teams")
+        
+        # Step 6: Submit match score
+        submitter_token = alice_token if home_team_id == alice_team_id else bob_token
+        winner_team_id = home_team_id  # Home team wins
+        
+        score_data = {
+            "home_final_score": 3,
+            "away_final_score": 1,
+            "winner_team_id": winner_team_id
+        }
+        
+        response = make_request("POST", f"/matches/{match_id}/submit-score", score_data, token=submitter_token)
+        if not response.get("success"):
+            results.add_result("Match Score Submission", False, "Failed to submit match score", response.get("error", ""))
+            return results
+        
+        results.add_result("Match Score Submission", True, "Match score submitted successfully")
+        
+        # Step 7: Confirm score (by opposing team admin)
+        confirmer_token = bob_token if submitter_token == alice_token else alice_token
+        
+        response = make_request("POST", f"/matches/{match_id}/confirm-score", {}, token=confirmer_token)
+        if not response.get("success"):
+            results.add_result("Match Score Confirmation", False, "Failed to confirm match score", response.get("error", ""))
+            return results
+        
+        results.add_result("Match Score Confirmation", True, "Match score confirmed successfully")
+        
+        # Step 8: Verify notifications sent to ALL league members
+        # Check Alice's notifications
+        response = make_request("GET", "/notifications", token=alice_token)
+        if not response.get("success"):
+            results.add_result("Alice Notifications Retrieval", False, "Failed to get Alice's notifications", response.get("error", ""))
+            return results
+        
+        alice_notifications = response["data"]
+        alice_match_notifications = [n for n in alice_notifications if n.get("type") == "match_result"]
+        
+        # Check Bob's notifications
+        response = make_request("GET", "/notifications", token=bob_token)
+        if not response.get("success"):
+            results.add_result("Bob Notifications Retrieval", False, "Failed to get Bob's notifications", response.get("error", ""))
+            return results
+        
+        bob_notifications = response["data"]
+        bob_match_notifications = [n for n in bob_notifications if n.get("type") == "match_result"]
+        
+        # Verify both users received match result notifications
+        if not alice_match_notifications:
+            results.add_result("Alice Match Result Notification", False, "Alice did not receive match result notification")
+            return results
+        
+        if not bob_match_notifications:
+            results.add_result("Bob Match Result Notification", False, "Bob did not receive match result notification")
+            return results
+        
+        results.add_result("Alice Notifications Retrieval", True, f"Alice has {len(alice_notifications)} notifications")
+        results.add_result("Bob Notifications Retrieval", True, f"Bob has {len(bob_notifications)} notifications")
+        results.add_result("Alice Match Result Notification", True, "Alice received match result notification")
+        results.add_result("Bob Match Result Notification", True, "Bob received match result notification")
+        
+        # Verify notification content
+        alice_latest = alice_match_notifications[0]
+        bob_latest = bob_match_notifications[0]
+        
+        if alice_latest.get("data", {}).get("match_id") != match_id:
+            results.add_result("Alice Notification Content", False, 
+                             f"Alice notification match_id mismatch: expected {match_id}, got {alice_latest.get('data', {}).get('match_id')}")
+            return results
+        
+        if bob_latest.get("data", {}).get("match_id") != match_id:
+            results.add_result("Bob Notification Content", False,
+                             f"Bob notification match_id mismatch: expected {match_id}, got {bob_latest.get('data', {}).get('match_id')}")
+            return results
+        
+        results.add_result("Alice Notification Content", True, "Alice notification contains correct match_id")
+        results.add_result("Bob Notification Content", True, "Bob notification contains correct match_id")
+        results.add_result("Match Result Notifications to ALL League Members", True, "ALL league members received match result notifications")
+        
+        return results
+        
+    except Exception as e:
+        results.add_result("Match Result Notifications Test", False, f"Unexpected error: {str(e)}")
+        return results
+
 def main():
-    """Run all join request workflow tests"""
-    print("🚀 STARTING TEAM AND LEAGUE JOIN REQUEST WORKFLOW TESTS")
+    """Run all tests including new features"""
+    print("🚀 STARTING BACKEND API TESTS FOR NEW FEATURES")
     print("="*60)
     print(f"Backend URL: {BACKEND_URL}")
     print("="*60)
     
     all_results = TestResults()
+    
+    # Test new features
+    print("\n🆕 TESTING NEW FEATURES")
+    
+    # Test practice with enhanced location
+    practice_results, practice_context = test_practice_with_enhanced_location()
+    all_results.results.extend(practice_results.results)
+    all_results.failed_tests.extend(practice_results.failed_tests)
+    
+    # Test match result notifications to all league members
+    match_results = test_match_result_notifications_to_all_league_members()
+    all_results.results.extend(match_results.results)
+    all_results.failed_tests.extend(match_results.failed_tests)
+    
+    # Test existing workflows (if needed)
+    print("\n📋 TESTING EXISTING WORKFLOWS")
     
     # Test team join request workflow
     team_results, team_context = test_team_join_request_workflow()
