@@ -61,6 +61,7 @@ class User(BaseModel):
     email: str
     name: str
     picture: Optional[str] = None
+    dupr_rating: Optional[float] = None
     created_at: datetime
     push_token: Optional[str] = None
     dupr_rating: Optional[float] = None
