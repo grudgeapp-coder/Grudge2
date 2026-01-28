@@ -230,12 +230,11 @@ class NotificationTester:
             return response
         return None
         
-    async def get_matches(self, user_name, league_name):
-        """Get matches for a league"""
+    async def get_matches(self, user_name, season_id):
+        """Get matches for a season"""
         user = self.users[user_name]
-        league = self.leagues[league_name]
         
-        response, status = await self.make_request("GET", f"/leagues/{league['league_id']}/matches", token=user["token"], expected_status=200)
+        response, status = await self.make_request("GET", f"/seasons/{season_id}/matches", token=user["token"], expected_status=200)
         if response:
             print(f"✅ Retrieved {len(response)} matches")
             return response
