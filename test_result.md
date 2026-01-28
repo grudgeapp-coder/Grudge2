@@ -524,14 +524,18 @@ metadata:
   run_ui: false
 
 test_plan:
-  current_focus: []
+  current_focus:
+    - "Test match reschedule functionality"
+    - "Test match scheduled notifications"
+    - "Test availability filtering for player assignment"
+    - "Test score entry restriction (only after match time)"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
 agent_communication:
     - agent: "main"
-      message: "LOCATION, CALENDAR, AND NOTIFICATION FEATURES IMPLEMENTED: (1) LOCATION: Practices now support venue name (location_name) and address (location_address) for maps integration. Tapping location opens Google Maps/Apple Maps. (2) CALENDAR: 'Add to Calendar' button appears for attending users on practice details. Uses expo-calendar to add events to native calendar. (3) DATE/TIME PICKERS: Native date and time pickers replace manual text input for better UX. (4) MATCH RESULT NOTIFICATIONS: When match scores are confirmed, ALL league members (not just teams involved) receive notifications. ENDPOINTS MODIFIED: POST /api/teams/{team_id}/practices now accepts location_name and location_address. POST /api/matches/{match_id}/confirm-score now notifies all league members."
+      message: "MATCH MANAGEMENT ENHANCEMENTS IMPLEMENTED: (1) ASSIGN PLAYERS - Only players marked as 'available' appear in the list (maybe/unavailable filtered out). (2) NOTIFICATIONS - When match is scheduled, all team members receive notification prompting them to set availability. (3) SCORE ENTRY - Button is disabled/greyed out until match date/time passes. Shows 'Score Entry (After Match)' when not yet playable. (4) RESCHEDULE/POSTPONE - League managers can reschedule matches which resets all availabilities and assignments, notifies all players to re-enter availability. (5) PENDING AVAILABILITY - Added endpoint to get matches where user hasn't set availability yet. NEW ENDPOINTS: POST /api/matches/{match_id}/reschedule (resets all data, notifies players), GET /api/matches/pending-availability (returns matches needing availability)."
     - agent: "testing"
       message: "🎉 NEW ENDPOINTS TESTING COMPLETED SUCCESSFULLY! ✅ ALL 4 NEW ENDPOINTS WORKING PERFECTLY: (1) GET /api/teams/{team_id}/roster - Successfully returns roster for teams in same league, correctly blocks access with 403 for users not in same league. (2) GET /api/leagues/{league_id}/managers - Returns manager names with user_id and name fields as expected. (3) POST /api/leagues with team_id - League creation now accepts team_id parameter and creates league for specified team. (4) PUT /api/auth/profile - Profile updates (name/picture) correctly propagate to all team memberships. All endpoints require proper authentication and handle edge cases correctly. Comprehensive testing with 3 users, 3 teams, league creation, join requests, and cross-team access validation completed successfully. 9/9 tests passed (100% success rate)."
     - agent: "testing"
