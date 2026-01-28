@@ -960,14 +960,46 @@ export default function LeagueScreen() {
           </TouchableOpacity>
         )}
         
-        {/* Admin: Enter Score Button - for scheduled matches that have been played */}
+        {/* Admin: Enter Score Button - only enabled after match date/time has passed */}
         {isAdmin && isMyMatch && match.status === 'scheduled' && match.date && !match.score_submitted_by && (
           <TouchableOpacity
-            style={styles.enterScoreButton}
-            onPress={() => initializeScoreEntry(match)}
+            style={[
+              styles.enterScoreButton,
+              !hasMatchTimePassed(match) && styles.enterScoreButtonDisabled
+            ]}
+            onPress={() => {
+              if (!hasMatchTimePassed(match)) {
+                Alert.alert('Not Yet', 'Match scores can only be entered after the scheduled match time has passed.');
+                return;
+              }
+              initializeScoreEntry(match);
+            }}
           >
-            <MaterialCommunityIcons name="scoreboard" size={16} color={COLORS.white} />
-            <Text style={styles.enterScoreText}>Enter Match Score</Text>
+            <MaterialCommunityIcons 
+              name="scoreboard" 
+              size={16} 
+              color={hasMatchTimePassed(match) ? COLORS.white : COLORS.textMuted} 
+            />
+            <Text style={[
+              styles.enterScoreText,
+              !hasMatchTimePassed(match) && styles.enterScoreTextDisabled
+            ]}>
+              {hasMatchTimePassed(match) ? 'Enter Match Score' : 'Score Entry (After Match)'}
+            </Text>
+          </TouchableOpacity>
+        )}
+        
+        {/* League Manager: Reschedule Match Button */}
+        {isLeagueManager && match.date && match.status === 'scheduled' && !match.score_submitted_by && (
+          <TouchableOpacity
+            style={styles.rescheduleButton}
+            onPress={() => {
+              setSelectedMatch(match);
+              setShowRescheduleModal(true);
+            }}
+          >
+            <MaterialCommunityIcons name="calendar-refresh" size={16} color={COLORS.warning} />
+            <Text style={styles.rescheduleButtonText}>Reschedule/Postpone</Text>
           </TouchableOpacity>
         )}
         
