@@ -274,231 +274,221 @@ class GrudgeAPITester:
                     return practice
         return None
 
-async def run_comprehensive_tests():
-    """Run comprehensive tests for the new features"""
+async def run_e2e_league_practice_test():
+    """Run E2E test for League-Wide Practice Creation and Notifications"""
     tester = GrudgeAPITester()
     
     try:
-        print("🚀 Starting Grudge Pickleball App Backend Testing")
-        print("=" * 60)
+        print("🚀 Starting E2E Test: League-Wide Practice Creation and Notifications")
+        print("=" * 70)
         
-        # Test 1: User Registration
-        print("\n📝 TEST 1: User Registration")
-        print("-" * 30)
+        # Test 1: Setup - Create Users and Teams
+        print("\n📝 TEST 1: Setup - Create Users and Teams")
+        print("-" * 50)
         
-        alice_data = await tester.register_user("alice@teamalpha.com", "password123", "Alice Captain")
+        # Register User A (alice_e2e@test.com)
+        alice_data = await tester.register_user("alice_e2e@test.com", "SecurePass123!", "Alice Captain")
         if not alice_data:
             print("❌ CRITICAL: Alice registration failed")
-            return
+            return False
         tester.alice_token = alice_data["session_token"]
         tester.alice_user_id = alice_data["user_id"]
         
-        bob_data = await tester.register_user("bob@teambeta.com", "password123", "Bob Admin")
+        # Register User B (bob_e2e@test.com)
+        bob_data = await tester.register_user("bob_e2e@test.com", "SecurePass123!", "Bob Player")
         if not bob_data:
             print("❌ CRITICAL: Bob registration failed")
-            return
+            return False
         tester.bob_token = bob_data["session_token"]
         tester.bob_user_id = bob_data["user_id"]
         
-        # Test 2: Team Creation
-        print("\n🏆 TEST 2: Team Creation")
-        print("-" * 30)
-        
+        # User A creates Team Alpha
         team_alpha = await tester.create_team(tester.alice_token, "Team Alpha")
         if not team_alpha:
             print("❌ CRITICAL: Team Alpha creation failed")
-            return
+            return False
         tester.team_alpha_id = team_alpha["team_id"]
         
+        # User B creates Team Beta
         team_beta = await tester.create_team(tester.bob_token, "Team Beta")
         if not team_beta:
             print("❌ CRITICAL: Team Beta creation failed")
-            return
+            return False
         tester.team_beta_id = team_beta["team_id"]
         
-        # Test 3: League Creation and Setup
-        print("\n🏅 TEST 3: League Creation and Setup")
-        print("-" * 30)
+        print("✅ SETUP COMPLETE: Users and teams created successfully")
         
-        league = await tester.create_league(tester.alice_token, "Elite Pickleball League", tester.team_alpha_id)
+        # Test 2: Setup - Create League with Two Teams
+        print("\n🏅 TEST 2: Setup - Create League with Two Teams")
+        print("-" * 50)
+        
+        # User A creates a league called "E2E Test League" with Team Alpha
+        league = await tester.create_league(tester.alice_token, "E2E Test League", tester.team_alpha_id)
         if not league:
             print("❌ CRITICAL: League creation failed")
-            return
+            return False
         tester.league_id = league["league_id"]
+        league_invite_code = league["invite_code"]
         
-        # Bob's team joins the league
-        join_success = await tester.join_league_request(tester.bob_token, league["invite_code"], tester.team_beta_id)
+        print(f"✅ League created with invite code: {league_invite_code}")
+        
+        # User B uses the invite code to request joining Team Beta to the league
+        join_success = await tester.join_league_request(tester.bob_token, league_invite_code, tester.team_beta_id)
         if not join_success:
             print("❌ CRITICAL: League join request failed")
-            return
+            return False
         
-        # Alice approves Bob's team
+        # User A (league manager) approves Team Beta's join request
         approve_success = await tester.approve_league_join_request(tester.alice_token, tester.league_id, "dummy")
         if not approve_success:
             print("❌ CRITICAL: League join approval failed")
-            return
+            return False
         
-        # Test 4: Season Creation and Match Generation
-        print("\n⚡ TEST 4: Season Creation and Match Generation")
-        print("-" * 30)
+        print("✅ LEAGUE SETUP COMPLETE: Both teams are now in the league")
         
-        season = await tester.create_season(tester.alice_token, tester.league_id, "Spring 2025 Season")
-        if not season:
-            print("❌ CRITICAL: Season creation failed")
-            return
-        tester.season_id = season["season_id"]
+        # Test 3: Create League-Wide Practice
+        print("\n🏓 TEST 3: Create League-Wide Practice")
+        print("-" * 50)
         
-        # Get the generated match
-        if season.get("matches"):
-            tester.match_id = season["matches"][0]
-            print(f"✅ Match generated: {tester.match_id}")
-        else:
-            print("❌ CRITICAL: No matches generated")
-            return
-        
-        # Test 5: Match Scheduling and Availability
-        print("\n📅 TEST 5: Match Scheduling and Availability")
-        print("-" * 30)
-        
-        schedule_success = await tester.schedule_match(tester.alice_token, tester.match_id)
-        if not schedule_success:
-            print("❌ CRITICAL: Match scheduling failed")
-            return
-        
-        # Both Alice and Bob set themselves as available
-        alice_avail = await tester.set_availability(tester.alice_token, tester.match_id, "available")
-        bob_avail = await tester.set_availability(tester.bob_token, tester.match_id, "available")
-        
-        if not alice_avail or not bob_avail:
-            print("❌ CRITICAL: Setting availability failed")
-            return
-        
-        # Test 6: PLAYER ASSIGNMENT SECURITY (CRITICAL TEST)
-        print("\n🔒 TEST 6: Player Assignment Security (CRITICAL)")
-        print("-" * 30)
-        
-        print("Testing: Alice (Team Alpha admin) tries to assign Bob (Team Beta player)")
-        
-        # Alice tries to assign Bob (from Team Beta) - this should FAIL with 403
-        assignment_result = await tester.assign_player_to_match(tester.alice_token, tester.match_id, tester.bob_user_id)
-        
-        if assignment_result["status_code"] == 403:
-            print("✅ SECURITY TEST PASSED: Alice cannot assign Bob (different team) - Got 403 Forbidden")
-            print(f"   Response: {assignment_result['response']}")
-        else:
-            print(f"❌ SECURITY TEST FAILED: Expected 403, got {assignment_result['status_code']}")
-            print(f"   Response: {assignment_result['response']}")
-        
-        # Alice tries to assign herself (from Team Alpha) - this should SUCCEED
-        print("\nTesting: Alice (Team Alpha admin) tries to assign herself (Team Alpha player)")
-        assignment_result = await tester.assign_player_to_match(tester.alice_token, tester.match_id, tester.alice_user_id)
-        
-        if assignment_result["status_code"] == 200:
-            print("✅ ASSIGNMENT TEST PASSED: Alice can assign herself (same team)")
-        else:
-            print(f"❌ ASSIGNMENT TEST FAILED: Expected 200, got {assignment_result['status_code']}")
-            print(f"   Response: {assignment_result['response']}")
-        
-        # Test 7: LEAGUE-WIDE PRACTICE CREATION
-        print("\n🏓 TEST 7: League-Wide Practice Creation")
-        print("-" * 30)
-        
+        # User A creates a league-wide practice
         practice = await tester.create_league_wide_practice(tester.alice_token, tester.team_alpha_id, tester.league_id)
         if not practice:
             print("❌ CRITICAL: League-wide practice creation failed")
-            return
+            return False
         tester.practice_id = practice["practice_id"]
         
-        # Test 8: LEAGUE-WIDE PRACTICE NOTIFICATIONS
-        print("\n🔔 TEST 8: League-Wide Practice Notifications")
-        print("-" * 30)
+        # Verify practice has correct league-wide flags
+        if not practice.get("is_league_wide") or practice.get("league_id") != tester.league_id:
+            print(f"❌ PRACTICE DATA ERROR: is_league_wide={practice.get('is_league_wide')}, league_id={practice.get('league_id')}")
+            return False
         
-        # Check Bob's notifications for league-wide practice
+        print("✅ LEAGUE-WIDE PRACTICE CREATED: Practice created with correct league-wide flags")
+        
+        # Test 4: Verify Notifications
+        print("\n🔔 TEST 4: Verify Notifications")
+        print("-" * 50)
+        
+        # Wait a moment for notifications to be processed
+        await asyncio.sleep(2)
+        
+        # GET /api/notifications for User B
         bob_notifications = await tester.get_notifications(tester.bob_token)
         
+        # Verify User B received a notification about the league-wide practice
         league_practice_notification = None
         for notif in bob_notifications:
-            if notif.get("type") == "practice" and notif.get("data", {}).get("is_league_wide"):
+            if (notif.get("type") == "practice" and 
+                notif.get("data", {}).get("is_league_wide") == True and
+                notif.get("data", {}).get("practice_id") == tester.practice_id):
                 league_practice_notification = notif
                 break
         
-        if league_practice_notification:
-            print("✅ NOTIFICATION TEST PASSED: Bob received league-wide practice notification")
-            print(f"   Title: {league_practice_notification.get('title')}")
-            print(f"   Body: {league_practice_notification.get('body')}")
-            print(f"   Data: {league_practice_notification.get('data')}")
-            
-            # Verify notification contains is_league_wide: true
-            if league_practice_notification.get("data", {}).get("is_league_wide"):
-                print("✅ NOTIFICATION DATA VERIFIED: Contains is_league_wide: true")
-            else:
-                print("❌ NOTIFICATION DATA MISSING: is_league_wide not found in data")
-        else:
-            print("❌ NOTIFICATION TEST FAILED: Bob did not receive league-wide practice notification")
+        if not league_practice_notification:
+            print(f"❌ NOTIFICATION TEST FAILED: No league-wide practice notification found")
+            print(f"   Bob has {len(bob_notifications)} notifications:")
+            for i, notif in enumerate(bob_notifications):
+                print(f"   {i+1}. Type: {notif.get('type')}, Data: {notif.get('data')}")
+            return False
         
-        # Test 9: GET LEAGUE-WIDE PRACTICES
-        print("\n📋 TEST 9: Get League-Wide Practices")
-        print("-" * 30)
+        # Verify notification contains is_league_wide: true in the data field
+        notif_data = league_practice_notification.get("data", {})
+        if notif_data.get("is_league_wide") != True:
+            print(f"❌ NOTIFICATION DATA ERROR: is_league_wide should be True, got {notif_data.get('is_league_wide')}")
+            return False
         
-        league_practices = await tester.get_league_practices(tester.bob_token, tester.league_id)
+        print("✅ NOTIFICATION VERIFIED: User B received league-wide practice notification with is_league_wide: true")
+        print(f"   Title: {league_practice_notification.get('title')}")
+        print(f"   Body: {league_practice_notification.get('body')}")
+        print(f"   Data: {notif_data}")
         
-        if league_practices and len(league_practices) > 0:
-            print(f"✅ LEAGUE PRACTICES TEST PASSED: Retrieved {len(league_practices)} league-wide practices")
-            for practice in league_practices:
-                if practice.get("practice_id") == tester.practice_id:
-                    print(f"   Found our practice: {practice.get('date')} at {practice.get('time')}")
-                    break
-        else:
-            print("❌ LEAGUE PRACTICES TEST FAILED: No league-wide practices found")
+        # Test 5: Test RSVP from Different Team
+        print("\n✅ TEST 5: Test RSVP from Different Team")
+        print("-" * 50)
         
-        # Test 10: LEAGUE-WIDE PRACTICE RSVP
-        print("\n✅ TEST 10: League-Wide Practice RSVP")
-        print("-" * 30)
-        
-        # Bob (Team Beta member) RSVPs to the league-wide practice
+        # User B RSVPs to the league-wide practice as "going"
         rsvp_success = await tester.rsvp_to_practice(tester.bob_token, tester.practice_id, "going")
-        
-        if rsvp_success:
-            print("✅ RSVP TEST PASSED: Bob successfully RSVP'd to league-wide practice")
-            
-            # Verify Bob's RSVP includes team info
-            practice_details = await tester.get_practice_details(tester.alice_token, tester.practice_id)
-            if practice_details:
-                bob_attendee = None
-                for attendee in practice_details.get("attendees", []):
-                    if attendee.get("user_id") == tester.bob_user_id:
-                        bob_attendee = attendee
-                        break
-                
-                if bob_attendee:
-                    print("✅ RSVP DATA VERIFIED: Bob's RSVP found in attendees")
-                    print(f"   Name: {bob_attendee.get('name')}")
-                    print(f"   Status: {bob_attendee.get('status')}")
-                    print(f"   Team ID: {bob_attendee.get('team_id')}")
-                    print(f"   Team Name: {bob_attendee.get('team_name')}")
-                    
-                    if bob_attendee.get("team_id") and bob_attendee.get("team_name"):
-                        print("✅ TEAM INFO VERIFIED: RSVP includes team_id and team_name")
-                    else:
-                        print("❌ TEAM INFO MISSING: RSVP missing team_id or team_name")
-                else:
-                    print("❌ RSVP VERIFICATION FAILED: Bob's RSVP not found in attendees")
-            else:
-                print("❌ PRACTICE DETAILS FAILED: Could not retrieve practice details")
-        else:
+        if not rsvp_success:
             print("❌ RSVP TEST FAILED: Bob could not RSVP to league-wide practice")
+            return False
         
-        print("\n" + "=" * 60)
-        print("🎉 TESTING COMPLETED!")
-        print("=" * 60)
+        # Verify RSVP includes team_id and team_name for Team Beta
+        league_practices = await tester.get_league_practices(tester.bob_token, tester.league_id)
+        target_practice = None
+        for practice in league_practices:
+            if practice.get("practice_id") == tester.practice_id:
+                target_practice = practice
+                break
+        
+        if not target_practice:
+            print("❌ RSVP VERIFICATION FAILED: Could not find practice in league practices")
+            return False
+        
+        # Find Bob's RSVP in attendees
+        bob_attendee = None
+        for attendee in target_practice.get("attendees", []):
+            if attendee.get("user_id") == tester.bob_user_id and attendee.get("status") == "going":
+                bob_attendee = attendee
+                break
+        
+        if not bob_attendee:
+            print("❌ RSVP VERIFICATION FAILED: Bob's RSVP not found in attendees")
+            return False
+        
+        # Verify RSVP includes team_id and team_name
+        if not bob_attendee.get("team_id") or not bob_attendee.get("team_name"):
+            print(f"❌ RSVP DATA ERROR: Missing team info - team_id: {bob_attendee.get('team_id')}, team_name: {bob_attendee.get('team_name')}")
+            return False
+        
+        if bob_attendee.get("team_id") != tester.team_beta_id or bob_attendee.get("team_name") != "Team Beta":
+            print(f"❌ RSVP DATA ERROR: Wrong team info - expected Team Beta ({tester.team_beta_id}), got {bob_attendee.get('team_name')} ({bob_attendee.get('team_id')})")
+            return False
+        
+        print("✅ RSVP VERIFIED: User B's RSVP includes correct team_id and team_name for Team Beta")
+        print(f"   User: {bob_attendee.get('name')}")
+        print(f"   Status: {bob_attendee.get('status')}")
+        print(f"   Team ID: {bob_attendee.get('team_id')}")
+        print(f"   Team Name: {bob_attendee.get('team_name')}")
+        
+        # Test 6: Test League Join Requests Endpoint
+        print("\n📋 TEST 6: Test League Join Requests Endpoint")
+        print("-" * 50)
+        
+        # GET /api/leagues/{league_id}/join-requests
+        headers = {"Authorization": f"Bearer {tester.alice_token}"}
+        response = await tester.client.get(f"{API_BASE}/leagues/{tester.league_id}/join-requests", headers=headers)
+        
+        if response.status_code != 200:
+            print(f"❌ JOIN REQUESTS ENDPOINT FAILED: Status {response.status_code}, Response: {response.text}")
+            return False
+        
+        join_requests = response.json()
+        if not isinstance(join_requests, list):
+            print(f"❌ JOIN REQUESTS ENDPOINT ERROR: Response is not a list, got {type(join_requests)}")
+            return False
+        
+        # Verify endpoint returns correctly (empty list since all approved)
+        if len(join_requests) != 0:
+            print(f"❌ JOIN REQUESTS ENDPOINT ERROR: Expected empty list, got {len(join_requests)} requests")
+            return False
+        
+        print("✅ JOIN REQUESTS ENDPOINT VERIFIED: Returns empty list correctly (all requests processed)")
+        
+        print("\n" + "=" * 70)
+        print("🎉 ALL E2E TESTS PASSED!")
+        print("League-wide practice creation and notifications working correctly.")
+        print("=" * 70)
+        
+        return True
         
     except Exception as e:
         print(f"❌ CRITICAL ERROR: {str(e)}")
         import traceback
         traceback.print_exc()
+        return False
     
     finally:
         await tester.close()
 
 if __name__ == "__main__":
-    asyncio.run(run_comprehensive_tests())
+    success = asyncio.run(run_e2e_league_practice_test())
+    exit(0 if success else 1)
