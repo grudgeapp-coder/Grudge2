@@ -1122,7 +1122,7 @@ async def get_team_practices(team_id: str, request: Request):
 
 @api_router.get("/leagues/{league_id}/practices")
 async def get_league_practices(league_id: str, request: Request):
-    """Get all league-wide practices for a league"""
+    """Get all league-wide practices for a league (future/today only)"""
     user = await require_auth(request)
     
     # Verify user is in a team in this league
@@ -1135,6 +1135,32 @@ async def get_league_practices(league_id: str, request: Request):
         {"members.user_id": user.user_id},
         {"_id": 0}
     ).to_list(100)
+    
+    is_in_league = any(t.get("league_id") == league_id for t in user_teams)
+    if not is_in_league:
+        raise HTTPException(status_code=403, detail="Not a member of this league")
+    
+    # Get today's date for comparison
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    
+    # Delete past league-wide practices
+    await db.practices.delete_many({
+        "league_id": league_id,
+        "is_league_wide": True,
+        "date": {"$lt": today}
+    })
+    
+    # Get future/today league-wide practices only
+    practices = await db.practices.find(
+        {
+            "league_id": league_id, 
+            "is_league_wide": True,
+            "date": {"$gte": today}
+        },
+        {"_id": 0}
+    ).sort("date", 1).to_list(100)
+    
+    return practices
     
     is_in_league = any(t.get("league_id") == league_id for t in user_teams)
     if not is_in_league:
