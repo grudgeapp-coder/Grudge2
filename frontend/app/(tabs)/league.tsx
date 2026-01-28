@@ -85,6 +85,8 @@ export default function LeagueScreen() {
   const [showSeasonMatches, setShowSeasonMatches] = useState(false);
   const [showTeamRosterModal, setShowTeamRosterModal] = useState(false);
   const [showRescheduleModal, setShowRescheduleModal] = useState(false);
+  const [showLeagueJoinRequestsModal, setShowLeagueJoinRequestsModal] = useState(false);
+  const [leagueJoinRequests, setLeagueJoinRequests] = useState<any[]>([]);
   
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
