@@ -63,6 +63,7 @@ class User(BaseModel):
     picture: Optional[str] = None
     created_at: datetime
     push_token: Optional[str] = None
+    dupr_rating: Optional[float] = None
 
 class UserPublic(BaseModel):
     user_id: str
