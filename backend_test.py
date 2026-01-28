@@ -407,7 +407,7 @@ def test_practice_with_enhanced_location():
     try:
         # Register user
         user_data = {
-            "email": "alice.practice@test.com",
+            "email": f"alice.practice.{int(time.time())}@test.com",
             "password": "password123",
             "name": "Alice Practice",
             "dupr_rating": 4.5
