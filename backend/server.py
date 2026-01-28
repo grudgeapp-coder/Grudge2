@@ -578,7 +578,8 @@ async def update_profile(request: Request):
         "email": user_doc["email"],
         "name": user_doc["name"],
         "picture": user_doc.get("picture"),
-        "phone": user_doc.get("phone")
+        "phone": user_doc.get("phone"),
+        "dupr_rating": user_doc.get("dupr_rating")
     }
 
 @api_router.post("/auth/logout")
