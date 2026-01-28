@@ -195,6 +195,19 @@ export default function ProfileScreen() {
               leftIcon={<MaterialCommunityIcons name="phone" size={20} color={COLORS.textMuted} />}
             />
 
+            <Input
+              label="DUPR Rating"
+              placeholder="e.g., 3.5"
+              value={duprRating}
+              onChangeText={(text) => {
+                setDuprRating(text);
+                setHasChanges(true);
+              }}
+              keyboardType="decimal-pad"
+              leftIcon={<MaterialCommunityIcons name="star" size={20} color={COLORS.textMuted} />}
+              helperText="Your official pickleball DUPR rating (optional)"
+            />
+
             {hasChanges && (
               <Button
                 title="Save Changes"
