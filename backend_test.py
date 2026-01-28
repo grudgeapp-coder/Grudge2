@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-Backend API Testing for Team and League Join Request Workflows
-Tests the critical approval feature workflows as requested.
+Backend API Testing for Grudge Pickleball App
+Tests new features: Practice with Enhanced Location and Match Result Notifications to ALL League Members
 """
 
 import requests
 import json
 import time
+from datetime import datetime, timedelta
 from typing import Dict, Any, Optional
 
 # Get backend URL from frontend env
