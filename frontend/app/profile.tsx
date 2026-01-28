@@ -315,6 +315,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     marginTop: 8,
   },
+  inputHint: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 4,
+    marginLeft: 4,
+  },
   saveButton: {
     marginTop: 8,
   },
