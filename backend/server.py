@@ -560,6 +560,8 @@ async def update_profile(request: Request):
             team_update["members.$.name"] = update_data["name"]
         if "picture" in update_data:
             team_update["members.$.picture"] = update_data["picture"]
+        if "dupr_rating" in update_data:
+            team_update["members.$.dupr_rating"] = update_data["dupr_rating"]
         
         if team_update:
             # Update all teams where user is a member
