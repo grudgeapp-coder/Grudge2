@@ -609,20 +609,20 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Frontend testing: Chat UI with DMs, practice chats, league chats"
-    - "Frontend testing: League-wide practice creation flow"
-    - "Frontend testing: Player assignment security (only own team)"
+    - "E2E test: League-wide practice creation and notifications"
+    - "Test: Chat inter-team filtering (only show teams in same league)"
+    - "Test: League Join Requests modal for league managers"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
 agent_communication:
     - agent: "main"
-      message: "FRONTEND TESTING REQUIRED - NEW CHAT UI: Completely rewrote chat.tsx with new features: (1) CONVERSATIONS LIST - Shows all chat options categorized (Team/League, Inter-team, DMs, Practice chats), (2) DIRECT MESSAGES - Users can start new DMs with team members, see existing DM conversations, (3) PRACTICE CHATS - Shows chats for practices user is attending with 'going' status, includes badge for league-wide practices, (4) NAVIGATION - Back button to return to conversations list. TEST: Navigate to Chat tab, verify conversations list displays, try opening Team Chat, verify messages display, test 'New Message' button to start DM."
+      message: "BUGS FIXED: (1) CHAT INTER-TEAM FILTERING - Now only shows teams that are in the same league as the user's team. Previously showed all leagues and their teams. (2) PRACTICE CREATION VALIDATION - Changed to only require venue/location name. Address for maps, location notes, and max participants are now optional."
     - agent: "main"
-      message: "FRONTEND TESTING REQUIRED - LEAGUE-WIDE PRACTICES: When creating a practice, if team is in a league, a toggle appears 'League-Wide Practice' with switch. When enabled, practice should be created with is_league_wide=true. Practice list shows 'League' badge for league-wide practices. TEST: Go to Practices tab, tap '+' to create practice, if team is in league verify toggle appears, enable toggle, create practice, verify badge shows on practice card."
+      message: "NEW UI ADDED - LEAGUE JOIN REQUESTS: League managers now have a 'Pending Join Requests' button below the invite code. Shows badge with count of pending requests. Opens modal with list of pending requests and Approve/Deny buttons for each."
     - agent: "main"
-      message: "BACKEND CONFIRMED WORKING: Player assignment security - returns 403 when admin tries to assign player from other team. League-wide practices - creates with is_league_wide flag, sends notifications to all league members. RSVP for league practices - allows any league member to RSVP."
+      message: "E2E TEST REQUEST: Please test full league-wide practice flow: (1) Create team, (2) Create league with team, (3) Create second team and second user, (4) Join second team to league, (5) First user creates league-wide practice, (6) Verify second user receives notification, (7) Second user RSVPs to practice, (8) Verify RSVP includes team_id and team_name."
     - agent: "testing"
       message: "🎉 NEW ENDPOINTS TESTING COMPLETED SUCCESSFULLY! ✅ ALL 4 NEW ENDPOINTS WORKING PERFECTLY: (1) GET /api/teams/{team_id}/roster - Successfully returns roster for teams in same league, correctly blocks access with 403 for users not in same league. (2) GET /api/leagues/{league_id}/managers - Returns manager names with user_id and name fields as expected. (3) POST /api/leagues with team_id - League creation now accepts team_id parameter and creates league for specified team. (4) PUT /api/auth/profile - Profile updates (name/picture) correctly propagate to all team memberships. All endpoints require proper authentication and handle edge cases correctly. Comprehensive testing with 3 users, 3 teams, league creation, join requests, and cross-team access validation completed successfully. 9/9 tests passed (100% success rate)."
     - agent: "testing"
