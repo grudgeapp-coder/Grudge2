@@ -2318,8 +2318,16 @@ async def assign_player_to_match(match_id: str, request: Request):
     if not player:
         raise HTTPException(status_code=404, detail="Player not found")
     
-    # Determine which team
+    # Determine which team the player belongs to
     is_home_player = any(m["user_id"] == player_user_id for m in home_team.get("members", []))
+    is_away_player = any(m["user_id"] == player_user_id for m in away_team.get("members", []))
+    
+    # SECURITY: Admin can only assign players from their own team
+    if is_home_admin and not is_home_player:
+        raise HTTPException(status_code=403, detail="You can only assign players from your own team")
+    if is_away_admin and not is_away_player:
+        raise HTTPException(status_code=403, detail="You can only assign players from your own team")
+    
     field = "home_assignments" if is_home_player else "away_assignments"
     
     # Check player is available
