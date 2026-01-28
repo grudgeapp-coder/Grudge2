@@ -82,14 +82,14 @@ def test_match_management_features():
         print("\n📝 Step 1: Creating test users...")
         
         user1_data = {
-            "email": "alice.captain@test.com",
+            "email": f"alice.captain.{int(time.time())}@test.com",
             "password": "password123",
             "name": "Alice Captain",
             "dupr_rating": 4.5
         }
         
         user2_data = {
-            "email": "bob.player@test.com", 
+            "email": f"bob.player.{int(time.time())}@test.com", 
             "password": "password123",
             "name": "Bob Player",
             "dupr_rating": 4.0
