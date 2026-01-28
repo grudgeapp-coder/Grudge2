@@ -3,6 +3,7 @@ export interface User {
   email: string;
   name: string;
   picture?: string | null;
+  dupr_rating?: number | null;
 }
 
 export interface TeamMember {
@@ -12,6 +13,7 @@ export interface TeamMember {
   role: 'Captain' | 'Co-Captain' | 'Coach' | 'Player' | 'Coordinator';
   is_admin: boolean;
   joined_at: string;
+  dupr_rating?: number | null;
 }
 
 export interface Team {
