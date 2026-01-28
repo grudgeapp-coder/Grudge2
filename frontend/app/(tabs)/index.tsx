@@ -27,6 +27,7 @@ export default function DashboardScreen() {
   const { selectedTeam, teams, refreshTeams } = useTeam();
   const [practices, setPractices] = useState<Practice[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
+  const [pendingAvailabilityMatches, setPendingAvailabilityMatches] = useState<Match[]>([]);
   const [league, setLeague] = useState<League | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -42,6 +43,14 @@ export default function DashboardScreen() {
         return practiceDate >= new Date();
       }).slice(0, 3);
       setPractices(upcoming);
+
+      // Fetch pending availability matches
+      try {
+        const pendingMatches = await matchesAPI.getUserPendingAvailability();
+        setPendingAvailabilityMatches(pendingMatches);
+      } catch (e) {
+        console.log('No pending availability matches');
+      }
 
       // Fetch league data if team is in a league
       if (selectedTeam.league_id) {
