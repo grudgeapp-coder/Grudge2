@@ -1,601 +1,504 @@
 #!/usr/bin/env python3
+"""
+Backend API Testing for Grudge Pickleball App
+Testing the new features: Player Assignment Security, League-Wide Practices, and Practice RSVP
+"""
 
 import asyncio
-import aiohttp
+import httpx
 import json
-from datetime import datetime, timezone
-import sys
+from datetime import datetime, timedelta
+import os
+from dotenv import load_dotenv
 
-# Backend URL from frontend .env
-BACKEND_URL = "https://teamgrudge.preview.emergentagent.com/api"
+# Load environment variables
+load_dotenv('/app/frontend/.env')
 
-class NotificationTester:
+# Get backend URL from frontend env
+BACKEND_URL = os.getenv('EXPO_PUBLIC_BACKEND_URL', 'https://teamgrudge.preview.emergentagent.com')
+API_BASE = f"{BACKEND_URL}/api"
+
+class GrudgeAPITester:
     def __init__(self):
-        self.session = None
-        self.users = {}  # Store user data and tokens
-        self.teams = {}  # Store team data
-        self.leagues = {}  # Store league data
-        self.matches = {}  # Store match data
-        self.notifications = {}  # Store notifications for verification
+        self.client = httpx.AsyncClient(timeout=30.0)
+        self.alice_token = None
+        self.bob_token = None
+        self.alice_user_id = None
+        self.bob_user_id = None
+        self.team_alpha_id = None
+        self.team_beta_id = None
+        self.league_id = None
+        self.season_id = None
+        self.match_id = None
+        self.practice_id = None
         
-    async def setup_session(self):
-        """Initialize HTTP session"""
-        self.session = aiohttp.ClientSession()
-        
-    async def cleanup_session(self):
-        """Close HTTP session"""
-        if self.session:
-            await self.session.close()
-            
-    async def make_request(self, method, endpoint, data=None, token=None, expected_status=None):
-        """Make HTTP request with optional authentication"""
-        url = f"{BACKEND_URL}{endpoint}"
-        headers = {"Content-Type": "application/json"}
-        
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
-            
-        try:
-            if method.upper() == "GET":
-                async with self.session.get(url, headers=headers) as response:
-                    response_data = await response.json()
-                    if expected_status and response.status != expected_status:
-                        print(f"❌ Expected status {expected_status}, got {response.status} for {method} {endpoint}")
-                        print(f"Response: {response_data}")
-                        return None
-                    return response_data, response.status
-                    
-            elif method.upper() == "POST":
-                async with self.session.post(url, json=data, headers=headers) as response:
-                    response_data = await response.json()
-                    if expected_status and response.status != expected_status:
-                        print(f"❌ Expected status {expected_status}, got {response.status} for {method} {endpoint}")
-                        print(f"Response: {response_data}")
-                        return None
-                    return response_data, response.status
-                    
-            elif method.upper() == "PUT":
-                async with self.session.put(url, json=data, headers=headers) as response:
-                    response_data = await response.json()
-                    if expected_status and response.status != expected_status:
-                        print(f"❌ Expected status {expected_status}, got {response.status} for {method} {endpoint}")
-                        print(f"Response: {response_data}")
-                        return None
-                    return response_data, response.status
-                    
-            elif method.upper() == "DELETE":
-                async with self.session.delete(url, headers=headers) as response:
-                    response_data = await response.json()
-                    if expected_status and response.status != expected_status:
-                        print(f"❌ Expected status {expected_status}, got {response.status} for {method} {endpoint}")
-                        print(f"Response: {response_data}")
-                        return None
-                    return response_data, response.status
-                    
-        except Exception as e:
-            print(f"❌ Request failed: {method} {endpoint} - {str(e)}")
-            return None, None
-            
-    async def register_user(self, name, email, password, dupr_rating=None):
+    async def close(self):
+        await self.client.aclose()
+    
+    async def register_user(self, email: str, password: str, name: str) -> dict:
         """Register a new user"""
-        user_data = {
-            "name": name,
+        response = await self.client.post(f"{API_BASE}/auth/register", json={
             "email": email,
-            "password": password
-        }
-        if dupr_rating:
-            user_data["dupr_rating"] = dupr_rating
-            
-        response, status = await self.make_request("POST", "/auth/register", user_data, expected_status=200)
-        if response:
-            user_info = {
-                "user_id": response["user_id"],
-                "name": response["name"],
-                "email": response["email"],
-                "token": response["session_token"]
-            }
-            self.users[name] = user_info
+            "password": password,
+            "name": name,
+            "dupr_rating": 4.0
+        })
+        print(f"Register {name}: {response.status_code}")
+        if response.status_code == 200:
+            data = response.json()
             print(f"✅ User {name} registered successfully")
-            return user_info
-        return None
-        
-    async def create_team(self, user_name, team_name):
-        """Create a team"""
-        user = self.users[user_name]
-        team_data = {"name": team_name}
-        
-        response, status = await self.make_request("POST", "/teams", team_data, user["token"], expected_status=200)
-        if response:
-            team_info = {
-                "team_id": response["team_id"],
-                "name": response["name"],
-                "invite_code": response["invite_code"],
-                "created_by": user["user_id"]
-            }
-            self.teams[team_name] = team_info
+            return data
+        else:
+            print(f"❌ Failed to register {name}: {response.text}")
+            return None
+    
+    async def create_team(self, token: str, team_name: str) -> dict:
+        """Create a new team"""
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await self.client.post(f"{API_BASE}/teams", 
+            json={"name": team_name}, 
+            headers=headers
+        )
+        print(f"Create team {team_name}: {response.status_code}")
+        if response.status_code == 200:
+            data = response.json()
             print(f"✅ Team {team_name} created successfully")
-            return team_info
-        return None
-        
-    async def send_team_join_request(self, requester_name, invite_code):
-        """Send team join request"""
-        user = self.users[requester_name]
-        request_data = {"invite_code": invite_code}
-        
-        response, status = await self.make_request("POST", "/teams/join-request", request_data, user["token"], expected_status=200)
-        if response:
-            print(f"✅ {requester_name} sent team join request successfully")
-            return response
-        return None
-        
-    async def get_team_join_requests(self, admin_name, team_name):
-        """Get pending team join requests"""
-        user = self.users[admin_name]
-        team = self.teams[team_name]
-        
-        response, status = await self.make_request("GET", f"/teams/{team['team_id']}/join-requests", token=user["token"], expected_status=200)
-        if response:
-            print(f"✅ Retrieved {len(response)} team join requests")
-            return response
-        return []
-        
-    async def respond_team_join_request(self, admin_name, team_name, request_id, action):
-        """Respond to team join request"""
-        user = self.users[admin_name]
-        team = self.teams[team_name]
-        response_data = {"action": action}
-        
-        response, status = await self.make_request("POST", f"/teams/{team['team_id']}/join-requests/{request_id}/respond", response_data, user["token"], expected_status=200)
-        if response:
-            print(f"✅ Team join request {action}d successfully")
-            return response
-        return None
-        
-    async def create_league(self, admin_name, league_name, team_name):
-        """Create a league"""
-        user = self.users[admin_name]
-        team = self.teams[team_name]
-        league_data = {
-            "name": league_name,
-            "team_id": team["team_id"]
-        }
-        
-        response, status = await self.make_request("POST", "/leagues", league_data, user["token"], expected_status=200)
-        if response:
-            league_info = {
-                "league_id": response["league_id"],
-                "name": response["name"],
-                "invite_code": response["invite_code"],
-                "manager_id": user["user_id"]
-            }
-            self.leagues[league_name] = league_info
+            return data
+        else:
+            print(f"❌ Failed to create team {team_name}: {response.text}")
+            return None
+    
+    async def create_league(self, token: str, league_name: str, team_id: str) -> dict:
+        """Create a new league"""
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await self.client.post(f"{API_BASE}/leagues", 
+            json={"name": league_name, "team_id": team_id}, 
+            headers=headers
+        )
+        print(f"Create league {league_name}: {response.status_code}")
+        if response.status_code == 200:
+            data = response.json()
             print(f"✅ League {league_name} created successfully")
-            return league_info
-        return None
-        
-    async def send_league_join_request(self, admin_name, team_name, invite_code):
-        """Send league join request"""
-        user = self.users[admin_name]
-        team = self.teams[team_name]
-        request_data = {
-            "invite_code": invite_code,
-            "team_id": team["team_id"]
-        }
-        
-        response, status = await self.make_request("POST", "/leagues/join-request", request_data, user["token"], expected_status=200)
-        if response:
-            print(f"✅ {team_name} sent league join request successfully")
-            return response
-        return None
-        
-    async def get_league_join_requests(self, manager_name, league_name):
-        """Get pending league join requests"""
-        user = self.users[manager_name]
-        league = self.leagues[league_name]
-        
-        response, status = await self.make_request("GET", f"/leagues/{league['league_id']}/join-requests", token=user["token"], expected_status=200)
-        if response:
-            print(f"✅ Retrieved {len(response)} league join requests")
-            return response
-        return []
-        
-    async def respond_league_join_request(self, manager_name, league_name, request_id, action):
-        """Respond to league join request"""
-        user = self.users[manager_name]
-        league = self.leagues[league_name]
-        response_data = {"action": action}
-        
-        response, status = await self.make_request("POST", f"/leagues/{league['league_id']}/join-requests/{request_id}/respond", response_data, user["token"], expected_status=200)
-        if response:
-            print(f"✅ League join request {action}d successfully")
-            return response
-        return None
-        
-    async def create_season(self, manager_name, league_name, season_name):
-        """Create a season"""
-        user = self.users[manager_name]
-        league = self.leagues[league_name]
-        season_data = {
-            "name": season_name,
-            "rounds_robin": 1,
-            "doubles_per_match": 3,
-            "singles_per_match": 2,
-            "points_to_win": 11,
-            "sets_to_win": 1
-        }
-        
-        response, status = await self.make_request("POST", f"/leagues/{league['league_id']}/seasons", season_data, user["token"], expected_status=200)
-        if response:
-            print(f"✅ Season {season_name} created successfully")
-            # Store season info for later use
-            self.leagues[league_name]["season_id"] = response["season_id"]
-            return response
-        return None
-        
-    async def get_matches(self, user_name, season_id):
-        """Get matches for a season"""
-        user = self.users[user_name]
-        
-        response, status = await self.make_request("GET", f"/seasons/{season_id}/matches", token=user["token"], expected_status=200)
-        if response:
-            print(f"✅ Retrieved {len(response)} matches")
-            return response
-        return []
-        
-    async def schedule_match(self, user_name, match_id, date, time, location):
-        """Schedule a match"""
-        user = self.users[user_name]
-        schedule_data = {
-            "date": date,
-            "time": time,
-            "location": location
-        }
-        
-        response, status = await self.make_request("PUT", f"/matches/{match_id}/schedule", schedule_data, user["token"], expected_status=200)
-        if response:
-            print(f"✅ Match scheduled successfully")
-            return response
-        return None
-        
-    async def submit_match_score(self, user_name, match_id, home_score, away_score):
-        """Submit match score"""
-        user = self.users[user_name]
-        score_data = {
-            "home_final_score": home_score,
-            "away_final_score": away_score
-        }
-        
-        response, status = await self.make_request("POST", f"/matches/{match_id}/score", score_data, user["token"], expected_status=200)
-        if response:
-            print(f"✅ Match score submitted successfully")
-            return response
-        return None
-        
-    async def confirm_match_score(self, user_name, match_id):
-        """Confirm match score"""
-        user = self.users[user_name]
-        
-        response, status = await self.make_request("POST", f"/matches/{match_id}/confirm-score", token=user["token"], expected_status=200)
-        if response:
-            print(f"✅ Match score confirmed successfully")
-            return response
-        return None
-        
-    async def get_notifications(self, user_name):
-        """Get user notifications"""
-        user = self.users[user_name]
-        
-        response, status = await self.make_request("GET", "/notifications", token=user["token"], expected_status=200)
-        if response:
-            self.notifications[user_name] = response
-            print(f"✅ Retrieved {len(response)} notifications for {user_name}")
-            return response
-        return []
-        
-    async def get_unread_count(self, user_name):
-        """Get unread notification count"""
-        user = self.users[user_name]
-        
-        response, status = await self.make_request("GET", "/notifications/unread-count", token=user["token"], expected_status=200)
-        if response:
-            print(f"✅ Unread count for {user_name}: {response['count']}")
-            return response["count"]
-        return 0
-        
-    async def mark_notification_read(self, user_name, notification_id):
-        """Mark single notification as read"""
-        user = self.users[user_name]
-        
-        response, status = await self.make_request("POST", f"/notifications/{notification_id}/read", token=user["token"], expected_status=200)
-        if response:
-            print(f"✅ Notification marked as read")
-            return response
-        return None
-        
-    async def mark_all_read(self, user_name):
-        """Mark all notifications as read"""
-        user = self.users[user_name]
-        
-        response, status = await self.make_request("POST", "/notifications/read-all", token=user["token"], expected_status=200)
-        if response:
-            print(f"✅ All notifications marked as read for {user_name}")
-            return response
-        return None
-        
-    async def delete_notification(self, user_name, notification_id):
-        """Delete single notification"""
-        user = self.users[user_name]
-        
-        response, status = await self.make_request("DELETE", f"/notifications/{notification_id}", token=user["token"], expected_status=200)
-        if response:
-            print(f"✅ Notification deleted")
-            return response
-        return None
-        
-    async def clear_read_notifications(self, user_name):
-        """Clear all read notifications"""
-        user = self.users[user_name]
-        
-        response, status = await self.make_request("DELETE", "/notifications/clear-read", token=user["token"], expected_status=200)
-        if response:
-            print(f"✅ Read notifications cleared for {user_name}")
-            return response
-        return None
-        
-    def verify_notification_structure(self, notification, expected_type, expected_data_keys):
-        """Verify notification has correct structure and data"""
-        required_fields = ["notification_id", "type", "title", "body", "data", "read", "created_at"]
-        
-        for field in required_fields:
-            if field not in notification:
-                print(f"❌ Missing required field '{field}' in notification")
-                return False
-                
-        if notification["type"] != expected_type:
-            print(f"❌ Expected notification type '{expected_type}', got '{notification['type']}'")
+            return data
+        else:
+            print(f"❌ Failed to create league {league_name}: {response.text}")
+            return None
+    
+    async def join_league_request(self, token: str, invite_code: str, team_id: str) -> bool:
+        """Request to join a league"""
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await self.client.post(f"{API_BASE}/leagues/join-request", 
+            json={"invite_code": invite_code, "team_id": team_id}, 
+            headers=headers
+        )
+        print(f"League join request: {response.status_code}")
+        if response.status_code == 200:
+            print(f"✅ League join request sent successfully")
+            return True
+        else:
+            print(f"❌ Failed to send league join request: {response.text}")
             return False
-            
-        for key in expected_data_keys:
-            if key not in notification["data"]:
-                print(f"❌ Missing expected data key '{key}' in notification data")
-                return False
-                
-        print(f"✅ Notification structure verified for type '{expected_type}'")
-        return True
+    
+    async def approve_league_join_request(self, token: str, league_id: str, request_id: str) -> bool:
+        """Approve a league join request"""
+        headers = {"Authorization": f"Bearer {token}"}
         
-    async def run_comprehensive_test(self):
-        """Run comprehensive notification testing"""
-        print("🚀 Starting Comprehensive Notification Testing")
+        # First get pending requests
+        response = await self.client.get(f"{API_BASE}/leagues/{league_id}/join-requests", headers=headers)
+        if response.status_code == 200:
+            requests = response.json()
+            if requests:
+                request_id = requests[0]["request_id"]
+                
+                # Approve the request
+                response = await self.client.post(
+                    f"{API_BASE}/leagues/{league_id}/join-requests/{request_id}/respond",
+                    json={"action": "approve"},
+                    headers=headers
+                )
+                print(f"Approve league join request: {response.status_code}")
+                if response.status_code == 200:
+                    print(f"✅ League join request approved successfully")
+                    return True
+        
+        print(f"❌ Failed to approve league join request")
+        return False
+    
+    async def create_season(self, token: str, league_id: str, season_name: str) -> dict:
+        """Create a new season"""
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await self.client.post(f"{API_BASE}/leagues/{league_id}/seasons", 
+            json={
+                "name": season_name,
+                "rounds_robin": 1,
+                "doubles_per_match": 3,
+                "singles_per_match": 2,
+                "points_to_win": 11,
+                "sets_to_win": 1
+            }, 
+            headers=headers
+        )
+        print(f"Create season {season_name}: {response.status_code}")
+        if response.status_code == 200:
+            data = response.json()
+            print(f"✅ Season {season_name} created successfully")
+            return data
+        else:
+            print(f"❌ Failed to create season {season_name}: {response.text}")
+            return None
+    
+    async def schedule_match(self, token: str, match_id: str) -> bool:
+        """Schedule a match"""
+        headers = {"Authorization": f"Bearer {token}"}
+        tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+        
+        response = await self.client.put(f"{API_BASE}/matches/{match_id}/schedule", 
+            json={
+                "date": tomorrow,
+                "time": "7:00 PM",
+                "location": "Central Courts"
+            }, 
+            headers=headers
+        )
+        print(f"Schedule match: {response.status_code}")
+        if response.status_code == 200:
+            print(f"✅ Match scheduled successfully")
+            return True
+        else:
+            print(f"❌ Failed to schedule match: {response.text}")
+            return False
+    
+    async def set_availability(self, token: str, match_id: str, status: str = "available") -> bool:
+        """Set player availability for a match"""
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await self.client.post(f"{API_BASE}/matches/{match_id}/availability", 
+            json={"status": status}, 
+            headers=headers
+        )
+        print(f"Set availability to {status}: {response.status_code}")
+        if response.status_code == 200:
+            print(f"✅ Availability set to {status} successfully")
+            return True
+        else:
+            print(f"❌ Failed to set availability: {response.text}")
+            return False
+    
+    async def assign_player_to_match(self, token: str, match_id: str, user_id: str) -> dict:
+        """Try to assign a player to a match - this is the security test"""
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await self.client.post(f"{API_BASE}/matches/{match_id}/assign", 
+            json={"user_id": user_id}, 
+            headers=headers
+        )
+        print(f"Assign player to match: {response.status_code}")
+        return {
+            "status_code": response.status_code,
+            "response": response.text if response.status_code != 200 else response.json()
+        }
+    
+    async def create_league_wide_practice(self, token: str, team_id: str, league_id: str) -> dict:
+        """Create a league-wide practice"""
+        headers = {"Authorization": f"Bearer {token}"}
+        tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+        
+        response = await self.client.post(f"{API_BASE}/teams/{team_id}/practices", 
+            json={
+                "date": tomorrow,
+                "time": "10:00 AM",
+                "location": "Main Court",
+                "is_league_wide": True,
+                "league_id": league_id
+            }, 
+            headers=headers
+        )
+        print(f"Create league-wide practice: {response.status_code}")
+        if response.status_code == 200:
+            data = response.json()
+            print(f"✅ League-wide practice created successfully")
+            return data
+        else:
+            print(f"❌ Failed to create league-wide practice: {response.text}")
+            return None
+    
+    async def get_notifications(self, token: str) -> list:
+        """Get user notifications"""
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await self.client.get(f"{API_BASE}/notifications", headers=headers)
+        print(f"Get notifications: {response.status_code}")
+        if response.status_code == 200:
+            data = response.json()
+            print(f"✅ Retrieved {len(data)} notifications")
+            return data
+        else:
+            print(f"❌ Failed to get notifications: {response.text}")
+            return []
+    
+    async def get_league_practices(self, token: str, league_id: str) -> list:
+        """Get league-wide practices"""
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await self.client.get(f"{API_BASE}/leagues/{league_id}/practices", headers=headers)
+        print(f"Get league practices: {response.status_code}")
+        if response.status_code == 200:
+            data = response.json()
+            print(f"✅ Retrieved {len(data)} league practices")
+            return data
+        else:
+            print(f"❌ Failed to get league practices: {response.text}")
+            return []
+    
+    async def rsvp_to_practice(self, token: str, practice_id: str, status: str = "going") -> bool:
+        """RSVP to a practice"""
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await self.client.post(f"{API_BASE}/practices/{practice_id}/rsvp", 
+            json={"status": status}, 
+            headers=headers
+        )
+        print(f"RSVP to practice ({status}): {response.status_code}")
+        if response.status_code == 200:
+            print(f"✅ RSVP to practice successful")
+            return True
+        else:
+            print(f"❌ Failed to RSVP to practice: {response.text}")
+            return False
+    
+    async def get_practice_details(self, token: str, practice_id: str) -> dict:
+        """Get practice details to verify RSVP"""
+        headers = {"Authorization": f"Bearer {token}"}
+        # We need to get practices through team endpoint since there's no direct practice endpoint
+        # Let's try to get it through team practices
+        response = await self.client.get(f"{API_BASE}/teams/{self.team_alpha_id}/practices", headers=headers)
+        if response.status_code == 200:
+            practices = response.json()
+            for practice in practices:
+                if practice.get("practice_id") == practice_id:
+                    return practice
+        return None
+
+async def run_comprehensive_tests():
+    """Run comprehensive tests for the new features"""
+    tester = GrudgeAPITester()
+    
+    try:
+        print("🚀 Starting Grudge Pickleball App Backend Testing")
         print("=" * 60)
         
-        try:
-            await self.setup_session()
+        # Test 1: User Registration
+        print("\n📝 TEST 1: User Registration")
+        print("-" * 30)
+        
+        alice_data = await tester.register_user("alice@teamalpha.com", "password123", "Alice Captain")
+        if not alice_data:
+            print("❌ CRITICAL: Alice registration failed")
+            return
+        tester.alice_token = alice_data["session_token"]
+        tester.alice_user_id = alice_data["user_id"]
+        
+        bob_data = await tester.register_user("bob@teambeta.com", "password123", "Bob Admin")
+        if not bob_data:
+            print("❌ CRITICAL: Bob registration failed")
+            return
+        tester.bob_token = bob_data["session_token"]
+        tester.bob_user_id = bob_data["user_id"]
+        
+        # Test 2: Team Creation
+        print("\n🏆 TEST 2: Team Creation")
+        print("-" * 30)
+        
+        team_alpha = await tester.create_team(tester.alice_token, "Team Alpha")
+        if not team_alpha:
+            print("❌ CRITICAL: Team Alpha creation failed")
+            return
+        tester.team_alpha_id = team_alpha["team_id"]
+        
+        team_beta = await tester.create_team(tester.bob_token, "Team Beta")
+        if not team_beta:
+            print("❌ CRITICAL: Team Beta creation failed")
+            return
+        tester.team_beta_id = team_beta["team_id"]
+        
+        # Test 3: League Creation and Setup
+        print("\n🏅 TEST 3: League Creation and Setup")
+        print("-" * 30)
+        
+        league = await tester.create_league(tester.alice_token, "Elite Pickleball League", tester.team_alpha_id)
+        if not league:
+            print("❌ CRITICAL: League creation failed")
+            return
+        tester.league_id = league["league_id"]
+        
+        # Bob's team joins the league
+        join_success = await tester.join_league_request(tester.bob_token, league["invite_code"], tester.team_beta_id)
+        if not join_success:
+            print("❌ CRITICAL: League join request failed")
+            return
+        
+        # Alice approves Bob's team
+        approve_success = await tester.approve_league_join_request(tester.alice_token, tester.league_id, "dummy")
+        if not approve_success:
+            print("❌ CRITICAL: League join approval failed")
+            return
+        
+        # Test 4: Season Creation and Match Generation
+        print("\n⚡ TEST 4: Season Creation and Match Generation")
+        print("-" * 30)
+        
+        season = await tester.create_season(tester.alice_token, tester.league_id, "Spring 2025 Season")
+        if not season:
+            print("❌ CRITICAL: Season creation failed")
+            return
+        tester.season_id = season["season_id"]
+        
+        # Get the generated match
+        if season.get("matches"):
+            tester.match_id = season["matches"][0]
+            print(f"✅ Match generated: {tester.match_id}")
+        else:
+            print("❌ CRITICAL: No matches generated")
+            return
+        
+        # Test 5: Match Scheduling and Availability
+        print("\n📅 TEST 5: Match Scheduling and Availability")
+        print("-" * 30)
+        
+        schedule_success = await tester.schedule_match(tester.alice_token, tester.match_id)
+        if not schedule_success:
+            print("❌ CRITICAL: Match scheduling failed")
+            return
+        
+        # Both Alice and Bob set themselves as available
+        alice_avail = await tester.set_availability(tester.alice_token, tester.match_id, "available")
+        bob_avail = await tester.set_availability(tester.bob_token, tester.match_id, "available")
+        
+        if not alice_avail or not bob_avail:
+            print("❌ CRITICAL: Setting availability failed")
+            return
+        
+        # Test 6: PLAYER ASSIGNMENT SECURITY (CRITICAL TEST)
+        print("\n🔒 TEST 6: Player Assignment Security (CRITICAL)")
+        print("-" * 30)
+        
+        print("Testing: Alice (Team Alpha admin) tries to assign Bob (Team Beta player)")
+        
+        # Alice tries to assign Bob (from Team Beta) - this should FAIL with 403
+        assignment_result = await tester.assign_player_to_match(tester.alice_token, tester.match_id, tester.bob_user_id)
+        
+        if assignment_result["status_code"] == 403:
+            print("✅ SECURITY TEST PASSED: Alice cannot assign Bob (different team) - Got 403 Forbidden")
+            print(f"   Response: {assignment_result['response']}")
+        else:
+            print(f"❌ SECURITY TEST FAILED: Expected 403, got {assignment_result['status_code']}")
+            print(f"   Response: {assignment_result['response']}")
+        
+        # Alice tries to assign herself (from Team Alpha) - this should SUCCEED
+        print("\nTesting: Alice (Team Alpha admin) tries to assign herself (Team Alpha player)")
+        assignment_result = await tester.assign_player_to_match(tester.alice_token, tester.match_id, tester.alice_user_id)
+        
+        if assignment_result["status_code"] == 200:
+            print("✅ ASSIGNMENT TEST PASSED: Alice can assign herself (same team)")
+        else:
+            print(f"❌ ASSIGNMENT TEST FAILED: Expected 200, got {assignment_result['status_code']}")
+            print(f"   Response: {assignment_result['response']}")
+        
+        # Test 7: LEAGUE-WIDE PRACTICE CREATION
+        print("\n🏓 TEST 7: League-Wide Practice Creation")
+        print("-" * 30)
+        
+        practice = await tester.create_league_wide_practice(tester.alice_token, tester.team_alpha_id, tester.league_id)
+        if not practice:
+            print("❌ CRITICAL: League-wide practice creation failed")
+            return
+        tester.practice_id = practice["practice_id"]
+        
+        # Test 8: LEAGUE-WIDE PRACTICE NOTIFICATIONS
+        print("\n🔔 TEST 8: League-Wide Practice Notifications")
+        print("-" * 30)
+        
+        # Check Bob's notifications for league-wide practice
+        bob_notifications = await tester.get_notifications(tester.bob_token)
+        
+        league_practice_notification = None
+        for notif in bob_notifications:
+            if notif.get("type") == "practice" and notif.get("data", {}).get("is_league_wide"):
+                league_practice_notification = notif
+                break
+        
+        if league_practice_notification:
+            print("✅ NOTIFICATION TEST PASSED: Bob received league-wide practice notification")
+            print(f"   Title: {league_practice_notification.get('title')}")
+            print(f"   Body: {league_practice_notification.get('body')}")
+            print(f"   Data: {league_practice_notification.get('data')}")
             
-            # Test 1: User Registration
-            print("\n📝 Test 1: User Registration")
-            import time
-            timestamp = int(time.time())
-            alice = await self.register_user("Alice", f"alice{timestamp}@test.com", "password123", 4.5)
-            bob = await self.register_user("Bob", f"bob{timestamp}@test.com", "password123", 3.8)
-            charlie = await self.register_user("Charlie", f"charlie{timestamp}@test.com", "password123", 4.2)
-            
-            if not all([alice, bob, charlie]):
-                print("❌ User registration failed")
-                return False
-                
-            # Test 2: Team Creation and Join Request Notifications
-            print("\n🏆 Test 2: Team Join Request Notifications")
-            team_alpha = await self.create_team("Alice", "Team Alpha")
-            if not team_alpha:
-                print("❌ Team creation failed")
-                return False
-                
-            # Bob sends join request
-            await self.send_team_join_request("Bob", team_alpha["invite_code"])
-            
-            # Alice should receive join_request notification
-            alice_notifications = await self.get_notifications("Alice")
-            join_request_notification = None
-            for notif in alice_notifications:
-                if notif["type"] == "join_request":
-                    join_request_notification = notif
+            # Verify notification contains is_league_wide: true
+            if league_practice_notification.get("data", {}).get("is_league_wide"):
+                print("✅ NOTIFICATION DATA VERIFIED: Contains is_league_wide: true")
+            else:
+                print("❌ NOTIFICATION DATA MISSING: is_league_wide not found in data")
+        else:
+            print("❌ NOTIFICATION TEST FAILED: Bob did not receive league-wide practice notification")
+        
+        # Test 9: GET LEAGUE-WIDE PRACTICES
+        print("\n📋 TEST 9: Get League-Wide Practices")
+        print("-" * 30)
+        
+        league_practices = await tester.get_league_practices(tester.bob_token, tester.league_id)
+        
+        if league_practices and len(league_practices) > 0:
+            print(f"✅ LEAGUE PRACTICES TEST PASSED: Retrieved {len(league_practices)} league-wide practices")
+            for practice in league_practices:
+                if practice.get("practice_id") == tester.practice_id:
+                    print(f"   Found our practice: {practice.get('date')} at {practice.get('time')}")
                     break
+        else:
+            print("❌ LEAGUE PRACTICES TEST FAILED: No league-wide practices found")
+        
+        # Test 10: LEAGUE-WIDE PRACTICE RSVP
+        print("\n✅ TEST 10: League-Wide Practice RSVP")
+        print("-" * 30)
+        
+        # Bob (Team Beta member) RSVPs to the league-wide practice
+        rsvp_success = await tester.rsvp_to_practice(tester.bob_token, tester.practice_id, "going")
+        
+        if rsvp_success:
+            print("✅ RSVP TEST PASSED: Bob successfully RSVP'd to league-wide practice")
+            
+            # Verify Bob's RSVP includes team info
+            practice_details = await tester.get_practice_details(tester.alice_token, tester.practice_id)
+            if practice_details:
+                bob_attendee = None
+                for attendee in practice_details.get("attendees", []):
+                    if attendee.get("user_id") == tester.bob_user_id:
+                        bob_attendee = attendee
+                        break
+                
+                if bob_attendee:
+                    print("✅ RSVP DATA VERIFIED: Bob's RSVP found in attendees")
+                    print(f"   Name: {bob_attendee.get('name')}")
+                    print(f"   Status: {bob_attendee.get('status')}")
+                    print(f"   Team ID: {bob_attendee.get('team_id')}")
+                    print(f"   Team Name: {bob_attendee.get('team_name')}")
                     
-            if not join_request_notification:
-                print("❌ Alice did not receive join_request notification")
-                return False
-                
-            if not self.verify_notification_structure(join_request_notification, "join_request", ["team_id"]):
-                return False
-                
-            # Approve join request
-            join_requests = await self.get_team_join_requests("Alice", "Team Alpha")
-            if join_requests:
-                await self.respond_team_join_request("Alice", "Team Alpha", join_requests[0]["request_id"], "approve")
-                
-            # Test 3: League Creation and Join Request Notifications
-            print("\n🏅 Test 3: League Join Request Notifications")
-            league = await self.create_league("Alice", "Elite League", "Team Alpha")
-            if not league:
-                print("❌ League creation failed")
-                return False
-                
-            # Charlie creates team and sends league join request
-            team_beta = await self.create_team("Charlie", "Team Beta")
-            if not team_beta:
-                print("❌ Team Beta creation failed")
-                return False
-                
-            await self.send_league_join_request("Charlie", "Team Beta", league["invite_code"])
-            
-            # Alice should receive league_join notification
-            alice_notifications = await self.get_notifications("Alice")
-            league_join_notification = None
-            for notif in alice_notifications:
-                if notif["type"] == "league_join":
-                    league_join_notification = notif
-                    break
-                    
-            if not league_join_notification:
-                print("❌ Alice did not receive league_join notification")
-                return False
-                
-            if not self.verify_notification_structure(league_join_notification, "league_join", ["league_id"]):
-                return False
-                
-            # Approve league join request
-            league_requests = await self.get_league_join_requests("Alice", "Elite League")
-            if league_requests:
-                await self.respond_league_join_request("Alice", "Elite League", league_requests[0]["request_id"], "approve")
-                
-            # Test 4: Match Assignment Notifications
-            print("\n⚽ Test 4: Match Assignment Notifications")
-            season = await self.create_season("Alice", "Elite League", "Season 1")
-            if not season:
-                print("❌ Season creation failed")
-                return False
-                
-            # Get matches using season_id
-            season_id = self.leagues["Elite League"]["season_id"]
-            matches = await self.get_matches("Alice", season_id)
-            if not matches:
-                print("❌ No matches found")
-                return False
-                
-            match_id = matches[0]["match_id"]
-            self.matches["match1"] = matches[0]
-            
-            # Schedule match (should trigger match_assignment notifications)
-            await self.schedule_match("Alice", match_id, "2024-12-25", "10:00", "Central Court")
-            
-            # Check for match_assignment notifications
-            alice_notifications = await self.get_notifications("Alice")
-            bob_notifications = await self.get_notifications("Bob")
-            charlie_notifications = await self.get_notifications("Charlie")
-            
-            match_assignment_found = False
-            for user_notifications in [alice_notifications, bob_notifications, charlie_notifications]:
-                for notif in user_notifications:
-                    if notif["type"] == "match_assignment":
-                        if self.verify_notification_structure(notif, "match_assignment", ["match_id"]):
-                            match_assignment_found = True
-                            break
-                            
-            if not match_assignment_found:
-                print("❌ No match_assignment notifications found")
-                return False
-                
-            # Test 5: Match Result Notifications
-            print("\n🏁 Test 5: Match Result Notifications")
-            
-            # Submit and confirm match score
-            await self.submit_match_score("Alice", match_id, 3, 2)
-            await self.confirm_match_score("Charlie", match_id)
-            
-            # Check for match_result notifications
-            alice_notifications = await self.get_notifications("Alice")
-            bob_notifications = await self.get_notifications("Bob")
-            charlie_notifications = await self.get_notifications("Charlie")
-            
-            match_result_found = False
-            for user_notifications in [alice_notifications, bob_notifications, charlie_notifications]:
-                for notif in user_notifications:
-                    if notif["type"] == "match_result":
-                        if self.verify_notification_structure(notif, "match_result", ["match_id", "league_id"]):
-                            match_result_found = True
-                            break
-                            
-            if not match_result_found:
-                print("❌ No match_result notifications found")
-                return False
-                
-            # Test 6: Notification Management Operations
-            print("\n🔧 Test 6: Notification Management Operations")
-            
-            # Test unread count
-            unread_count = await self.get_unread_count("Alice")
-            print(f"Alice has {unread_count} unread notifications")
-            
-            # Get Alice's notifications for management testing
-            alice_notifications = await self.get_notifications("Alice")
-            if not alice_notifications:
-                print("❌ No notifications found for management testing")
-                return False
-                
-            # Test mark single notification as read
-            first_notification = alice_notifications[0]
-            await self.mark_notification_read("Alice", first_notification["notification_id"])
-            
-            # Verify unread count decreased
-            new_unread_count = await self.get_unread_count("Alice")
-            if new_unread_count != unread_count - 1:
-                print(f"❌ Unread count should be {unread_count - 1}, got {new_unread_count}")
-                return False
-                
-            # Test mark all as read
-            await self.mark_all_read("Alice")
-            final_unread_count = await self.get_unread_count("Alice")
-            if final_unread_count != 0:
-                print(f"❌ All notifications should be read, but unread count is {final_unread_count}")
-                return False
-                
-            # Test delete single notification
-            alice_notifications = await self.get_notifications("Alice")
-            if alice_notifications:
-                notification_to_delete = alice_notifications[0]
-                await self.delete_notification("Alice", notification_to_delete["notification_id"])
-                
-                # Verify notification was deleted
-                updated_notifications = await self.get_notifications("Alice")
-                deleted_notification_found = any(
-                    n["notification_id"] == notification_to_delete["notification_id"] 
-                    for n in updated_notifications
-                )
-                if deleted_notification_found:
-                    print("❌ Notification was not deleted")
-                    return False
-                    
-            # Test clear read notifications
-            clear_result = await self.clear_read_notifications("Alice")
-            if not clear_result:
-                print("❌ Clear read notifications failed")
-                return False
-                
-            print("\n🎉 ALL NOTIFICATION TESTS PASSED!")
-            print("=" * 60)
-            print("✅ join_request notifications working with team_id")
-            print("✅ league_join notifications working with league_id")
-            print("✅ match_assignment notifications working with match_id")
-            print("✅ match_result notifications working with match_id and league_id")
-            print("✅ GET /api/notifications working")
-            print("✅ GET /api/notifications/unread-count working")
-            print("✅ POST /api/notifications/{id}/read working")
-            print("✅ POST /api/notifications/read-all working")
-            print("✅ DELETE /api/notifications/{id} working")
-            print("✅ DELETE /api/notifications/clear-read working")
-            
-            return True
-            
-        except Exception as e:
-            print(f"❌ Test failed with exception: {str(e)}")
-            import traceback
-            traceback.print_exc()
-            return False
-            
-        finally:
-            await self.cleanup_session()
-
-async def main():
-    """Main test function"""
-    tester = NotificationTester()
-    success = await tester.run_comprehensive_test()
+                    if bob_attendee.get("team_id") and bob_attendee.get("team_name"):
+                        print("✅ TEAM INFO VERIFIED: RSVP includes team_id and team_name")
+                    else:
+                        print("❌ TEAM INFO MISSING: RSVP missing team_id or team_name")
+                else:
+                    print("❌ RSVP VERIFICATION FAILED: Bob's RSVP not found in attendees")
+            else:
+                print("❌ PRACTICE DETAILS FAILED: Could not retrieve practice details")
+        else:
+            print("❌ RSVP TEST FAILED: Bob could not RSVP to league-wide practice")
+        
+        print("\n" + "=" * 60)
+        print("🎉 TESTING COMPLETED!")
+        print("=" * 60)
+        
+    except Exception as e:
+        print(f"❌ CRITICAL ERROR: {str(e)}")
+        import traceback
+        traceback.print_exc()
     
-    if success:
-        print("\n🎯 NOTIFICATION TESTING COMPLETED SUCCESSFULLY!")
-        sys.exit(0)
-    else:
-        print("\n💥 NOTIFICATION TESTING FAILED!")
-        sys.exit(1)
+    finally:
+        await tester.close()
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(run_comprehensive_tests())
