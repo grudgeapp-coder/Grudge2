@@ -275,7 +275,7 @@ class NotificationTester:
         """Confirm match score"""
         user = self.users[user_name]
         
-        response, status = await self.make_request("POST", f"/matches/{match_id}/confirm", token=user["token"], expected_status=200)
+        response, status = await self.make_request("POST", f"/matches/{match_id}/confirm-score", token=user["token"], expected_status=200)
         if response:
             print(f"✅ Match score confirmed successfully")
             return response
