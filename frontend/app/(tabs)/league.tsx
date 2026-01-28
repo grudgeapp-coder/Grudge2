@@ -103,6 +103,10 @@ export default function LeagueScreen() {
   const [scheduleDate, setScheduleDate] = useState('');
   const [scheduleTime, setScheduleTime] = useState('');
   const [scheduleLocation, setScheduleLocation] = useState('');
+  const [scheduleLocationName, setScheduleLocationName] = useState('');
+  const [scheduleLocationAddress, setScheduleLocationAddress] = useState('');
+  const [showMatchDatePicker, setShowMatchDatePicker] = useState(false);
+  const [showMatchTimePicker, setShowMatchTimePicker] = useState(false);
 
   // Match score state
   const [games, setGames] = useState<Array<{
