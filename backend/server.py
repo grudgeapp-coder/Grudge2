@@ -1193,7 +1193,7 @@ async def send_direct_message(other_user_id: str, request: Request):
     
     return message
 
-@api_router.get("/chats/dm/list")
+@api_router.get("/chats/dm-list")
 async def get_dm_conversations(request: Request):
     """Get all direct message conversations for the current user"""
     user = await require_auth(request)
