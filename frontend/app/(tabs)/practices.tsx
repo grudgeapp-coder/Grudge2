@@ -637,6 +637,27 @@ export default function PracticesScreen() {
                 leftIcon={<MaterialCommunityIcons name="account-group" size={20} color={COLORS.textMuted} />}
               />
               
+              {/* League-Wide Practice Toggle - only show if team is in a league */}
+              {teamLeague && (
+                <View style={styles.leagueToggleContainer}>
+                  <View style={styles.leagueToggleInfo}>
+                    <MaterialCommunityIcons name="trophy" size={24} color={COLORS.warning} />
+                    <View style={styles.leagueToggleTextContainer}>
+                      <Text style={styles.leagueToggleLabel}>League-Wide Practice</Text>
+                      <Text style={styles.leagueToggleDescription}>
+                        All teams in {teamLeague.name} will be notified
+                      </Text>
+                    </View>
+                  </View>
+                  <Switch
+                    value={isLeagueWide}
+                    onValueChange={setIsLeagueWide}
+                    trackColor={{ false: COLORS.surface, true: COLORS.warning + '60' }}
+                    thumbColor={isLeagueWide ? COLORS.warning : COLORS.textMuted}
+                  />
+                </View>
+              )}
+              
               <View style={styles.modalButtons}>
                 <Button
                   title="Cancel"
