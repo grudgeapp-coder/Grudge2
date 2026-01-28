@@ -2160,6 +2160,64 @@ export default function LeagueScreen() {
           </ScrollView>
         </View>
       </Modal>
+
+      {/* League Join Requests Modal */}
+      <Modal visible={showLeagueJoinRequestsModal} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.joinRequestsModalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Pending Join Requests</Text>
+              <TouchableOpacity onPress={() => setShowLeagueJoinRequestsModal(false)}>
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+            
+            {leagueJoinRequests.length > 0 ? (
+              <ScrollView style={styles.joinRequestsList}>
+                {leagueJoinRequests.map((request) => (
+                  <View key={request.request_id} style={styles.joinRequestCard}>
+                    <View style={styles.joinRequestInfo}>
+                      <MaterialCommunityIcons name="account-group" size={32} color={COLORS.accent} />
+                      <View style={styles.joinRequestTextContainer}>
+                        <Text style={styles.joinRequestTeamName}>{request.team_name}</Text>
+                        <Text style={styles.joinRequestDate}>
+                          Requested {new Date(request.created_at).toLocaleDateString()}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.joinRequestActions}>
+                      <TouchableOpacity 
+                        style={styles.joinRequestApproveButton}
+                        onPress={() => handleRespondToLeagueJoinRequest(request.request_id, 'approve')}
+                        disabled={loading}
+                      >
+                        <MaterialCommunityIcons name="check" size={20} color={COLORS.white} />
+                        <Text style={styles.joinRequestButtonText}>Approve</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity 
+                        style={styles.joinRequestDenyButton}
+                        onPress={() => handleRespondToLeagueJoinRequest(request.request_id, 'deny')}
+                        disabled={loading}
+                      >
+                        <MaterialCommunityIcons name="close" size={20} color={COLORS.white} />
+                        <Text style={styles.joinRequestButtonText}>Deny</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ))}
+              </ScrollView>
+            ) : (
+              <View style={styles.noJoinRequestsContainer}>
+                <MaterialCommunityIcons name="account-check" size={64} color={COLORS.textMuted} />
+                <Text style={styles.noJoinRequestsText}>No pending requests</Text>
+                <Text style={styles.noJoinRequestsSubtext}>
+                  Share your league invite code to let other teams join
+                </Text>
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
