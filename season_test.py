@@ -57,9 +57,13 @@ class SeasonArchiveDeleteTester:
         """Test Setup: Register Alice and Bob"""
         self.log("=== STEP 1: User Registration ===")
         
+        # Generate unique timestamp for email addresses
+        import time
+        timestamp = str(int(time.time()))
+        
         # Register Alice
         alice_data = {
-            "email": "alice_season_test@test.com",
+            "email": f"alice_season_test_{timestamp}@test.com",
             "password": "password123",
             "name": "Alice Manager",
             "dupr_rating": 4.5
@@ -75,7 +79,7 @@ class SeasonArchiveDeleteTester:
         
         # Register Bob
         bob_data = {
-            "email": "bob_season_test@test.com", 
+            "email": f"bob_season_test_{timestamp}@test.com", 
             "password": "password123",
             "name": "Bob Player",
             "dupr_rating": 4.0
