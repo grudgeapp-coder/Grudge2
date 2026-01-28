@@ -178,6 +178,46 @@ export const chatAPI = {
     const response = await api.delete(`/chats/${chatType}/${referenceId}/messages`);
     return response.data;
   },
+  
+  // Direct message APIs
+  getDmChat: async (otherUserId: string) => {
+    const response = await api.get(`/chats/dm/${otherUserId}`);
+    return response.data;
+  },
+  
+  sendDm: async (otherUserId: string, content: string) => {
+    const response = await api.post(`/chats/dm/${otherUserId}/messages`, { content });
+    return response.data;
+  },
+  
+  getDmConversations: async () => {
+    const response = await api.get('/chats/dm/list');
+    return response.data;
+  },
+  
+  // Practice attendee chat APIs
+  getPracticeAttendeeChat: async (practiceId: string) => {
+    const response = await api.get(`/chats/practice/${practiceId}/attendees`);
+    return response.data;
+  },
+  
+  sendPracticeAttendeeMessage: async (practiceId: string, content: string) => {
+    const response = await api.post(`/chats/practice/${practiceId}/attendees/messages`, { content });
+    return response.data;
+  },
+};
+
+// Users API for DM selection
+export const usersAPI = {
+  getTeamUsers: async (teamId: string) => {
+    const response = await api.get(`/users/team/${teamId}`);
+    return response.data;
+  },
+  
+  getLeagueUsers: async (leagueId: string) => {
+    const response = await api.get(`/users/league/${leagueId}`);
+    return response.data;
+  },
 };
 
 // League API
