@@ -278,6 +278,7 @@ def test_match_management_features():
         
         # Both users should see this match in pending availability since they haven't set availability yet
         for i, user in enumerate(users):
+            print(f"  Testing pending availability for {user['name']}...")
             response = make_request("GET", "/matches/pending-availability", token=user["token"])
             if response and response.status_code == 200:
                 pending_matches = response.json()
@@ -286,9 +287,11 @@ def test_match_management_features():
                     results.success(f"Pending availability endpoint - {user['name']} sees pending match")
                 else:
                     results.failure(f"Pending availability for {user['name']}", "Match not found in pending availability")
-            else:
-                error_msg = response.json().get("detail", "Unknown error") if response else "No response"
+            elif response:
+                error_msg = response.json().get("detail", f"HTTP {response.status_code}") if response else "No response"
                 results.failure(f"Pending availability for {user['name']}", error_msg)
+            else:
+                results.failure(f"Pending availability for {user['name']}", "No response")
         
         # Step 9: Set availability for one user
         print("\n✋ Step 9: Setting availability for one user...")
