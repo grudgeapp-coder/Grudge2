@@ -123,15 +123,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const register = async (email: string, password: string, name: string) => {
+  const register = async (email: string, password: string, name: string, duprRating?: number) => {
     setLoading(true);
     try {
-      const userData = await authAPI.register(email, password, name);
+      const userData = await authAPI.register(email, password, name, duprRating);
       setUser({
         user_id: userData.user_id,
         email: userData.email,
         name: userData.name,
         picture: userData.picture,
+        dupr_rating: userData.dupr_rating,
       });
     } finally {
       setLoading(false);
