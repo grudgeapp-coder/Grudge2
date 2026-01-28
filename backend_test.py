@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Backend API Testing for Grudge Pickleball App
-Testing the new features: Player Assignment Security, League-Wide Practices, and Practice RSVP
+E2E Test: League-Wide Practice Creation and Notifications
 """
 
 import asyncio
