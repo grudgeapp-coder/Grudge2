@@ -525,7 +525,8 @@ async def get_me(request: Request):
         "email": user.email,
         "name": user.name,
         "picture": user.picture,
-        "phone": user_doc.get("phone")
+        "phone": user_doc.get("phone"),
+        "dupr_rating": user_doc.get("dupr_rating")
     }
 
 @api_router.put("/auth/profile")
