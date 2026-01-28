@@ -2023,7 +2023,7 @@ async def update_league_manager(league_id: str, user_id: str, request: Request):
 
 @api_router.delete("/leagues/{league_id}/seasons/{season_id}")
 async def delete_season(league_id: str, season_id: str, request: Request):
-    """Delete/archive a season"""
+    """Permanently delete a season and all its matches"""
     user = await require_auth(request)
     
     league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
@@ -2037,12 +2037,6 @@ async def delete_season(league_id: str, season_id: str, request: Request):
     if not season:
         raise HTTPException(status_code=404, detail="Season not found")
     
-    # Archive the season
-    await db.seasons.update_one(
-        {"season_id": season_id},
-        {"$set": {"status": "archived"}}
-    )
-    
     # Clear active season from league if this was the active one
     if league.get("active_season_id") == season_id:
         await db.leagues.update_one(
@@ -2050,7 +2044,13 @@ async def delete_season(league_id: str, season_id: str, request: Request):
             {"$set": {"active_season_id": None}}
         )
     
-    return {"message": "Season archived"}
+    # Delete all matches in the season
+    await db.matches.delete_many({"season_id": season_id})
+    
+    # Delete the season
+    await db.seasons.delete_one({"season_id": season_id})
+    
+    return {"message": "Season deleted permanently"}
 
 # ==================== SEASON ROUTES ====================
 
