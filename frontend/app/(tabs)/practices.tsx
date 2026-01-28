@@ -456,12 +456,26 @@ export default function PracticesScreen() {
                   </View>
                   <Text style={styles.detailText}>{selectedPractice.time}</Text>
                 </View>
-                <View style={styles.detailRow}>
+                <TouchableOpacity 
+                  style={styles.detailRow}
+                  onPress={() => {
+                    const address = selectedPractice.location_address || selectedPractice.location_name || selectedPractice.location;
+                    if (address) openInMaps(address);
+                  }}
+                >
                   <View style={styles.detailIconContainer}>
                     <MaterialCommunityIcons name="map-marker" size={22} color={COLORS.accent} />
                   </View>
-                  <Text style={styles.detailText}>{selectedPractice.location}</Text>
-                </View>
+                  <View style={styles.locationDetails}>
+                    {selectedPractice.location_name && (
+                      <Text style={styles.detailText}>{selectedPractice.location_name}</Text>
+                    )}
+                    <Text style={selectedPractice.location_name ? styles.locationAddress : styles.detailText}>
+                      {selectedPractice.location_address || selectedPractice.location}
+                    </Text>
+                    <Text style={styles.openMapsText}>Tap to open in Maps →</Text>
+                  </View>
+                </TouchableOpacity>
                 {selectedPractice.max_participants && (
                   <View style={styles.detailRow}>
                     <View style={styles.detailIconContainer}>
@@ -469,6 +483,17 @@ export default function PracticesScreen() {
                     </View>
                     <Text style={styles.detailText}>Max {selectedPractice.max_participants} participants</Text>
                   </View>
+                )}
+                
+                {/* Add to Calendar Button */}
+                {getUserRSVP(selectedPractice) === 'going' && !isPastPractice(selectedPractice.date) && (
+                  <TouchableOpacity
+                    style={styles.addToCalendarButton}
+                    onPress={() => addToCalendar(selectedPractice)}
+                  >
+                    <MaterialCommunityIcons name="calendar-plus" size={20} color={COLORS.white} />
+                    <Text style={styles.addToCalendarText}>Add to Calendar</Text>
+                  </TouchableOpacity>
                 )}
                 
                 <Text style={styles.attendeesTitle}>Attendance</Text>
