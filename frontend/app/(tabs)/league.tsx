@@ -2590,4 +2590,16 @@ const styles = StyleSheet.create({
   archivedBadge: { backgroundColor: COLORS.textMuted + '30', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8 },
   archivedBadgeText: { fontSize: 12, color: COLORS.textMuted, fontWeight: '500' },
   archivedSeasonInfo: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4 },
+  // Confirmation modal styles
+  confirmModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  confirmModalContent: { backgroundColor: COLORS.primaryLight, borderRadius: 20, padding: 24, alignItems: 'center', width: '100%', maxWidth: 320 },
+  confirmModalTitle: { fontSize: 20, fontWeight: '600', color: COLORS.text, marginTop: 16 },
+  confirmModalText: { fontSize: 14, color: COLORS.textSecondary, textAlign: 'center', marginTop: 8, lineHeight: 20 },
+  confirmModalButtons: { flexDirection: 'row', marginTop: 24, gap: 12, width: '100%' },
+  confirmCancelButton: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.surface, alignItems: 'center' },
+  confirmCancelText: { fontSize: 16, fontWeight: '600', color: COLORS.textSecondary },
+  confirmArchiveButton: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.warning, alignItems: 'center' },
+  confirmArchiveText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
+  confirmDeleteButton: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.error, alignItems: 'center' },
+  confirmDeleteText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
 });
