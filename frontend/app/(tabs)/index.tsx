@@ -95,6 +95,16 @@ export default function DashboardScreen() {
     }
   };
 
+  const handleSetAvailability = async (matchId: string, status: 'available' | 'maybe' | 'unavailable') => {
+    try {
+      await matchesAPI.updateAvailability(matchId, status);
+      // Refresh to update the pending list
+      await fetchData();
+    } catch (error) {
+      console.error('Failed to set availability:', error);
+    }
+  };
+
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
     const today = new Date();
