@@ -11,6 +11,7 @@ import {
   Platform,
   ScrollView,
   TextInput,
+  Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -21,8 +22,8 @@ import * as Linking from 'expo-linking';
 import { COLORS, SHADOWS } from '../../src/utils/constants';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { useTeam } from '../../src/contexts/TeamContext';
-import { practicesAPI } from '../../src/services/api';
-import { Practice } from '../../src/types';
+import { practicesAPI, leaguesAPI } from '../../src/services/api';
+import { Practice, League } from '../../src/types';
 import Button from '../../src/components/Button';
 import Input from '../../src/components/Input';
 
