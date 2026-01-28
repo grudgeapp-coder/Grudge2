@@ -2385,17 +2385,32 @@ async def confirm_match_score(match_id: str, request: Request):
             }
         )
     
-    # Notify all team members
-    for team_id in [match["home_team_id"], match["away_team_id"]]:
-        team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
-        for member in team.get("members", []):
-            await create_notification(
-                member["user_id"],
-                "match_result",
-                "Match Result Confirmed",
-                f"{match['home_team_name']} {match['home_final_score']} - {match['away_final_score']} {match['away_team_name']}",
-                {"match_id": match_id}
-            )
+    # Notify ALL league members about the match result
+    league = await db.leagues.find_one({"league_id": match["league_id"]}, {"_id": 0})
+    if league:
+        home_team = await db.teams.find_one({"team_id": match["home_team_id"]}, {"_id": 0})
+        away_team = await db.teams.find_one({"team_id": match["away_team_id"]}, {"_id": 0})
+        
+        home_name = home_team.get("name", "Home Team") if home_team else "Home Team"
+        away_name = away_team.get("name", "Away Team") if away_team else "Away Team"
+        
+        home_score = match.get("home_final_score", 0)
+        away_score = match.get("away_final_score", 0)
+        
+        result_msg = f"{home_name} {home_score} - {away_score} {away_name}"
+        
+        # Notify all members of all teams in the league
+        for league_team in league.get("teams", []):
+            team = await db.teams.find_one({"team_id": league_team["team_id"]}, {"_id": 0})
+            if team:
+                for member in team.get("members", []):
+                    await create_notification(
+                        member["user_id"],
+                        "match_result",
+                        "League Match Result",
+                        result_msg,
+                        {"match_id": match_id, "league_id": match["league_id"]}
+                    )
     
     return {"message": "Score confirmed"}
 
