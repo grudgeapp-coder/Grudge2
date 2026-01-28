@@ -108,6 +108,13 @@ export default function LeagueScreen() {
   const [scheduleLocationAddress, setScheduleLocationAddress] = useState('');
   const [showMatchDatePicker, setShowMatchDatePicker] = useState(false);
   const [showMatchTimePicker, setShowMatchTimePicker] = useState(false);
+  
+  // Reschedule state
+  const [rescheduleDate, setRescheduleDate] = useState('');
+  const [rescheduleTime, setRescheduleTime] = useState('');
+  const [rescheduleReason, setRescheduleReason] = useState('');
+  const [showRescheduleDatePicker, setShowRescheduleDatePicker] = useState(false);
+  const [showRescheduleTimePicker, setShowRescheduleTimePicker] = useState(false);
 
   // Match score state
   const [games, setGames] = useState<Array<{
@@ -119,6 +126,10 @@ export default function LeagueScreen() {
     winner: 'home' | 'away' | null;
   }>>([]);
   const [opposingTeamMembers, setOpposingTeamMembers] = useState<TeamMember[]>([]);
+  
+  // Score entry dropdowns
+  const [showScoreDropdown, setShowScoreDropdown] = useState<{gameIndex: number; setIndex: number; side: 'home' | 'away'} | null>(null);
+  const [showPlayerDropdown, setShowPlayerDropdown] = useState<{gameIndex: number; side: 'home' | 'away'; playerIndex: number} | null>(null);
 
   const isAdmin = selectedTeam?.members.find(m => m.user_id === user?.user_id)?.is_admin ?? false;
   const isLeagueManager = selectedLeague?.manager_user_ids.includes(user?.user_id || '') ?? false;
