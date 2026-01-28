@@ -1218,4 +1218,48 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     fontStyle: 'italic',
   },
+  // League-wide practice styles
+  leagueWideBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.warning + '25',
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    gap: 4,
+    marginLeft: 8,
+  },
+  leagueWideBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.warning,
+  },
+  leagueToggleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.surface,
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 20,
+  },
+  leagueToggleInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 12,
+  },
+  leagueToggleTextContainer: {
+    flex: 1,
+  },
+  leagueToggleLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  leagueToggleDescription: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 2,
+  },
 });
