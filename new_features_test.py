@@ -169,7 +169,7 @@ class TestRunner:
         
         # Register User B
         response = self.register_user(
-            email="bob.dm@test.com",
+            email=f"bob.dm.{self.timestamp}@test.com",
             password="password123",
             name="Bob DM User",
             dupr_rating=3.8
@@ -178,7 +178,7 @@ class TestRunner:
         if response.status_code == 200:
             user_data = response.json()
             self.users["bob_dm"] = {
-                "email": "bob.dm@test.com",
+                "email": f"bob.dm.{self.timestamp}@test.com",
                 "token": user_data.get("session_token"),
                 "user_id": user_data.get("user_id"),
                 "name": "Bob DM User"
