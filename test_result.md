@@ -465,6 +465,21 @@ backend:
           agent: "testing"
           comment: "🎉 E2E LEAGUE PRACTICES ENDPOINT VERIFIED! ✅ GET LEAGUE PRACTICES VALIDATION: Successfully retrieved 1 league-wide practice via GET /api/leagues/{league_id}/practices endpoint. Bob (Team Beta) can access league-wide practices created by Team Alpha in the same league. Proper authorization, data filtering, and cross-team access working perfectly!"
 
+  - task: "Season Archive and Delete API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "POST /api/seasons/{season_id}/archive - Archive season (keeps data, marks as archived). DELETE /api/leagues/{league_id}/seasons/{season_id} - Permanently delete season and all matches. Both endpoints clear active_season_id from league if archived/deleted season was active."
+        - working: true
+          agent: "testing"
+          comment: "🎉 SEASON ARCHIVE AND DELETE TESTING COMPLETED SUCCESSFULLY! ✅ ALL 8 TESTS PASSED (100% SUCCESS RATE): SETUP WORKFLOW: (1) User Registration - Alice Manager and Bob Player registered successfully with unique timestamps (2) Team Creation - Team Alpha and Team Beta created successfully (3) League Creation and Join - Season Test League created, Team Beta joined after approval workflow (4) Season Creation - 'Test Season 2025' created and set as active season. ARCHIVE FUNCTIONALITY: (5) Season Archive - POST /api/seasons/{season_id}/archive successfully archived season, status changed to 'archived', league's active_season_id cleared to null (6) New Season Creation After Archive - Alice successfully created 'New Season After Archive' which became the new active season. DELETE FUNCTIONALITY: (7) Season Delete Setup - Created 'Season to Delete' after archiving current active season (8) Season Delete - DELETE /api/leagues/{league_id}/seasons/{season_id} permanently deleted season, season count decreased by 1, deleted season no longer appears in seasons list. COMPREHENSIVE VALIDATION: All endpoints require proper league manager authentication, handle active season management correctly, and maintain data integrity. Season archive preserves data while delete removes permanently. Both operations correctly manage league's active_season_id field."
+
 frontend:
   - task: "Splash Screen with Logo"
     implemented: true
