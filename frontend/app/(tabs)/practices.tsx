@@ -675,55 +675,6 @@ export default function PracticesScreen() {
     </SafeAreaView>
   );
 }
-                  ]}>{option.label}</Text>
-                  {selectedDate === option.value && (
-                    <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
-                  )}
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        </TouchableOpacity>
-      </Modal>
-
-      {/* Time Selection Modal */}
-      <Modal visible={showTimePicker} transparent animationType="fade">
-        <TouchableOpacity 
-          style={styles.pickerModalOverlay}
-          activeOpacity={1}
-          onPress={() => setShowTimePicker(false)}
-        >
-          <View style={styles.pickerModalContent}>
-            <Text style={styles.pickerModalTitle}>Select Time</Text>
-            <ScrollView style={styles.pickerScrollView}>
-              {TIME_OPTIONS.map((option) => (
-                <TouchableOpacity
-                  key={option.value}
-                  style={[
-                    styles.pickerOption,
-                    selectedTime === option.value && styles.pickerOptionSelected,
-                  ]}
-                  onPress={() => {
-                    setSelectedTime(option.value);
-                    setShowTimePicker(false);
-                  }}
-                >
-                  <Text style={[
-                    styles.pickerOptionText,
-                    selectedTime === option.value && styles.pickerOptionTextSelected,
-                  ]}>{option.label}</Text>
-                  {selectedTime === option.value && (
-                    <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
-                  )}
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        </TouchableOpacity>
-      </Modal>
-    </SafeAreaView>
-  );
-}
 
 const styles = StyleSheet.create({
   container: {
