@@ -116,6 +116,8 @@ class PracticeCreate(BaseModel):
     date: str  # ISO date string
     time: str
     location: str
+    location_name: Optional[str] = None  # Business/venue name
+    location_address: Optional[str] = None  # Full address for maps
     max_participants: Optional[int] = None
 
 class PracticeAttendee(BaseModel):
