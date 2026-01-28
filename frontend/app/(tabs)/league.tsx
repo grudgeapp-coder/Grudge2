@@ -12,9 +12,12 @@ import {
   FlatList,
   Clipboard,
   Image,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Calendar from 'expo-calendar';
+import * as Linking from 'expo-linking';
 import { COLORS, SHADOWS } from '../../src/utils/constants';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { useTeam } from '../../src/contexts/TeamContext';
@@ -22,6 +25,41 @@ import { leaguesAPI, matchesAPI, teamsAPI } from '../../src/services/api';
 import { League, Season, Match, LeagueTeam, TeamMember, PlayerAvailability, MatchAssignment } from '../../src/types';
 import Button from '../../src/components/Button';
 import Input from '../../src/components/Input';
+
+// Generate date options for the next 90 days
+const generateDateOptions = () => {
+  const options = [];
+  const today = new Date();
+  for (let i = 0; i < 90; i++) {
+    const date = new Date(today);
+    date.setDate(today.getDate() + i);
+    options.push({
+      value: date.toISOString().split('T')[0],
+      label: date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+    });
+  }
+  return options;
+};
+
+// Generate time options in 30-minute increments
+const generateTimeOptions = () => {
+  const options = [];
+  for (let hour = 6; hour <= 22; hour++) {
+    for (let min = 0; min < 60; min += 30) {
+      const hour12 = hour > 12 ? hour - 12 : hour === 0 ? 12 : hour;
+      const ampm = hour >= 12 ? 'PM' : 'AM';
+      const minStr = min.toString().padStart(2, '0');
+      options.push({
+        value: `${hour12}:${minStr} ${ampm}`,
+        label: `${hour12}:${minStr} ${ampm}`,
+      });
+    }
+  }
+  return options;
+};
+
+const DATE_OPTIONS = generateDateOptions();
+const TIME_OPTIONS = generateTimeOptions();
 
 export default function LeagueScreen() {
   const { user } = useAuth();
