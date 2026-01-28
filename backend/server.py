@@ -387,7 +387,8 @@ async def register(user_data: UserCreate, response: Response):
         "password": hashed_password,
         "picture": None,
         "created_at": datetime.now(timezone.utc),
-        "push_token": None
+        "push_token": None,
+        "dupr_rating": user_data.dupr_rating
     }
     
     await db.users.insert_one(user_doc)
