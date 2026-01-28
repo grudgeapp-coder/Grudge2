@@ -602,7 +602,7 @@ export default function PracticesScreen() {
               </TouchableOpacity>
               
               <Input
-                label="Venue/Location Name"
+                label="Venue/Location Name *"
                 placeholder="e.g., Central Park Courts"
                 value={locationName}
                 onChangeText={setLocationName}
@@ -610,13 +610,10 @@ export default function PracticesScreen() {
               />
               
               <Input
-                label="Address (for Maps)"
+                label="Address for Maps (optional)"
                 placeholder="e.g., 123 Main St, City, State"
                 value={locationAddress}
-                onChangeText={(text) => {
-                  setLocationAddress(text);
-                  if (!location) setLocation(text);
-                }}
+                onChangeText={setLocationAddress}
                 leftIcon={<MaterialCommunityIcons name="map-marker" size={20} color={COLORS.textMuted} />}
               />
               
