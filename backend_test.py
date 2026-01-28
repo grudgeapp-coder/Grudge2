@@ -587,7 +587,8 @@ def test_match_result_notifications_to_all_league_members():
             "doubles_per_match": 3,
             "singles_per_match": 2,
             "points_to_win": 11,
-            "sets_to_win": 1
+            "sets_to_win": 1,
+            "rounds_robin": 1  # This will generate matches between teams
         }
         
         response = make_request("POST", f"/leagues/{league_id}/seasons", season_data, token=alice_token)
