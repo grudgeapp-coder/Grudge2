@@ -1011,7 +1011,9 @@ async def create_practice(team_id: str, practice_data: PracticeCreate, request: 
         "max_participants": practice_data.max_participants,
         "created_by": user.user_id,
         "created_at": datetime.now(timezone.utc),
-        "attendees": []
+        "attendees": [],
+        "is_league_wide": practice_data.is_league_wide or False,
+        "league_id": practice_data.league_id,
     }
     
     await db.practices.insert_one(practice)
@@ -1026,16 +1028,35 @@ async def create_practice(team_id: str, practice_data: PracticeCreate, request: 
     }
     await db.chats.insert_one(chat)
     
-    # Notify all team members
-    for member in team.get("members", []):
-        if member["user_id"] != user.user_id:
-            await create_notification(
-                member["user_id"],
-                "practice",
-                "New Practice Scheduled",
-                f"Practice on {practice_data.date} at {practice_data.time}",
-                {"team_id": team_id, "practice_id": practice_id}
-            )
+    # Handle notifications based on practice type
+    if practice_data.is_league_wide and practice_data.league_id:
+        # League-wide practice - notify all league members
+        league = await db.leagues.find_one({"league_id": practice_data.league_id}, {"_id": 0})
+        if league:
+            # Get all teams in the league
+            for league_team in league.get("teams", []):
+                team_doc = await db.teams.find_one({"team_id": league_team["team_id"]}, {"_id": 0})
+                if team_doc:
+                    for member in team_doc.get("members", []):
+                        if member["user_id"] != user.user_id:
+                            await create_notification(
+                                member["user_id"],
+                                "practice",
+                                "League-Wide Practice Scheduled",
+                                f"League practice/scrimmage on {practice_data.date} at {practice_data.time}. Set your availability!",
+                                {"team_id": team_id, "practice_id": practice_id, "league_id": practice_data.league_id, "is_league_wide": True}
+                            )
+    else:
+        # Team practice - notify team members only
+        for member in team.get("members", []):
+            if member["user_id"] != user.user_id:
+                await create_notification(
+                    member["user_id"],
+                    "practice",
+                    "New Practice Scheduled",
+                    f"Practice on {practice_data.date} at {practice_data.time}",
+                    {"team_id": team_id, "practice_id": practice_id}
+                )
     
     # Remove _id before returning
     practice.pop("_id", None)
