@@ -833,7 +833,8 @@ async def respond_join_request(team_id: str, request_id: str, request: Request):
             "picture": requester.get("picture"),
             "role": "Player",
             "is_admin": False,
-            "joined_at": datetime.now(timezone.utc)
+            "joined_at": datetime.now(timezone.utc),
+            "dupr_rating": requester.get("dupr_rating")
         }
         
         await db.teams.update_one(
