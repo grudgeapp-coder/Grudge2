@@ -453,8 +453,9 @@ class NotificationTester:
                 print("❌ Season creation failed")
                 return False
                 
-            # Get matches
-            matches = await self.get_matches("Alice", "Elite League")
+            # Get matches using season_id
+            season_id = self.leagues["Elite League"]["season_id"]
+            matches = await self.get_matches("Alice", season_id)
             if not matches:
                 print("❌ No matches found")
                 return False
