@@ -227,6 +227,8 @@ class NotificationTester:
         response, status = await self.make_request("POST", f"/leagues/{league['league_id']}/seasons", season_data, user["token"], expected_status=200)
         if response:
             print(f"✅ Season {season_name} created successfully")
+            # Store season info for later use
+            self.leagues[league_name]["season_id"] = response["season_id"]
             return response
         return None
         
