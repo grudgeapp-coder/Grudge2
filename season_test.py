@@ -285,6 +285,14 @@ class SeasonArchiveDeleteTester:
         """Test Setup: Create another season for deletion test"""
         self.log("=== STEP 7: Create Season for Deletion Test ===")
         
+        # First archive the current active season
+        if self.new_season_id:
+            self.log("Archiving current active season first...")
+            response = self.make_request("POST", f"/seasons/{self.new_season_id}/archive", token=self.alice_token, expected_status=200)
+            if not response:
+                return False
+            self.log("✅ Current season archived")
+        
         season_data = {
             "name": "Season to Delete",
             "doubles_per_match": 3,
