@@ -69,6 +69,7 @@ class UserPublic(BaseModel):
     user_id: str
     name: str
     picture: Optional[str] = None
+    dupr_rating: Optional[float] = None
 
 # Session Models
 class SessionResponse(BaseModel):
