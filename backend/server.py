@@ -2217,42 +2217,6 @@ async def reschedule_match(match_id: str, request: Request):
     
     return {"message": "Match rescheduled successfully"}
 
-@api_router.get("/matches/pending-availability")
-async def get_matches_pending_availability(request: Request):
-    """Get all scheduled matches where user hasn't set availability yet"""
-    user = await require_auth(request)
-    
-    # Get all teams user is a member of
-    user_teams = await db.teams.find({"members.user_id": user.user_id}).to_list(20)
-    team_ids = [t["team_id"] for t in user_teams]
-    
-    # Find matches where user's team is involved and match has a date scheduled
-    pending_matches = []
-    
-    all_matches = await db.matches.find({
-        "$or": [
-            {"home_team_id": {"$in": team_ids}},
-            {"away_team_id": {"$in": team_ids}}
-        ],
-        "date": {"$exists": True, "$ne": None},
-        "status": {"$in": ["scheduled", "pending_confirmation"]}
-    }, {"_id": 0}).to_list(50)
-    
-    for match in all_matches:
-        is_home = match["home_team_id"] in team_ids
-        availabilities = match.get("home_availability" if is_home else "away_availability", [])
-        
-        # Check if user has already set availability
-        user_availability = next((a for a in availabilities if a["user_id"] == user.user_id), None)
-        
-        if not user_availability:
-            pending_matches.append({
-                **match,
-                "user_team_side": "home" if is_home else "away"
-            })
-    
-    return pending_matches
-
 @api_router.post("/matches/{match_id}/availability")
 async def update_match_availability(match_id: str, request: Request):
     user = await require_auth(request)
