@@ -1161,17 +1161,6 @@ async def get_league_practices(league_id: str, request: Request):
     ).sort("date", 1).to_list(100)
     
     return practices
-    
-    is_in_league = any(t.get("league_id") == league_id for t in user_teams)
-    if not is_in_league:
-        raise HTTPException(status_code=403, detail="Not a member of this league")
-    
-    practices = await db.practices.find(
-        {"league_id": league_id, "is_league_wide": True},
-        {"_id": 0}
-    ).sort("date", 1).to_list(100)
-    
-    return practices
 
 @api_router.post("/practices/{practice_id}/rsvp")
 async def rsvp_practice(practice_id: str, request: Request):
