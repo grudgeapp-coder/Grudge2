@@ -2024,7 +2024,7 @@ export default function LeagueScreen() {
               </TouchableOpacity>
             </View>
             <ScrollView style={styles.dropdownList}>
-              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((score) => (
+              {Array.from({ length: 31 }, (_, i) => i).map((score) => (
                 <TouchableOpacity
                   key={score}
                   style={styles.dropdownItem}
