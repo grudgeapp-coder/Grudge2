@@ -12,6 +12,7 @@ All endpoints require Bearer token authentication.
 import requests
 import json
 import sys
+import time
 from datetime import datetime, timedelta
 
 # Backend URL from frontend .env
@@ -24,6 +25,7 @@ class TestRunner:
         self.users = {}
         self.teams = {}
         self.practices = {}
+        self.timestamp = str(int(time.time()))
         
     def log_test(self, test_name, success, details=""):
         """Log test result"""
