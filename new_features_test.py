@@ -288,7 +288,7 @@ class TestRunner:
             
         self.set_auth_header(self.users["alice_dupr"]["token"])
         
-        response = self.session.get(f"{BASE_URL}/chats/dm/list")
+        response = self.session.get(f"{BASE_URL}/chats/dm-list")
         
         if response.status_code == 200:
             conversations = response.json()
