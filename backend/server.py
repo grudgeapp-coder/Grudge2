@@ -119,11 +119,15 @@ class PracticeCreate(BaseModel):
     location_name: Optional[str] = None  # Business/venue name
     location_address: Optional[str] = None  # Full address for maps
     max_participants: Optional[int] = None
+    is_league_wide: Optional[bool] = False  # If true, this is a league-wide practice
+    league_id: Optional[str] = None  # Required if is_league_wide is True
 
 class PracticeAttendee(BaseModel):
     user_id: str
     name: str
     status: str  # going, not_going
+    team_id: Optional[str] = None  # Team the attendee belongs to (for league practices)
+    team_name: Optional[str] = None  # Team name (for display)
 
 class Practice(BaseModel):
     practice_id: str
@@ -137,6 +141,8 @@ class Practice(BaseModel):
     created_by: str
     created_at: datetime
     attendees: List[PracticeAttendee] = []
+    is_league_wide: Optional[bool] = False  # League-wide practice
+    league_id: Optional[str] = None  # League ID if league-wide
 
 # Chat Models
 class ChatMessage(BaseModel):
