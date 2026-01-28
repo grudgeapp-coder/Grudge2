@@ -32,7 +32,14 @@ export default function DashboardScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchData = useCallback(async () => {
-    if (!selectedTeam) return;
+    if (!selectedTeam) {
+      // Clear all data when no team selected
+      setPractices([]);
+      setMatches([]);
+      setPendingAvailabilityMatches([]);
+      setLeague(null);
+      return;
+    }
     
     try {
       // Fetch practices
@@ -71,16 +78,31 @@ export default function DashboardScreen() {
             m.status === 'scheduled'
           ).slice(0, 3);
           setMatches(teamMatches);
+        } else {
+          // No active season - clear matches
+          setMatches([]);
         }
+      } else {
+        // Team not in a league - clear league data and matches
+        setLeague(null);
+        setMatches([]);
       }
     } catch (error) {
       console.error('Failed to fetch dashboard data:', error);
     }
   }, [selectedTeam]);
 
+  // Clear data immediately when team changes to prevent stale data showing
   useEffect(() => {
+    // Reset all state when team changes
+    setPractices([]);
+    setMatches([]);
+    setPendingAvailabilityMatches([]);
+    setLeague(null);
+    
+    // Then fetch new data
     fetchData();
-  }, [fetchData]);
+  }, [selectedTeam?.team_id]); // Only trigger on team_id change
 
   const onRefresh = async () => {
     setRefreshing(true);
