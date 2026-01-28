@@ -638,7 +638,7 @@ def test_match_result_notifications_to_all_league_members():
             "winner_team_id": winner_team_id
         }
         
-        response = make_request("POST", f"/matches/{match_id}/submit-score", score_data, token=submitter_token)
+        response = make_request("POST", f"/matches/{match_id}/score", score_data, token=submitter_token)
         if not response.get("success"):
             results.add_result("Match Score Submission", False, "Failed to submit match score", response.get("error", ""))
             return results
