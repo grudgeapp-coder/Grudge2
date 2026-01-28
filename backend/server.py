@@ -1198,7 +1198,7 @@ async def get_direct_message_chat(other_user_id: str, request: Request):
             "messages": []
         }
         await db.chats.insert_one(chat)
-        del chat["_id"] if "_id" in chat else None
+        chat.pop("_id", None)
     
     return chat
 
