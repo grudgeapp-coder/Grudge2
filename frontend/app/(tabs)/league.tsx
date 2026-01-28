@@ -640,6 +640,75 @@ export default function LeagueScreen() {
     setScheduleDate('');
     setScheduleTime('');
     setScheduleLocation('');
+    setScheduleLocationName('');
+    setScheduleLocationAddress('');
+  };
+
+  // Open location in maps
+  const openMatchInMaps = (address: string) => {
+    const encodedAddress = encodeURIComponent(address);
+    const url = Platform.select({
+      ios: `maps:0,0?q=${encodedAddress}`,
+      android: `geo:0,0?q=${encodedAddress}`,
+      default: `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`,
+    });
+    if (url) Linking.openURL(url);
+  };
+
+  // Add match to calendar
+  const addMatchToCalendar = async (match: Match) => {
+    try {
+      const { status } = await Calendar.requestCalendarPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Required', 'Calendar access is needed to add events');
+        return;
+      }
+
+      const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
+      const defaultCalendar = calendars.find(c => c.allowsModifications) || calendars[0];
+      
+      if (!defaultCalendar) {
+        Alert.alert('Error', 'No calendar found on this device');
+        return;
+      }
+
+      // Parse match date and time
+      const [datePart] = (match.date || '').split('T');
+      const [year, month, day] = datePart.split('-').map(Number);
+      
+      // Parse time like "6:00 PM"
+      const timeMatch = (match.time || '').match(/(\d+):(\d+)\s*(AM|PM)/i);
+      let hours = 18, minutes = 0;
+      if (timeMatch) {
+        hours = parseInt(timeMatch[1]);
+        minutes = parseInt(timeMatch[2]);
+        if (timeMatch[3].toUpperCase() === 'PM' && hours !== 12) hours += 12;
+        if (timeMatch[3].toUpperCase() === 'AM' && hours === 12) hours = 0;
+      }
+
+      const startDate = new Date(year, month - 1, day, hours, minutes);
+      const endDate = new Date(startDate.getTime() + 120 * 60 * 1000); // 2 hours
+
+      await Calendar.createEventAsync(defaultCalendar.id, {
+        title: `League Match: ${match.home_team_name} vs ${match.away_team_name}`,
+        startDate,
+        endDate,
+        location: match.location || '',
+        notes: `${selectedLeague?.name || 'League'} Match`,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+
+      Alert.alert('Success', 'Match added to your calendar!');
+    } catch (error) {
+      console.error('Calendar error:', error);
+      Alert.alert('Error', 'Failed to add event to calendar');
+    }
+  };
+
+  const getFormattedDate = (dateStr: string | undefined) => {
+    if (!dateStr) return '';
+    const dateOption = DATE_OPTIONS.find(d => d.value === dateStr);
+    return dateOption?.label || dateStr;
   };
 
   const getMyAvailability = (match: Match) => {
