@@ -191,7 +191,7 @@ export const chatAPI = {
   },
   
   getDmConversations: async () => {
-    const response = await api.get('/chats/dm/list');
+    const response = await api.get('/chats/dm-list');
     return response.data;
   },
   
