@@ -717,6 +717,55 @@ export default function LeagueScreen() {
     }
   };
 
+  // Check if match date/time has passed
+  const hasMatchTimePassed = (match: Match) => {
+    if (!match.date || !match.time) return false;
+    
+    const [datePart] = match.date.split('T');
+    const [year, month, day] = datePart.split('-').map(Number);
+    
+    const timeMatch = match.time.match(/(\d+):(\d+)\s*(AM|PM)/i);
+    let hours = 0, minutes = 0;
+    if (timeMatch) {
+      hours = parseInt(timeMatch[1]);
+      minutes = parseInt(timeMatch[2]);
+      if (timeMatch[3].toUpperCase() === 'PM' && hours !== 12) hours += 12;
+      if (timeMatch[3].toUpperCase() === 'AM' && hours === 12) hours = 0;
+    }
+    
+    const matchDateTime = new Date(year, month - 1, day, hours, minutes);
+    return new Date() > matchDateTime;
+  };
+
+  // Handle reschedule match
+  const handleRescheduleMatch = async () => {
+    if (!selectedMatch || !rescheduleDate || !rescheduleTime) {
+      Alert.alert('Error', 'Please select a new date and time');
+      return;
+    }
+    
+    setLoading(true);
+    try {
+      await matchesAPI.reschedule(selectedMatch.match_id, {
+        date: rescheduleDate,
+        time: rescheduleTime,
+        location: selectedMatch.location,
+        reason: rescheduleReason.trim() || undefined,
+      });
+      
+      await fetchSeasons();
+      setShowRescheduleModal(false);
+      setRescheduleDate('');
+      setRescheduleTime('');
+      setRescheduleReason('');
+      Alert.alert('Success', 'Match rescheduled. All players have been notified to update their availability.');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to reschedule match');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const getFormattedDate = (dateStr: string | undefined) => {
     if (!dateStr) return '';
     const dateOption = DATE_OPTIONS.find(d => d.value === dateStr);
