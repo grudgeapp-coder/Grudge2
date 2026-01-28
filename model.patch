@@ -3148,7 +3148,7 @@ index 280831a..e69de29 100644
 -----+import json
 -----+import time
 -----+
------+BASE_URL = "https://picklesquad.preview.emergentagent.com/api"
+-----+BASE_URL = "https://teamgrudge.preview.emergentagent.com/api"
 -----+
 -----+# Register a test user with unique email
 -----+timestamp = str(int(time.time()))
@@ -3364,7 +3364,7 @@ index 280831a..e69de29 100644
 -----------+from datetime import datetime, timedelta
 -----------+
 -----------+# Configuration
------------+BASE_URL = "https://picklesquad.preview.emergentagent.com/api"
+-----------+BASE_URL = "https://teamgrudge.preview.emergentagent.com/api"
 -----------+HEADERS = {"Content-Type": "application/json"}
 -----------+
 -----------+class GrudgeLeagueWorkflowTester:
@@ -3892,7 +3892,7 @@ index 280831a..e69de29 100644
 ------------+from datetime import datetime, timedelta
 ------------+import uuid
 ------------+
-------------+BASE_URL = "https://picklesquad.preview.emergentagent.com/api"
+------------+BASE_URL = "https://teamgrudge.preview.emergentagent.com/api"
 ------------+
 ------------+class FinalGrudgeAPITester:
 ------------+    def __init__(self):
@@ -4228,7 +4228,7 @@ index 280831a..e69de29 100644
 ------------+import uuid
 ------------+
 ------------+# Configuration
-------------+BASE_URL = "https://picklesquad.preview.emergentagent.com/api"
+------------+BASE_URL = "https://teamgrudge.preview.emergentagent.com/api"
 ------------+HEADERS = {"Content-Type": "application/json"}
 ------------+
 ------------+class FocusedGrudgeAPITester:
@@ -5041,7 +5041,7 @@ index 280831a..e69de29 100644
 ----------+from datetime import datetime
 ----------+
 ----------+# Get backend URL from frontend .env
-----------+BACKEND_URL = "https://picklesquad.preview.emergentagent.com/api"
+----------+BACKEND_URL = "https://teamgrudge.preview.emergentagent.com/api"
 ----------+
 ----------+class TestResults:
 ----------+    def __init__(self):
@@ -5568,7 +5568,7 @@ index 280831a..e69de29 100644
 -----+from datetime import datetime, timedelta
 -----+
 -----+# Backend URL from frontend .env
------+BASE_URL = "https://picklesquad.preview.emergentagent.com/api"
+-----+BASE_URL = "https://teamgrudge.preview.emergentagent.com/api"
 -----+
 -----+class TestRunner:
 -----+    def __init__(self):
@@ -6069,7 +6069,7 @@ index 280831a..e69de29 100644
 -----+import json
 -----+import time
 -----+
------+BASE_URL = "https://picklesquad.preview.emergentagent.com/api"
+-----+BASE_URL = "https://teamgrudge.preview.emergentagent.com/api"
 -----+
 -----+# Register a test user
 -----+timestamp = str(int(time.time()))

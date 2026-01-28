@@ -16,7 +16,7 @@ import time
 from datetime import datetime, timedelta
 
 # Backend URL from frontend .env
-BASE_URL = "https://picklesquad.preview.emergentagent.com/api"
+BASE_URL = "https://teamgrudge.preview.emergentagent.com/api"
 
 class TestRunner:
     def __init__(self):

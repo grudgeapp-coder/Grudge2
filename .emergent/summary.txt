@@ -1,146 +1,109 @@
 <analysis>
 
-original_problem_statement: The user wants to build a comprehensive pickleball sports team management app called Grudge. The user has provided a continuous stream of feature requests and bug reports to evolve the application from a basic scaffold to a full-featured management tool.
+original_problem_statement: The user wants to build a comprehensive pickleball sports team management app called Grudge. The user has provided a continuous stream of feature requests and bug reports to evolve the application.
 
 **PRODUCT REQUIREMENTS:**
-- **Core:** Users can create/join teams. Team creators become admins. Invite codes for joining, which should be copyable.
-- **Dashboard:** A central dashboard with tabs for Roster, Practices, Chat, and League.
-- **Team Management:**
-    - A team selector switch in the header, always visible, allowing users to switch between teams they are part of.
-    - The app's context (Roster, League, Chat, etc.) must update to reflect the currently selected team.
-    - Admins can manage member roles (grant/revoke admin). There must always be at least one admin per team.
-    - Admins can remove members from their team.
-- **Profile Page:** A user profile settings page accessible from the team selector menu to manage name, profile picture, and phone number, with a logout button. Profile pictures should appear next to the user's name in the Roster and in Chat.
-- **Practices Tab:** Any member can create a practice. Team members can RSVP.
-- **Chat Tab:** Real-time chat. Enhancements requested: sender's name and picture, clear chat button, and channel filtering (team, inter-team, league).
-- **League Management:**
-    - Admins can create a league, which is tied to their current team. The create button was reported as non-functional.
-    - The creator becomes the league manager. Manager names should be displayed.
-    - League managers can grant/relinquish manager privileges to other team admins in the league.
-    - Admins can withdraw their team from a league. League managers can remove teams from the league.
-    - A team can only be in one league at a time.
-- **Season Management:**
-    - A league must have at least 2 teams to create a season.
-    - Only one season can be active at a time.
-    - League managers can create seasons with a specified number of matches and format (e.g., best of X sets).
-    - League managers can schedule match dates, times, and locations. This should trigger notifications.
-    - League managers should be able to **Delete** a season (if created by mistake) and **Archive** a season (to end it but preserve its history). Archived seasons should be viewable.
+- **Core:** User/team creation, joining teams via invite codes.
+- **Team Management:** Role management (admin), member removal, profile management (name, picture, DUPR rating). A user's profile picture and DUPR rating should propagate to all teams they are a member of.
+- **League Management:** Admins create leagues tied to a team. League managers can manage teams, create/archive/delete seasons, and reschedule/postpone matches.
 - **Match Workflow:**
-    - Players can set their availability for scheduled matches (Available, Maybe, Unavailable).
-    - Team admins can assign available players to matches.
-    - Team admins input detailed match scores (including individual game scores and player matchups).
-    - An admin from the opposing team must confirm the submitted score.
-    - Once confirmed, league standings are automatically updated.
+    - Notifications are sent when matches are scheduled, prompting users to set availability.
+    - A dashboard widget shows matches pending the user's availability.
+    - Admins assign 'available' players to matches.
+    - A detailed score entry UI with player/score dropdowns and logic for best of X sets. The score entry is disabled until the match time has passed.
+    - Score confirmation by the opposing team admin triggers league-wide notifications with match results.
+- **Practices & Events:** Members can create practices. The UI should use a robust date/time picker (compatible with web and native), allow for map-linked locations, and have an Add to Calendar feature.
+- **Chat:** Real-time chat with channels for teams, practices, and matches. Direct messaging (DM) between users is also required.
+- **Notifications:** Notifications should be actionable, navigating the user to the relevant screen (e.g., a match availability screen, a join request approval screen). Users should be able to clear read/all notifications.
 
 **User's preferred language**: English
 
 **what currently exists?**
-A full-stack application with a React Native/Expo frontend and a FastAPI/MongoDB backend.
-- **Backend:** A single  file contains all API endpoints and Pydantic models for users, teams, practices, chat, leagues, seasons, and matches. It includes JWT authentication. Endpoints for most of the requested features, including detailed league and match management, have been implemented.
-- **Frontend:** A modern UI with a dark blue/orange theme and a 5-tab layout (Dashboard, Roster, Practices, Chat, League). A functional profile page exists and is accessible. The team selector in the header is implemented. The league tab has extensive UI for managing leagues, seasons, and matches, although some parts are being fixed or enhanced. The Roster and Chat tabs have been updated to display user profile pictures.
+A full-stack application with a React Native/Expo frontend and a FastAPI/MongoDB backend. The app supports user authentication, team and league management, season and match workflows, and real-time chat. Recent work has focused on enhancing match management, adding DUPR ratings, improving event creation (practices/matches) with better location/date/calendar features, and making notifications actionable.
 
 **Last working item**:
-    - Last item agent was working: The agent was addressing a user request to fix the Create League button, add a distinction between Archive and Delete season, and display league manager names. The agent correctly identified that the Create League button failed because the  was not being sent to the backend. The agent has already updated the frontend API service and the backend Pydantic model and endpoint to handle this. It also created new backend endpoints for fetching manager names and for archiving seasons (separately from deleting).
+    - Last item agent was working: The agent was implementing a user request to make notifications actionable and to provide a way for users to clear them. This involved adding backend endpoints to clear notifications and completely rewriting the  component to handle navigation based on notification type and to include Clear buttons.
     - Status: IN PROGRESS
     - Agent Testing Done: N
-    - Which testing method agent to use? backend testing agent
+    - Which testing method agent to use? both
     - User Testing Done: N
 
 **All Pending/In progress Issue list**:
-  - Issue 1: Create League button does not work. (P0)
-  - Issue 2: League managers cannot Archive a season. (P1)
-  - Issue 3: League manager names are not displayed. (P1)
-  - Issue 4: Frontend session instability in the web preview. (P2)
+  - Issue 1: Finalize and test actionable notifications. (P0)
   
   Issues Detail:
   - Issue 1: 
-     - Attempted fixes: The agent has updated the backend  endpoint and the  model to accept a . It has also updated the corresponding  function in  to send the .
+     - Attempted fixes: The agent has rewritten  to include navigation logic for various notification types (join requests, match scheduled, etc.) and added UI/API calls for clearing notifications. Backend endpoints (, ) were also created.
      - Next debug checklist: 
-        1. In , modify the  function to pass the  to the  call.
-        2. Restart backend and frontend services.
-        3. Manually test the Create League flow from the UI.
-     - Why fix this issue and what will be achieved with the fix? This is a critical user-reported bug blocking a core feature. Fixing it will allow users to create leagues.
-     - Status: IN PROGRESS
+        1. Thoroughly test the rewritten  component.
+        2. Verify that clicking on each type of notification (team join request, league join request, match scheduled, match assignment, match result) navigates the user to the correct screen and context.
+        3. Test the Clear Read and Clear All functionality.
+        4. Ensure the  and  are properly used or adapted to set the context when navigating from a notification.
+     - Why fix this issue and what will be achieved with the fix? This is a core UX improvement requested by the user to make the app more intuitive and easier to navigate.
+     - Status:  IN PROGRESS
      - Is recurring issue? N
      - Should Test frontend/backend/both after fix? both
-     - Blocked on other issue: None
-  - Issue 2: 
-     - Attempted fixes: A new backend endpoint  and a corresponding frontend service in  have been created.
-     - Next debug checklist:
-        1. In , create a new Archive Season button and a  handler function that calls the new API endpoint.
-        2. Ensure the UI clearly distinguishes between Archive and Delete.
-        3. Test the functionality.
-     - Why fix this issue and what will be achieved with the fix? Fulfills a direct user request for non-destructive season completion, allowing for historical data to be kept.
-     - Status: NOT STARTED
-     - Is recurring issue? N
-     - Should Test frontend/backend/both after fix? both
-     - Blocked on other issue: None
-  - Issue 3: 
-     - Attempted fixes: A new backend endpoint  has been created to fetch manager names.
-     - Next debug checklist:
-        1. In , call this new endpoint when a league is selected.
-        2. Store the manager names in state.
-        3. Render the names in an appropriate place under the league details.
-     - Why fix this issue and what will be achieved with the fix? Fulfills a user request for better UI clarity, showing users who to contact for league matters.
-     - Status: NOT STARTED
-     - Is recurring issue? N
-     - Should Test frontend/backend/both after fix? Frontend
-     - Blocked on other issue: None
-  - Issue 4: 
-     - Attempted fixes: None. The agent has consistently opted to work around this issue by using  or the backend testing agent, and using short, targeted  scripts for the frontend.
-     - Next debug checklist: The root cause is likely related to how authentication tokens/cookies are handled in the preview environment's browser sessions. Investigating this is a lower priority than feature delivery but would significantly improve development efficiency.
-     - Why fix this issue and what will be achieved with the fix? Resolving this would stabilize the development environment, making UI testing much easier and more reliable.
-     - Status: NOT STARTED
-     - Is recurring issue? Y
-     - Should Test frontend/backend/both after fix? Frontend
      - Blocked on other issue: None
 
 **In progress Task List**:
-  - Task 1: Complete UI implementation for latest user requests (P0)
-     - Where to resume: . The backend and API services are ready. The next step is to update the JSX and handler functions.
-     - What will be achieved with this? This will complete the implementation for fixing the Create League button, adding an Archive Season feature, and displaying league manager names.
-     - Status: IN PROGRESS
+  - Task 1: Implement UI for new Chat features. (P1)
+  - Task 2: Implement UI for League Join Request approvals. (P2)
+
+ Task Detail:
+  - Task 1: 
+     - Where to resume: .
+     - What will be achieved with this? Users will be able to start Direct Messages (DMs) with other users and access private chat channels for specific practices and matches they are attending. The backend and API services for this are already implemented. The frontend UI is missing.
+     - Status:  NOT STARTED
+     - Should Test frontend/backend/both after fix? both
+     - Blocked on something: None
+  - Task 2: 
+     - Where to resume: .
+     - What will be achieved with this? League managers will have a UI (likely a modal similar to the one in ) to see pending league join requests and approve or deny them. While the notification now navigates to the league tab, the UI to handle the request is missing.
+     - Status:  NOT STARTED
      - Should Test frontend/backend/both after fix? both
      - Blocked on something: None
 
 **Upcoming and Future Tasks**
     Upcoming Tasks:
-    - **(P0)** Implement a UI to view archived seasons and their results.
-    - **(P0)** Full end-to-end testing of the entire league workflow as requested by the user: join team, join league, create season, schedule matches, set player availability, assign players, input scores, confirm scores, and verify standings update.
-    - **(P1)** Implement UI for League Manager privilege management (grant/revoke).
-    - **(P1)** Implement UI for Team Admin to remove a member from the team.
-    - **(P1)** Implement UI for Team Admin to withdraw their team from a league.
-    - **(P1)** Implement UI for League Manager to remove a team from the league.
+    - (P1) Full end-to-end testing of the entire league workflow as requested by the user: join team, join league, create season, schedule matches, set player availability, assign players, input scores, confirm scores, and verify standings update.
 
     Future Tasks:
-    - Implement a full push notification system for all required events (practice creation, match scheduling, player assignment, score confirmation requests, etc.) using .
+    - Implement a full push notification system using  for when the app is in the background.
     - Refactor the monolithic  file into a more maintainable structure with separate routers and model files.
+    - Refactor the large  file into smaller, reusable components.
 
 **Completed work in this session**
-- **Bug Fixes:**
-  - Fixed a critical  serialization bug in the season creation endpoint.
-  - Fixed a bug where leagues for all of a user's teams were shown, instead of only the league for the currently selected team.
-  - Fixed the non-functional Delete Season button by ensuring the correct  object was used in the handler.
-- **Feature Implementation:**
-  - **Profile Pictures:** User profile pictures now appear in the Team Roster and next to chat messages. The backend was updated to provide this data.
-  - **Match Score Workflow:** A complete UI and backend flow for inputting and confirming detailed match scores (including individual games and player assignments) has been implemented.
-  - **Admin Management:** Backend endpoints and frontend UI for granting/revoking team admin privileges and removing team members are in place. Protections were added to prevent removing the last admin.
-  - **League & Season Admin:**
-    - Backend endpoints for deleting/withdrawing teams from a league were added.
-    - Backend logic now enforces that a league must have at least 2 teams to create a season.
-    - Backend and frontend logic to support best of X sets for seasons was implemented.
-  - **UI/UX Enhancements:**
-    - The Profile Settings page is now accessible from a menu in the header.
-    - The Join Team functionality was added to the main dashboard.
-    - Invite codes for both teams and leagues are now copyable with a button.
+- **Match Management Enhancements:**
+  - Implemented a Reschedule/Postpone feature for league managers.
+  - Added an Assign Players button for team admins, which correctly filters for 'available' players.
+  - The Enter Score button is now disabled until the match time has passed.
+- **Score Entry Overhaul:**
+  - Replaced manual text inputs with dropdowns for selecting players from team rosters.
+  - Implemented numerical score dropdowns for each game.
+  - Added logic to only show necessary set input fields based on the best of X format and live scoring.
+- **Dashboard Widget:**
+  - Created a Pending Availability widget on the dashboard that lists matches needing the user's attention and allows them to set their availability directly.
+- **Location, Date & Calendar Features:**
+  - Enhanced Practice and League Match creation/display with map-linked locations.
+  - Added an Add to Calendar button for practices and matches.
+  - Replaced manual date/time inputs with a web-compatible modal picker.
+- **DUPR Rating Integration:**
+  - Added DUPR rating to the user model, registration form, and profile settings.
+  - DUPR rating is now displayed next to player names in the team Roster.
+- **Join Request Workflow:**
+  - Implemented the backend and frontend navigation logic for approving/denying team and league join requests from notifications.
+- **Profile Picture Propagation:**
+  - The backend  endpoint now propagates name and profile picture changes to all of a user's team memberships.
+- **View Other Team Rosters:**
+  - Users can now view the rosters of other teams within their league via the League tab.
 
 **Earlier issues found/mentioned but not fixed**
-   - Issue 1: Frontend session instability in the web preview. This is a recurring environmental issue that makes iterative UI testing difficult. The agent has consistently worked around it rather than fixing it.
+   - Issue 1: Frontend session instability in the web preview, causing frequent logouts. The agent has consistently used workarounds (backend testing, screenshot tool) rather than addressing the root cause.
 
 **Known issue recurrence from previous fork**
-  - **Issue:** Backend endpoints that create new documents in MongoDB failing due to improper serialization of the   field returned by the database.
-  - **Recurrence count:** 4+ (Occurred in team, practice, league, and most recently season creation).
-  - **Status:** RESOLVED (on a case-by-case basis). The agent fixed the latest occurrence in  by using  before insertion and removing the  field before returning the response. The next agent must remain vigilant for this pattern when creating new write-endpoints.
+  - **Issue:** Backend endpoints that create new documents in MongoDB failing due to improper serialization of the   field.
+  - **Recurrence count:** 4+
+  - **Status:** RESOLVED (on a case-by-case basis). The agent must remain vigilant for this pattern when creating new write-endpoints. The best practice is to convert the DB result to a Pydantic model or explicitly remove/convert the  field before returning a JSON response.
 
 **Code Architecture**
 
@@ -148,76 +111,80 @@ A full-stack application with a React Native/Expo frontend and a FastAPI/MongoDB
 **Key Technical Concepts**
 - **Frontend:** React Native, Expo, Expo Router, Zustand, , , .
 - **Backend:** FastAPI, MongoDB (), Pydantic, JWT ().
-- **Architecture:** Monorepo with a decoupled frontend and backend. Authentication is handled via JWT stored on the client.
+- **Architecture:** Monorepo with a decoupled frontend and backend. JWT-based authentication.
 
 **key DB schema**
-- **User:** , , , , .
+- **User:** , , , , , .
 - **Team:** , , , , , .
-- **League:** , , , , , .
-- **Season:** , , ,  ('active', 'archived'), , .
-- **Match:** , , , , Sun Jan 25 21:37:04 UTC 2026, ,  ('scheduled', 'pending_confirmation', 'completed'), , .
-- **ChatMessage:** , , , , .
+- **Practice:** , , Wed Jan 28 21:16:36 UTC 2026,  ({ ,  }), .
+- **League:** , , , , .
+- **Match:** , Wed Jan 28 21:16:36 UTC 2026,  ({ ,  }), , , .
+- **Notification:** , , , , ,  ({ , , , etc. }), .
+- **ChatMessage:** ,  ('team', 'practice', 'match', 'dm'), , , .
 
 **changes in tech stack**
-  - None.
+  -  and  were added to support event integration.
 
 **All files of reference**
-- : The monolithic backend file. Has been updated extensively with new endpoints for league/season management and bug fixes for  serialization.
-- : The most complex frontend file. Contains UI for all league, season, and match management. It's the primary file for the current in-progress task.
-- : Updated to show profile pictures and add a copyable invite code.
-- : Updated to show profile pictures.
-- : Contains all the frontend-to-backend API call definitions. Updated with new methods for archive/delete season and fetching league managers.
-- : Contains TypeScript interfaces for all data models.
+- : **(Just Rewritten)** Contains all logic for displaying, clearing, and navigating from notifications.
+- : **(Heavily Modified)** Contains UI for league/season/match management, including the new score entry modal and reschedule functionality.
+- : **(Heavily Modified)** Contains UI for practice management, including the new date/time picker and calendar/map features.
+- : **(Modified)** The main dashboard, updated with the Pending Availability widget.
+- : **(Modified)** Updated to display DUPR ratings.
+- : **(Modified)** Updated to allow editing of DUPR rating.
+- : **(Heavily Modified)** Updated with many new API calls for chat, notifications, match rescheduling, etc.
+- : **(Heavily Modified)** Updated with numerous new endpoints and logic changes for all recently implemented features.
 
 **Areas that need refactoring**:
-- The  file is extremely large and difficult to navigate. It should be refactored into smaller, more manageable modules using FastAPI's .
-- The  file is also very large (over 1400 lines). It should be broken down into smaller components (e.g., for modals, list items).
+- The  file is now over 2500 lines and should be broken up using FastAPI's .
+- The  file is now over 2300 lines and is extremely difficult to maintain. It should be refactored into smaller components for modals, list items, and different tabs.
 
 **key api endpoints**
 - 
-- , 
-- , 
-- , 
 - 
 - 
+-  and 
 - 
+-  (now propagates changes)
+-  (now notifies entire league)
 
 **Critical Info for New Agent**
-- **PRIORITY:** The immediate task is to complete the UI implementation in  for the user's latest requests: fixing the Create League button, adding an Archive Season button, and displaying league manager names. The backend work for this is already done.
-- **RECURRING BUG:** Be extremely cautious when adding new backend endpoints that write to MongoDB. The database driver adds an  field of type , which is not directly JSON serializable and will cause a 500 error if you return the raw dictionary. Always convert the result to a Pydantic model, manually remove , or use  before insertion to avoid this.
-- **ENVIRONMENTAL ISSUE:** The web preview is unstable and frequently loses the authentication session. For reliable backend testing, use the  agent. For UI verification, use the  with short, direct scripts to minimize timeouts. Do not spend time trying to debug the session issue unless explicitly asked by the user.
+- **IMMEDIATE PRIORITY (P0):** The  component was just completely rewritten to make notifications actionable. This is the highest priority task to complete and test thoroughly. Ensure clicking every notification type (join requests, match scheduled/assigned/result) navigates to the correct screen with the correct context.
+- **PENDING FEATURE UI (P1):** The backend for Direct Messaging and event-specific chat is complete, but the UI in  has not been built. This is the most significant piece of pending work from a user request.
+- **POTENTIAL MISSING UI (P2):** Verify if the UI for approving/denying **league** join requests exists in . It's likely missing and will need to be added.
+- **RECURRING BUG:** Watch out for the  serialization error when adding new backend endpoints that write to MongoDB. Always ensure the  field is handled correctly before returning a JSON response.
 
 **documents created in this job**
-- : Used for communication with the backend testing agent. Has been updated multiple times with new test cases.
+  - : Consistently updated with test plans for the backend testing agent.
 
 **Last 10 User Messages and any pending HUMAN messages** 
-1. **(PENDING)** User requests fix for Create League button, distinction between Archive/Delete season, and display of league manager names.
-2. User reports league data is not team-specific on selector switch and that they cannot delete an active season. (FIXED)
-3. User asks to implement team admin privilege management, season archiving, and other league management features/rules. Also requests full end-to-end testing of the league workflow.
-4. User requests a full match score input workflow, including individual game scores and confirmation by the opposing team admin.
-5. User requests that the season card be clickable for league managers to schedule matches and that profile pictures be displayed in the roster and chat.
-6. User provides a very large set of new feature requests for league management, including match scheduling, player availability, and player assignment.
-7. User approves the plan to implement Phase 1 & 2 (Dashboard/Profile/Team Selector) before moving to league features.
-8. User asks for a Join Team input on the dashboard and a persistent team selector switch in the header.
-9. User asks the agent to proceed with enhancements for Chat (clear chat, scopes) and League (best of X sets).
-10. User reports the practice date/time picker is broken and requests a new profile settings page.
+ - 1. **(PENDING)** User requests actionable notifications that navigate to the correct screen and a way to clear notifications.
+ - 2. User confirms implementation of dashboard widget, new score entry modal, and smart set logic.
+ - 3. User requests a dashboard widget for match availability, dropdowns for score entry, and smart logic for best of X sets.
+ - 4. User confirms fixes for date/time picker and enhancements for league matches.
+ - 5. User reports date/time picker is not working on web and asks for location/calendar features to be added to league matches.
+ - 6. User confirms implementation of enhanced location/calendar features.
+ - 7. User requests map-linked locations, add to calendar button, better date/time pickers, and league-wide notifications for match results.
+ - 8. User confirms implementation of DUPR and new chat features.
+ - 9. User requests DUPR rating integration, profile picture propagation, and enhanced chat (practice/match channels, DMs).
+ - 10. User confirms join request workflow is complete.
 
 **Project Health Check:**
 - **Broken:**
-  - The Create League workflow is partially implemented and non-functional.
+  - Notification actions are partially implemented and need to be completed and verified.
 - **Mocked:**
   - No mocked data is being used.
 
 **3rd Party Integrations**
- - : Installed, but full implementation is pending.
- - : Partially implemented.
+ - : Used for adding events to the user's native calendar.
+ - : Used to open map applications from a location address.
+ - : Installed, but full background push notification system is not yet implemented.
  - : Used for backend JWT.
  - : Used for backend password hashing.
  - : Used for profile picture uploads.
- - : Used for copying invite codes.
 
 **Testing status**
-  - Testing agent used after significant changes: YES. The  agent was used to test all major workflows, including the recent admin management features. It successfully identified and led to the fix of a critical  bug in season creation.
+  - Testing agent used after significant changes: YES.  has been used successfully after each major backend update.
   - Troubleshoot agent used after agent stuck in loop: NO.
   - Test files created: None.
   - Known regressions: None identified.
@@ -228,8 +195,8 @@ Register a new user via the app's sign-up form.
 - **Password:** 
 
 **What agent forgot to execute**
-- The agent has not yet implemented the full push notification system, a feature from the original product requirements.
-- A robust, permanent fix for the frontend session instability in the web preview has not been attempted. The agent has consistently used workarounds.
-- UI for several implemented backend features is still pending (e.g., league manager privilege management, removing a team from a league).
+- The agent implemented the backend and API services for new chat features (DMs, practice/match channels) but **did not implement the corresponding UI in **.
+- The agent implemented navigation for league join requests but likely **forgot to add the actual approval/denial UI modal in **.
+- A permanent fix for the recurring frontend session instability has been consistently postponed in favor of workarounds.
 
 </analysis>
