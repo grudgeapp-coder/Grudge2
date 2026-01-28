@@ -146,7 +146,14 @@ export const teamsAPI = {
 
 // Practices API
 export const practicesAPI = {
-  create: async (teamId: string, data: { date: string; time: string; location: string; max_participants?: number }) => {
+  create: async (teamId: string, data: { 
+    date: string; 
+    time: string; 
+    location: string; 
+    location_name?: string;
+    location_address?: string;
+    max_participants?: number 
+  }) => {
     const response = await api.post(`/teams/${teamId}/practices`, data);
     return response.data;
   },
