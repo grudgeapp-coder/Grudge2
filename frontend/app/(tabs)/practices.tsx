@@ -215,6 +215,11 @@ export default function PracticesScreen() {
       return;
     }
     
+    // Get the league if team is in one
+    const teamLeague = leagues.find(l => 
+      l.teams.some(t => t.team_id === selectedTeam.team_id)
+    );
+    
     setLoading(true);
     try {
       await practicesAPI.create(selectedTeam.team_id, {
@@ -224,12 +229,14 @@ export default function PracticesScreen() {
         location_name: locationName.trim() || undefined,
         location_address: locationAddress.trim() || undefined,
         max_participants: maxParticipants ? parseInt(maxParticipants) : undefined,
+        is_league_wide: isLeagueWide,
+        league_id: isLeagueWide && teamLeague ? teamLeague.league_id : undefined,
       });
       
       await fetchPractices();
       setShowCreateModal(false);
       resetForm();
-      Alert.alert('Success', 'Practice scheduled!');
+      Alert.alert('Success', isLeagueWide ? 'League-wide practice scheduled! All league members have been notified.' : 'Practice scheduled!');
     } catch (error: any) {
       Alert.alert('Error', error.response?.data?.detail || 'Failed to create practice');
     } finally {
