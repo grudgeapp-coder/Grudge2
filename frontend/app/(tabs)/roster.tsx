@@ -222,6 +222,12 @@ export default function RosterScreen() {
           <View style={styles.memberInfo}>
             <View style={styles.memberNameRow}>
               <Text style={styles.memberName}>{item.name}</Text>
+              {item.dupr_rating && (
+                <View style={styles.duprBadge}>
+                  <MaterialCommunityIcons name="star" size={12} color={COLORS.warning} />
+                  <Text style={styles.duprText}>{item.dupr_rating.toFixed(2)}</Text>
+                </View>
+              )}
               {isCurrentUser && (
                 <View style={styles.youBadge}>
                   <Text style={styles.youBadgeText}>You</Text>
