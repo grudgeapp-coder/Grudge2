@@ -107,7 +107,7 @@ class TestRunner:
         
         # Test registration with DUPR rating
         response = self.register_user(
-            email="alice.dupr@test.com",
+            email=f"alice.dupr.{self.timestamp}@test.com",
             password="password123",
             name="Alice DUPR Player",
             dupr_rating=4.5
@@ -117,7 +117,7 @@ class TestRunner:
             user_data = response.json()
             # Store user data regardless, we'll check DUPR via profile endpoint
             self.users["alice_dupr"] = {
-                "email": "alice.dupr@test.com",
+                "email": f"alice.dupr.{self.timestamp}@test.com",
                 "token": user_data.get("session_token"),
                 "user_id": user_data.get("user_id"),
                 "name": "Alice DUPR Player"
