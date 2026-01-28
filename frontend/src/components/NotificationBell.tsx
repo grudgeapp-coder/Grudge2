@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { TouchableOpacity, View, Text, StyleSheet, Modal, FlatList, Platform, Alert, ScrollView, Image } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { COLORS } from '../utils/constants';
-import { notificationsAPI, teamsAPI, leaguesAPI } from '../services/api';
+import { notificationsAPI, teamsAPI, leaguesAPI, matchesAPI } from '../services/api';
 import { Notification, JoinRequest, LeagueJoinRequest } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { useTeam } from '../contexts/TeamContext';
@@ -10,6 +11,7 @@ import { useTeam } from '../contexts/TeamContext';
 export default function NotificationBell() {
   const { user } = useAuth();
   const { selectedTeam, teams, refreshTeams } = useTeam();
+  const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [modalVisible, setModalVisible] = useState(false);
@@ -24,6 +26,10 @@ export default function NotificationBell() {
   const [requestTargetLeagueId, setRequestTargetLeagueId] = useState<string | null>(null);
   const [requestTargetName, setRequestTargetName] = useState<string>('');
   const [loading, setLoading] = useState(false);
+  
+  // Match availability modal
+  const [showMatchAvailabilityModal, setShowMatchAvailabilityModal] = useState(false);
+  const [selectedMatchForAvailability, setSelectedMatchForAvailability] = useState<any>(null);
 
   useEffect(() => {
     if (user) {
@@ -84,45 +90,135 @@ export default function NotificationBell() {
     }
   };
 
+  const handleClearRead = async () => {
+    Alert.alert(
+      'Clear Read Notifications',
+      'Remove all read notifications?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await notificationsAPI.clearRead();
+              setNotifications(prev => prev.filter(n => !n.read));
+              Alert.alert('Success', 'Read notifications cleared');
+            } catch (error) {
+              console.error('Failed to clear notifications:', error);
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const handleDeleteNotification = async (notificationId: string) => {
+    try {
+      await notificationsAPI.delete(notificationId);
+      setNotifications(prev => prev.filter(n => n.notification_id !== notificationId));
+    } catch (error) {
+      console.error('Failed to delete notification:', error);
+    }
+  };
+
+  const handleSetMatchAvailability = async (matchId: string, status: 'available' | 'maybe' | 'unavailable') => {
+    setLoading(true);
+    try {
+      await matchesAPI.updateAvailability(matchId, status);
+      Alert.alert('Success', `Availability set to ${status}`);
+      setShowMatchAvailabilityModal(false);
+      setSelectedMatchForAvailability(null);
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to set availability');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleNotificationPress = async (notification: Notification) => {
-    // Mark as read
-    await handleMarkRead(notification.notification_id);
+    // Mark as read first
+    if (!notification.read) {
+      await handleMarkRead(notification.notification_id);
+    }
+    
+    const data = notification.data || {};
     
     // Handle navigation based on notification type
-    if (notification.type === 'join_request') {
-      // Team join request - need to show approve/deny modal
-      const teamId = notification.data?.team_id;
-      if (teamId) {
-        try {
-          const requests = await teamsAPI.getJoinRequests(teamId);
-          // Find the team name
-          const team = teams.find(t => t.team_id === teamId);
-          setTeamJoinRequests(requests.filter((r: JoinRequest) => r.status === 'pending'));
-          setRequestTargetTeamId(teamId);
-          setRequestTargetName(team?.name || 'Team');
-          setShowTeamJoinRequests(true);
-        } catch (error) {
-          console.error('Failed to fetch team join requests:', error);
-          Alert.alert('Error', 'Failed to load join requests');
+    switch (notification.type) {
+      case 'join_request':
+        // Team join request - show approve/deny modal
+        const teamId = data.team_id;
+        if (teamId) {
+          try {
+            const requests = await teamsAPI.getJoinRequests(teamId);
+            const team = teams.find(t => t.team_id === teamId);
+            setTeamJoinRequests(requests.filter((r: JoinRequest) => r.status === 'pending'));
+            setRequestTargetTeamId(teamId);
+            setRequestTargetName(team?.name || 'Team');
+            setShowTeamJoinRequests(true);
+          } catch (error) {
+            Alert.alert('Error', 'Failed to load join requests');
+          }
         }
-      }
-    } else if (notification.type === 'league_join') {
-      // League join request - need to show approve/deny modal
-      const leagueId = notification.data?.league_id;
-      if (leagueId) {
-        try {
-          const requests = await leaguesAPI.getJoinRequests(leagueId);
-          // Fetch league name
-          const league = await leaguesAPI.get(leagueId);
-          setLeagueJoinRequests(requests.filter((r: LeagueJoinRequest) => r.status === 'pending'));
-          setRequestTargetLeagueId(leagueId);
-          setRequestTargetName(league?.name || 'League');
-          setShowLeagueJoinRequests(true);
-        } catch (error) {
-          console.error('Failed to fetch league join requests:', error);
-          Alert.alert('Error', 'Failed to load join requests');
+        break;
+        
+      case 'league_join':
+        // League join request - show approve/deny modal
+        const leagueId = data.league_id;
+        if (leagueId) {
+          try {
+            const requests = await leaguesAPI.getJoinRequests(leagueId);
+            const league = await leaguesAPI.get(leagueId);
+            setLeagueJoinRequests(requests.filter((r: LeagueJoinRequest) => r.status === 'pending'));
+            setRequestTargetLeagueId(leagueId);
+            setRequestTargetName(league?.name || 'League');
+            setShowLeagueJoinRequests(true);
+          } catch (error) {
+            Alert.alert('Error', 'Failed to load join requests');
+          }
         }
-      }
+        break;
+        
+      case 'match_assignment':
+        // Match scheduled or player assigned - show availability modal or navigate to league
+        if (data.action === 'set_availability' || data.match_id) {
+          try {
+            const match = await matchesAPI.get(data.match_id);
+            setSelectedMatchForAvailability(match);
+            setShowMatchAvailabilityModal(true);
+          } catch (error) {
+            // If can't fetch match, just navigate to league tab
+            setModalVisible(false);
+            router.push('/(tabs)/league');
+          }
+        } else {
+          setModalVisible(false);
+          router.push('/(tabs)/league');
+        }
+        break;
+        
+      case 'match_result':
+        // Match result - navigate to league standings
+        setModalVisible(false);
+        router.push('/(tabs)/league');
+        break;
+        
+      case 'practice':
+        // Practice notification - navigate to practices tab
+        setModalVisible(false);
+        router.push('/(tabs)/practices');
+        break;
+        
+      case 'chat':
+        // Chat notification - navigate to chat tab
+        setModalVisible(false);
+        router.push('/(tabs)/chat');
+        break;
+        
+      default:
+        // Default - just mark as read (already done above)
+        break;
     }
   };
 
@@ -132,12 +228,10 @@ export default function NotificationBell() {
     setLoading(true);
     try {
       await teamsAPI.respondJoinRequest(requestTargetTeamId, request.request_id, action);
-      // Update local state
       setTeamJoinRequests(prev => prev.filter(r => r.request_id !== request.request_id));
       await refreshTeams();
       Alert.alert('Success', `Request ${action === 'approve' ? 'approved' : 'denied'}`);
       
-      // Close modal if no more requests
       if (teamJoinRequests.length <= 1) {
         setShowTeamJoinRequests(false);
       }
@@ -154,11 +248,9 @@ export default function NotificationBell() {
     setLoading(true);
     try {
       await leaguesAPI.respondJoinRequest(requestTargetLeagueId, request.request_id, action);
-      // Update local state
       setLeagueJoinRequests(prev => prev.filter(r => r.request_id !== request.request_id));
       Alert.alert('Success', `Request ${action === 'approve' ? 'approved' : 'denied'}`);
       
-      // Close modal if no more requests
       if (leagueJoinRequests.length <= 1) {
         setShowLeagueJoinRequests(false);
       }
@@ -171,20 +263,27 @@ export default function NotificationBell() {
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
-      case 'join_request':
-        return 'account-plus';
-      case 'practice':
-        return 'calendar-clock';
-      case 'chat':
-        return 'chat';
-      case 'match_assignment':
-        return 'account-check';
-      case 'match_result':
-        return 'trophy';
-      case 'league_join':
-        return 'shield-account';
-      default:
-        return 'bell';
+      case 'join_request': return 'account-plus';
+      case 'practice': return 'calendar-clock';
+      case 'chat': return 'chat';
+      case 'match_assignment': return 'account-check';
+      case 'match_result': return 'trophy';
+      case 'league_join': return 'shield-account';
+      default: return 'bell';
+    }
+  };
+
+  const getActionLabel = (notification: Notification) => {
+    switch (notification.type) {
+      case 'join_request': return 'Review Request →';
+      case 'league_join': return 'Review Request →';
+      case 'match_assignment': 
+        if (notification.data?.action === 'set_availability') return 'Set Availability →';
+        return 'View Match →';
+      case 'match_result': return 'View Standings →';
+      case 'practice': return 'View Practices →';
+      case 'chat': return 'Open Chat →';
+      default: return null;
     }
   };
 
@@ -201,9 +300,7 @@ export default function NotificationBell() {
     return `${diffDays}d ago`;
   };
 
-  const isActionableNotification = (type: string) => {
-    return type === 'join_request' || type === 'league_join';
-  };
+  const readNotificationsCount = notifications.filter(n => n.read).length;
 
   return (
     <>
@@ -237,8 +334,14 @@ export default function NotificationBell() {
               <Text style={styles.modalTitle}>Notifications</Text>
               <View style={styles.headerActions}>
                 {unreadCount > 0 && (
-                  <TouchableOpacity onPress={handleMarkAllRead} style={styles.markAllButton}>
-                    <Text style={styles.markAllText}>Mark all read</Text>
+                  <TouchableOpacity onPress={handleMarkAllRead} style={styles.headerButton}>
+                    <Text style={styles.headerButtonText}>Mark all read</Text>
+                  </TouchableOpacity>
+                )}
+                {readNotificationsCount > 0 && (
+                  <TouchableOpacity onPress={handleClearRead} style={[styles.headerButton, styles.clearButton]}>
+                    <MaterialCommunityIcons name="delete-sweep" size={18} color={COLORS.error} />
+                    <Text style={[styles.headerButtonText, { color: COLORS.error }]}>Clear</Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity onPress={() => setModalVisible(false)}>
@@ -269,16 +372,23 @@ export default function NotificationBell() {
                     <Text style={styles.notificationBody} numberOfLines={2}>
                       {item.body}
                     </Text>
-                    <Text style={styles.notificationTime}>
-                      {formatTime(item.created_at)}
-                    </Text>
-                    {isActionableNotification(item.type) && (
-                      <View style={styles.actionHint}>
-                        <Text style={styles.actionHintText}>Tap to review request</Text>
-                        <MaterialCommunityIcons name="chevron-right" size={16} color={COLORS.accent} />
-                      </View>
-                    )}
+                    <View style={styles.notificationFooter}>
+                      <Text style={styles.notificationTime}>
+                        {formatTime(item.created_at)}
+                      </Text>
+                      {getActionLabel(item) && (
+                        <Text style={styles.actionLabel}>{getActionLabel(item)}</Text>
+                      )}
+                    </View>
                   </View>
+                  {item.read && (
+                    <TouchableOpacity 
+                      style={styles.deleteBtn}
+                      onPress={() => handleDeleteNotification(item.notification_id)}
+                    >
+                      <MaterialCommunityIcons name="close" size={18} color={COLORS.textMuted} />
+                    </TouchableOpacity>
+                  )}
                   {!item.read && <View style={styles.unreadDot} />}
                 </TouchableOpacity>
               )}
@@ -289,6 +399,74 @@ export default function NotificationBell() {
                 </View>
               }
             />
+          </View>
+        </View>
+      </Modal>
+
+      {/* Match Availability Modal */}
+      <Modal
+        visible={showMatchAvailabilityModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowMatchAvailabilityModal(false)}
+      >
+        <View style={styles.availabilityModalContainer}>
+          <View style={styles.availabilityModalContent}>
+            <View style={styles.availabilityModalHeader}>
+              <Text style={styles.availabilityModalTitle}>Set Your Availability</Text>
+              <TouchableOpacity onPress={() => setShowMatchAvailabilityModal(false)}>
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+            
+            {selectedMatchForAvailability && (
+              <View style={styles.matchDetails}>
+                <Text style={styles.matchTeams}>
+                  {selectedMatchForAvailability.home_team_name} vs {selectedMatchForAvailability.away_team_name}
+                </Text>
+                {selectedMatchForAvailability.date && (
+                  <Text style={styles.matchDateTime}>
+                    📅 {selectedMatchForAvailability.date} {selectedMatchForAvailability.time && `at ${selectedMatchForAvailability.time}`}
+                  </Text>
+                )}
+                {selectedMatchForAvailability.location && (
+                  <Text style={styles.matchLocation}>
+                    📍 {selectedMatchForAvailability.location}
+                  </Text>
+                )}
+                
+                <Text style={styles.availabilityQuestion}>Are you available for this match?</Text>
+                
+                <View style={styles.availabilityOptions}>
+                  <TouchableOpacity
+                    style={[styles.availabilityOption, styles.availableYes]}
+                    onPress={() => handleSetMatchAvailability(selectedMatchForAvailability.match_id, 'available')}
+                    disabled={loading}
+                  >
+                    <MaterialCommunityIcons name="check-circle" size={28} color={COLORS.white} />
+                    <Text style={styles.availabilityOptionText}>Yes, I'm In</Text>
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity
+                    style={[styles.availabilityOption, styles.availableMaybe]}
+                    onPress={() => handleSetMatchAvailability(selectedMatchForAvailability.match_id, 'maybe')}
+                    disabled={loading}
+                  >
+                    <MaterialCommunityIcons name="help-circle" size={28} color={COLORS.white} />
+                    <Text style={styles.availabilityOptionText}>Maybe</Text>
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity
+                    style={[styles.availabilityOption, styles.availableNo]}
+                    onPress={() => handleSetMatchAvailability(selectedMatchForAvailability.match_id, 'unavailable')}
+                    disabled={loading}
+                  >
+                    <MaterialCommunityIcons name="close-circle" size={28} color={COLORS.white} />
+                    <Text style={styles.availabilityOptionText}>Can't Make It</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
           </View>
         </View>
       </Modal>
@@ -479,17 +657,24 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: 12,
   },
-  markAllButton: {
-    paddingVertical: 4,
+  headerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
     paddingHorizontal: 12,
     backgroundColor: COLORS.surface,
     borderRadius: 8,
+    gap: 4,
   },
-  markAllText: {
+  headerButtonText: {
     color: COLORS.accent,
-    fontSize: 14,
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  clearButton: {
+    backgroundColor: COLORS.error + '20',
   },
   notificationItem: {
     flexDirection: 'row',
@@ -530,21 +715,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: 2,
   },
+  notificationFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 8,
+  },
   notificationTime: {
     color: COLORS.textMuted,
     fontSize: 12,
-    marginTop: 4,
   },
-  actionHint: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 8,
-    gap: 4,
-  },
-  actionHintText: {
+  actionLabel: {
     fontSize: 12,
     color: COLORS.accent,
-    fontWeight: '500',
+    fontWeight: '600',
+  },
+  deleteBtn: {
+    padding: 8,
+    marginLeft: 8,
   },
   unreadDot: {
     width: 8,
@@ -552,6 +740,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: COLORS.accent,
     alignSelf: 'center',
+    marginLeft: 8,
   },
   emptyContainer: {
     flex: 1,
@@ -563,6 +752,86 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     fontSize: 16,
     marginTop: 12,
+  },
+  // Match Availability Modal
+  availabilityModalContainer: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  availabilityModalContent: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    width: '100%',
+    maxWidth: 400,
+  },
+  availabilityModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  availabilityModalTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  matchDetails: {
+    padding: 20,
+  },
+  matchTeams: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  matchDateTime: {
+    fontSize: 14,
+    color: COLORS.accent,
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  matchLocation: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  availabilityQuestion: {
+    fontSize: 15,
+    color: COLORS.textMuted,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  availabilityOptions: {
+    gap: 12,
+  },
+  availabilityOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    borderRadius: 12,
+    gap: 10,
+  },
+  availableYes: {
+    backgroundColor: COLORS.success,
+  },
+  availableMaybe: {
+    backgroundColor: COLORS.warning,
+  },
+  availableNo: {
+    backgroundColor: COLORS.error,
+  },
+  availabilityOptionText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.white,
   },
   // Request Modal Styles
   requestModalContainer: {
