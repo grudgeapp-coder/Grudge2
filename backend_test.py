@@ -340,7 +340,7 @@ def test_match_management_features():
             
             # Verify match was updated and availabilities/assignments were reset
             time.sleep(1)
-            response = make_request("GET", f"/leagues/{league_data['league_id']}/seasons/{season_data['season_id']}/matches", 
+            response = make_request("GET", f"/seasons/{season_data['season_id']}/matches", 
                                   token=users[0]["token"])
             if response and response.status_code == 200:
                 updated_matches = response.json()
