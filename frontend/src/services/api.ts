@@ -322,6 +322,11 @@ export const matchesAPI = {
     return response.data;
   },
   
+  reschedule: async (matchId: string, data: { date: string; time: string; location?: string; reason?: string }) => {
+    const response = await api.post(`/matches/${matchId}/reschedule`, data);
+    return response.data;
+  },
+  
   updateAvailability: async (matchId: string, status: 'available' | 'maybe' | 'unavailable') => {
     const response = await api.post(`/matches/${matchId}/availability`, { status });
     return response.data;
@@ -344,6 +349,11 @@ export const matchesAPI = {
   
   confirmScore: async (matchId: string) => {
     const response = await api.post(`/matches/${matchId}/confirm-score`);
+    return response.data;
+  },
+  
+  getUserPendingAvailability: async () => {
+    const response = await api.get('/matches/pending-availability');
     return response.data;
   },
 };
