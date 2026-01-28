@@ -407,6 +407,9 @@ backend:
         - working: true
           agent: "testing"
           comment: "✅ LEAGUE-WIDE PRACTICE CREATION PASSED: Successfully created league-wide practice with is_league_wide=true and league_id parameters. All league members receive notifications with proper data structure including is_league_wide: true flag."
+        - working: true
+          agent: "testing"
+          comment: "🎉 E2E TEST COMPLETED SUCCESSFULLY! ✅ ALL 6 E2E TESTS PASSED (100% SUCCESS RATE): (1) SETUP - User Registration: Alice (alice_e2e@test.com) and Bob (bob_e2e@test.com) registered successfully with JWT tokens (2) SETUP - Team Creation: Team Alpha and Team Beta created successfully by respective users (3) SETUP - League Creation and Join: E2E Test League created with invite code IADYW62W, Team Beta successfully joined league after approval (4) LEAGUE-WIDE PRACTICE CREATION: Practice created with correct is_league_wide=true and league_id flags (5) NOTIFICATIONS VERIFICATION: Bob received league-wide practice notification with title 'League-Wide Practice Scheduled', proper body text, and data containing team_id, practice_id, league_id, and is_league_wide: true (6) CROSS-TEAM RSVP: Bob (Team Beta) successfully RSVP'd to Team Alpha's league-wide practice with correct team_id and team_name in attendee record (7) LEAGUE JOIN REQUESTS ENDPOINT: GET /api/leagues/{league_id}/join-requests returns empty list correctly after all requests processed. Complete end-to-end workflow validation successful - league-wide practice creation and notifications working perfectly!"
 
   - task: "League-Wide Practice Notifications API"
     implemented: true
@@ -422,6 +425,9 @@ backend:
         - working: true
           agent: "testing"
           comment: "✅ LEAGUE-WIDE NOTIFICATIONS PASSED: Bob (Team Beta) correctly received league-wide practice notification with title 'League-Wide Practice Scheduled', proper body text, and data containing team_id, practice_id, league_id, and is_league_wide: true. Notification system working perfectly for cross-team league communications."
+        - working: true
+          agent: "testing"
+          comment: "🎉 E2E NOTIFICATION TESTING VERIFIED! ✅ COMPREHENSIVE NOTIFICATION VALIDATION: User B received league-wide practice notification with is_league_wide: true in data field as required. Notification title: 'League-Wide Practice Scheduled', body: 'League practice/scrimmage on 2026-01-29 at 10:00 AM. Set your availability!', data: {'team_id': 'team_b160b2a44d32', 'practice_id': 'prac_c4e927c9b149', 'league_id': 'league_6acd744b37d9', 'is_league_wide': True}. All notification data fields verified to contain correct IDs for frontend navigation. Cross-team notification system working perfectly!"
 
   - task: "League-Wide Practice RSVP API"
     implemented: true
@@ -437,6 +443,9 @@ backend:
         - working: true
           agent: "testing"
           comment: "✅ LEAGUE-WIDE RSVP PASSED: Bob (Team Beta member) successfully RSVP'd to league-wide practice created by Team Alpha. RSVP data correctly includes user_id, name, status, team_id, and team_name fields. Cross-team practice participation working perfectly."
+        - working: true
+          agent: "testing"
+          comment: "🎉 E2E RSVP TESTING VERIFIED! ✅ CROSS-TEAM RSVP VALIDATION: Bob (Team Beta) successfully RSVP'd as 'going' to Team Alpha's league-wide practice. RSVP attendee record contains: User: Bob Player, Status: going, Team ID: team_4377e4f34802, Team Name: Team Beta. All required fields (user_id, name, status, team_id, team_name) present and correct. Cross-team practice participation working perfectly!"
 
   - task: "Get League-Wide Practices API"
     implemented: true
@@ -452,6 +461,9 @@ backend:
         - working: true
           agent: "testing"
           comment: "✅ GET LEAGUE PRACTICES PASSED: Successfully retrieved league-wide practices via GET /api/leagues/{league_id}/practices endpoint. Bob (Team Beta) can access league-wide practices created by other teams in the same league. Proper authorization and data filtering implemented."
+        - working: true
+          agent: "testing"
+          comment: "🎉 E2E LEAGUE PRACTICES ENDPOINT VERIFIED! ✅ GET LEAGUE PRACTICES VALIDATION: Successfully retrieved 1 league-wide practice via GET /api/leagues/{league_id}/practices endpoint. Bob (Team Beta) can access league-wide practices created by Team Alpha in the same league. Proper authorization, data filtering, and cross-team access working perfectly!"
 
 frontend:
   - task: "Splash Screen with Logo"
