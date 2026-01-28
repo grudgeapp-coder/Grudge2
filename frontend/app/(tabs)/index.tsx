@@ -225,6 +225,63 @@ export default function DashboardScreen() {
           </View>
         )}
 
+        {/* Pending Match Availability */}
+        {pendingAvailabilityMatches.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionTitleRow}>
+                <MaterialCommunityIcons name="alert-circle" size={20} color={COLORS.warning} />
+                <Text style={[styles.sectionTitle, { color: COLORS.warning }]}>Set Your Availability</Text>
+              </View>
+              <View style={styles.pendingBadge}>
+                <Text style={styles.pendingBadgeText}>{pendingAvailabilityMatches.length}</Text>
+              </View>
+            </View>
+            
+            {pendingAvailabilityMatches.map((match) => (
+              <View key={match.match_id} style={styles.availabilityCard}>
+                <View style={styles.availabilityMatchInfo}>
+                  <Text style={styles.availabilityMatchTeams}>
+                    {match.home_team_name} vs {match.away_team_name}
+                  </Text>
+                  <Text style={styles.availabilityMatchDate}>
+                    {match.date ? formatDate(match.date) : 'Date TBD'} {match.time ? `at ${match.time}` : ''}
+                  </Text>
+                  {match.location && (
+                    <Text style={styles.availabilityMatchLocation}>
+                      📍 {match.location}
+                    </Text>
+                  )}
+                </View>
+                <Text style={styles.availabilityPrompt}>Are you available?</Text>
+                <View style={styles.availabilityButtons}>
+                  <TouchableOpacity
+                    style={[styles.availabilityBtn, styles.availableBtnYes]}
+                    onPress={() => handleSetAvailability(match.match_id, 'available')}
+                  >
+                    <MaterialCommunityIcons name="check" size={18} color={COLORS.white} />
+                    <Text style={styles.availabilityBtnText}>Yes</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.availabilityBtn, styles.availableBtnMaybe]}
+                    onPress={() => handleSetAvailability(match.match_id, 'maybe')}
+                  >
+                    <MaterialCommunityIcons name="help" size={18} color={COLORS.white} />
+                    <Text style={styles.availabilityBtnText}>Maybe</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.availabilityBtn, styles.availableBtnNo]}
+                    onPress={() => handleSetAvailability(match.match_id, 'unavailable')}
+                  >
+                    <MaterialCommunityIcons name="close" size={18} color={COLORS.white} />
+                    <Text style={styles.availabilityBtnText}>No</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+
         {/* Upcoming Practices */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
