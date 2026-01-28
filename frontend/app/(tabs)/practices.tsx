@@ -71,6 +71,10 @@ export default function PracticesScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
   
+  // League state
+  const [leagues, setLeagues] = useState<League[]>([]);
+  const [isLeagueWide, setIsLeagueWide] = useState(false);
+  
   // Form state - now using Date objects for native pickers
   const [selectedDateObj, setSelectedDateObj] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(DATE_OPTIONS[0].value);
@@ -81,6 +85,16 @@ export default function PracticesScreen() {
   const [maxParticipants, setMaxParticipants] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
+
+  // Fetch leagues to check if team is in a league
+  const fetchLeagues = useCallback(async () => {
+    try {
+      const data = await leaguesAPI.getAll();
+      setLeagues(data);
+    } catch (error) {
+      console.error('Failed to fetch leagues:', error);
+    }
+  }, []);
 
   const fetchPractices = useCallback(async () => {
     if (!selectedTeam) return;
@@ -94,7 +108,8 @@ export default function PracticesScreen() {
 
   useEffect(() => {
     fetchPractices();
-  }, [fetchPractices]);
+    fetchLeagues();
+  }, [fetchPractices, fetchLeagues]);
 
   const onRefresh = async () => {
     setRefreshing(true);
