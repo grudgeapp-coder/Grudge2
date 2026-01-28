@@ -5,12 +5,14 @@ Simple test to debug DM endpoints
 
 import requests
 import json
+import time
 
 BASE_URL = "https://picklesquad.preview.emergentagent.com/api"
 
-# Register a test user
+# Register a test user with unique email
+timestamp = str(int(time.time()))
 response = requests.post(f"{BASE_URL}/auth/register", json={
-    "email": "debug.user@test.com",
+    "email": f"debug.user.{timestamp}@test.com",
     "password": "password123",
     "name": "Debug User"
 })
