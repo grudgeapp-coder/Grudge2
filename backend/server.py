@@ -1134,11 +1134,30 @@ async def rsvp_practice(practice_id: str, request: Request):
     if not practice:
         raise HTTPException(status_code=404, detail="Practice not found")
     
-    # Check if user is team member
-    team = await db.teams.find_one({"team_id": practice["team_id"]}, {"_id": 0})
-    is_member = any(m["user_id"] == user.user_id for m in team.get("members", []))
-    if not is_member:
-        raise HTTPException(status_code=403, detail="Not a team member")
+    # For league-wide practices, check if user is in any team in the league
+    if practice.get("is_league_wide") and practice.get("league_id"):
+        league = await db.leagues.find_one({"league_id": practice["league_id"]}, {"_id": 0})
+        if not league:
+            raise HTTPException(status_code=404, detail="League not found")
+        
+        # Find user's team in the league
+        user_team = None
+        for league_team in league.get("teams", []):
+            team_doc = await db.teams.find_one({"team_id": league_team["team_id"]}, {"_id": 0})
+            if team_doc and any(m["user_id"] == user.user_id for m in team_doc.get("members", [])):
+                user_team = team_doc
+                break
+        
+        if not user_team:
+            raise HTTPException(status_code=403, detail="Not a member of any league team")
+        
+        team = user_team  # Use this for the attendee info
+    else:
+        # Team practice - check if user is team member
+        team = await db.teams.find_one({"team_id": practice["team_id"]}, {"_id": 0})
+        is_member = any(m["user_id"] == user.user_id for m in team.get("members", []))
+        if not is_member:
+            raise HTTPException(status_code=403, detail="Not a team member")
     
     # Check max participants
     if status == "going" and practice.get("max_participants"):
@@ -1146,8 +1165,14 @@ async def rsvp_practice(practice_id: str, request: Request):
         if going_count >= practice["max_participants"]:
             raise HTTPException(status_code=400, detail="Practice is full")
     
-    # Update or add attendee
-    attendee = {"user_id": user.user_id, "name": user.name, "status": status}
+    # Create attendee with team info for league practices
+    attendee = {
+        "user_id": user.user_id, 
+        "name": user.name, 
+        "status": status,
+        "team_id": team["team_id"],
+        "team_name": team["name"]
+    }
     
     # Remove existing entry if any
     await db.practices.update_one(
