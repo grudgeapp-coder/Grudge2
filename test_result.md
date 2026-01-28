@@ -524,10 +524,7 @@ metadata:
   run_ui: false
 
 test_plan:
-  current_focus:
-    - "Test practice creation with location fields (venue name, address)"
-    - "Test add to calendar functionality for practices"
-    - "Test match result notifications to all league members"
+  current_focus: []
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
