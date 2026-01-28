@@ -2519,4 +2519,14 @@ const styles = StyleSheet.create({
   noJoinRequestsContainer: { alignItems: 'center', paddingVertical: 40 },
   noJoinRequestsText: { fontSize: 18, fontWeight: '600', color: COLORS.text, marginTop: 16 },
   noJoinRequestsSubtext: { fontSize: 14, color: COLORS.textMuted, textAlign: 'center', marginTop: 8, paddingHorizontal: 20 },
+  // Archived Seasons styles
+  archivedSeasonsToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12, marginHorizontal: 20, marginTop: 8, gap: 6 },
+  archivedSeasonsToggleText: { fontSize: 14, color: COLORS.textSecondary },
+  archivedSeasonsList: { paddingHorizontal: 20, marginBottom: 16 },
+  archivedSeasonCard: { backgroundColor: COLORS.surface, borderRadius: 12, padding: 16, marginBottom: 8 },
+  archivedSeasonHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  archivedSeasonName: { fontSize: 16, fontWeight: '600', color: COLORS.text },
+  archivedBadge: { backgroundColor: COLORS.textMuted + '30', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8 },
+  archivedBadgeText: { fontSize: 12, color: COLORS.textMuted, fontWeight: '500' },
+  archivedSeasonInfo: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4 },
 });
