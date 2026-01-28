@@ -798,6 +798,20 @@ const styles = StyleSheet.create({
     color: COLORS.accent,
     fontWeight: '600',
   },
+  duprBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.warning + '20',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    gap: 3,
+  },
+  duprText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.warning,
+  },
   memberBadges: {
     flexDirection: 'row',
     marginTop: 6,
