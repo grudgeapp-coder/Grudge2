@@ -59,8 +59,14 @@ def make_request(method, endpoint, data=None, headers=None, token=None):
             response = requests.delete(url, headers=req_headers, timeout=30)
         
         return response
+    except requests.exceptions.Timeout:
+        print(f"Request timeout for {method} {url}")
+        return None
+    except requests.exceptions.ConnectionError:
+        print(f"Connection error for {method} {url}")
+        return None
     except requests.exceptions.RequestException as e:
-        print(f"Request failed: {e}")
+        print(f"Request failed for {method} {url}: {e}")
         return None
 
 def test_match_management_features():
