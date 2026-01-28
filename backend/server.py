@@ -1075,8 +1075,47 @@ async def get_team_practices(team_id: str, request: Request):
     if not is_member:
         raise HTTPException(status_code=403, detail="Not a team member")
     
+    # Get team practices (non-league-wide)
     practices = await db.practices.find(
-        {"team_id": team_id},
+        {"team_id": team_id, "$or": [{"is_league_wide": False}, {"is_league_wide": {"$exists": False}}]},
+        {"_id": 0}
+    ).sort("date", 1).to_list(100)
+    
+    # Also get league-wide practices if team is in a league
+    if team.get("league_id"):
+        league_practices = await db.practices.find(
+            {"league_id": team["league_id"], "is_league_wide": True},
+            {"_id": 0}
+        ).sort("date", 1).to_list(100)
+        practices.extend(league_practices)
+        
+        # Sort combined list by date
+        practices.sort(key=lambda x: x.get("date", ""))
+    
+    return practices
+
+@api_router.get("/leagues/{league_id}/practices")
+async def get_league_practices(league_id: str, request: Request):
+    """Get all league-wide practices for a league"""
+    user = await require_auth(request)
+    
+    # Verify user is in a team in this league
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    # Check if user's team is in this league
+    user_teams = await db.teams.find(
+        {"members.user_id": user.user_id},
+        {"_id": 0}
+    ).to_list(100)
+    
+    is_in_league = any(t.get("league_id") == league_id for t in user_teams)
+    if not is_in_league:
+        raise HTTPException(status_code=403, detail="Not a member of this league")
+    
+    practices = await db.practices.find(
+        {"league_id": league_id, "is_league_wide": True},
         {"_id": 0}
     ).sort("date", 1).to_list(100)
     
