@@ -545,6 +545,9 @@ async def update_profile(request: Request):
     if "picture" in body:
         update_data["picture"] = body["picture"]
     
+    if "dupr_rating" in body:
+        update_data["dupr_rating"] = body["dupr_rating"]
+    
     if update_data:
         await db.users.update_one(
             {"user_id": user.user_id},
