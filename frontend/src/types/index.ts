@@ -58,6 +58,8 @@ export interface Practice {
   date: string;
   time: string;
   location: string;
+  location_name?: string | null;
+  location_address?: string | null;
   max_participants?: number | null;
   created_by: string;
   created_at: string;
