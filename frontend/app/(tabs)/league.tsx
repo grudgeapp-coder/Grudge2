@@ -26,7 +26,7 @@ import { League, Season, Match, LeagueTeam, TeamMember, PlayerAvailability, Matc
 import Button from '../../src/components/Button';
 import Input from '../../src/components/Input';
 
-// Generate date options for the next 90 days
+// Generate date options for the next 90 days (3 months)
 const generateDateOptions = () => {
   const options = [];
   const today = new Date();
@@ -41,12 +41,12 @@ const generateDateOptions = () => {
   return options;
 };
 
-// Generate time options in 30-minute increments
+// Generate time options in 30-minute increments (12am to 11:30pm - full 24 hours)
 const generateTimeOptions = () => {
   const options = [];
-  for (let hour = 6; hour <= 22; hour++) {
+  for (let hour = 0; hour < 24; hour++) {
     for (let min = 0; min < 60; min += 30) {
-      const hour12 = hour > 12 ? hour - 12 : hour === 0 ? 12 : hour;
+      const hour12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
       const ampm = hour >= 12 ? 'PM' : 'AM';
       const minStr = min.toString().padStart(2, '0');
       options.push({
