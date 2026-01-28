@@ -226,6 +226,40 @@ export default function LeagueScreen() {
     setRefreshing(false);
   };
 
+  // Fetch league join requests (for league managers)
+  const fetchLeagueJoinRequests = useCallback(async () => {
+    if (!selectedLeague || !isLeagueManager) return;
+    try {
+      const requests = await leaguesAPI.getJoinRequests(selectedLeague.league_id);
+      setLeagueJoinRequests(requests.filter((r: any) => r.status === 'pending'));
+    } catch (error) {
+      console.error('Failed to fetch league join requests:', error);
+    }
+  }, [selectedLeague, isLeagueManager]);
+
+  // Handle responding to league join request
+  const handleRespondToLeagueJoinRequest = async (requestId: string, action: 'approve' | 'deny') => {
+    if (!selectedLeague) return;
+    
+    setLoading(true);
+    try {
+      await leaguesAPI.respondToJoinRequest(selectedLeague.league_id, requestId, action);
+      await fetchLeagueJoinRequests();
+      await fetchLeagues();
+      Alert.alert('Success', action === 'approve' ? 'Team has been added to the league!' : 'Request denied');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to process request');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Open league join requests modal
+  const openLeagueJoinRequestsModal = async () => {
+    await fetchLeagueJoinRequests();
+    setShowLeagueJoinRequestsModal(true);
+  };
+
   const handleCreateLeague = async () => {
     if (!leagueName.trim()) {
       Alert.alert('Error', 'Please enter a league name');
