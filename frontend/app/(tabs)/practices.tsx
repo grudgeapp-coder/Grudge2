@@ -624,17 +624,43 @@ export default function PracticesScreen() {
         </View>
       </Modal>
 
-      {/* Native Date Picker */}
-      {showDatePicker && (
-        <Modal visible={showDatePicker} transparent animationType="fade">
-          <View style={styles.nativePickerOverlay}>
-            <View style={styles.nativePickerContainer}>
-              <View style={styles.nativePickerHeader}>
-                <Text style={styles.nativePickerTitle}>Select Date</Text>
-                <TouchableOpacity onPress={() => setShowDatePicker(false)}>
-                  <Text style={styles.nativePickerDone}>Done</Text>
-                </TouchableOpacity>
-              </View>
+      {/* Date Picker Modal - Works on all platforms including web */}
+      <Modal visible={showDatePicker} transparent animationType="fade">
+        <View style={styles.nativePickerOverlay}>
+          <View style={styles.nativePickerContainer}>
+            <View style={styles.nativePickerHeader}>
+              <Text style={styles.nativePickerTitle}>Select Date</Text>
+              <TouchableOpacity onPress={() => setShowDatePicker(false)}>
+                <Text style={styles.nativePickerDone}>Done</Text>
+              </TouchableOpacity>
+            </View>
+            {Platform.OS === 'web' ? (
+              <ScrollView style={styles.pickerScrollView}>
+                {DATE_OPTIONS.map((option) => (
+                  <TouchableOpacity
+                    key={option.value}
+                    style={[
+                      styles.pickerOption,
+                      selectedDate === option.value && styles.pickerOptionSelected,
+                    ]}
+                    onPress={() => {
+                      setSelectedDate(option.value);
+                      const [year, month, day] = option.value.split('-').map(Number);
+                      setSelectedDateObj(new Date(year, month - 1, day));
+                      setShowDatePicker(false);
+                    }}
+                  >
+                    <Text style={[
+                      styles.pickerOptionText,
+                      selectedDate === option.value && styles.pickerOptionTextSelected,
+                    ]}>{option.label}</Text>
+                    {selectedDate === option.value && (
+                      <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
+                    )}
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            ) : (
               <DateTimePicker
                 value={selectedDateObj}
                 mode="date"
@@ -644,22 +670,46 @@ export default function PracticesScreen() {
                 textColor={COLORS.text}
                 themeVariant="dark"
               />
-            </View>
+            )}
           </View>
-        </Modal>
-      )}
+        </View>
+      </Modal>
 
-      {/* Native Time Picker */}
-      {showTimePicker && (
-        <Modal visible={showTimePicker} transparent animationType="fade">
-          <View style={styles.nativePickerOverlay}>
-            <View style={styles.nativePickerContainer}>
-              <View style={styles.nativePickerHeader}>
-                <Text style={styles.nativePickerTitle}>Select Time</Text>
-                <TouchableOpacity onPress={() => setShowTimePicker(false)}>
-                  <Text style={styles.nativePickerDone}>Done</Text>
-                </TouchableOpacity>
-              </View>
+      {/* Time Picker Modal - Works on all platforms including web */}
+      <Modal visible={showTimePicker} transparent animationType="fade">
+        <View style={styles.nativePickerOverlay}>
+          <View style={styles.nativePickerContainer}>
+            <View style={styles.nativePickerHeader}>
+              <Text style={styles.nativePickerTitle}>Select Time</Text>
+              <TouchableOpacity onPress={() => setShowTimePicker(false)}>
+                <Text style={styles.nativePickerDone}>Done</Text>
+              </TouchableOpacity>
+            </View>
+            {Platform.OS === 'web' ? (
+              <ScrollView style={styles.pickerScrollView}>
+                {TIME_OPTIONS.map((option) => (
+                  <TouchableOpacity
+                    key={option.value}
+                    style={[
+                      styles.pickerOption,
+                      selectedTime === option.value && styles.pickerOptionSelected,
+                    ]}
+                    onPress={() => {
+                      setSelectedTime(option.value);
+                      setShowTimePicker(false);
+                    }}
+                  >
+                    <Text style={[
+                      styles.pickerOptionText,
+                      selectedTime === option.value && styles.pickerOptionTextSelected,
+                    ]}>{option.label}</Text>
+                    {selectedTime === option.value && (
+                      <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
+                    )}
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            ) : (
               <DateTimePicker
                 value={selectedDateObj}
                 mode="time"
@@ -668,10 +718,10 @@ export default function PracticesScreen() {
                 textColor={COLORS.text}
                 themeVariant="dark"
               />
-            </View>
+            )}
           </View>
-        </Modal>
-      )}
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
