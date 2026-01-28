@@ -1224,6 +1224,20 @@ export default function LeagueScreen() {
               <MaterialCommunityIcons name="content-copy" size={18} color={COLORS.accent} />
             </TouchableOpacity>
           )}
+          {isLeagueManager && (
+            <TouchableOpacity 
+              style={styles.joinRequestsButton}
+              onPress={openLeagueJoinRequestsModal}
+            >
+              <MaterialCommunityIcons name="account-plus" size={20} color={COLORS.accent} />
+              <Text style={styles.joinRequestsButtonText}>Pending Join Requests</Text>
+              {leagueJoinRequests.length > 0 && (
+                <View style={styles.requestsBadge}>
+                  <Text style={styles.requestsBadgeText}>{leagueJoinRequests.length}</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Season Info */}
