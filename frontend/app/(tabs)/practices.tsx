@@ -540,94 +540,141 @@ export default function PracticesScreen() {
       {/* Create Practice Modal */}
       <Modal visible={showCreateModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Schedule Practice</Text>
-            
-            {/* Date Picker */}
-            <Text style={styles.inputLabel}>Date</Text>
-            <TouchableOpacity
-              style={styles.pickerButton}
-              onPress={() => setShowDatePicker(true)}
-            >
-              <MaterialCommunityIcons name="calendar" size={20} color={COLORS.accent} />
-              <Text style={styles.pickerButtonText}>{getSelectedDateLabel()}</Text>
-              <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
-            </TouchableOpacity>
-            
-            {/* Time Picker */}
-            <Text style={styles.inputLabel}>Time</Text>
-            <TouchableOpacity
-              style={styles.pickerButton}
-              onPress={() => setShowTimePicker(true)}
-            >
-              <MaterialCommunityIcons name="clock" size={20} color={COLORS.accent} />
-              <Text style={styles.pickerButtonText}>{selectedTime}</Text>
-              <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
-            </TouchableOpacity>
-            
-            <Input
-              label="Location"
-              placeholder="Enter location"
-              value={location}
-              onChangeText={setLocation}
-              leftIcon={<MaterialCommunityIcons name="map-marker" size={20} color={COLORS.textMuted} />}
-            />
-            
-            <Input
-              label="Max Participants (optional)"
-              placeholder="Leave empty for unlimited"
-              value={maxParticipants}
-              onChangeText={setMaxParticipants}
-              keyboardType="number-pad"
-              leftIcon={<MaterialCommunityIcons name="account-group" size={20} color={COLORS.textMuted} />}
-            />
-            
-            <View style={styles.modalButtons}>
-              <Button
-                title="Cancel"
-                onPress={() => {
-                  setShowCreateModal(false);
-                  resetForm();
+          <ScrollView>
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>Schedule Practice</Text>
+              
+              {/* Date Picker - Native */}
+              <Text style={styles.inputLabel}>Date</Text>
+              <TouchableOpacity
+                style={styles.pickerButton}
+                onPress={() => setShowDatePicker(true)}
+              >
+                <MaterialCommunityIcons name="calendar" size={20} color={COLORS.accent} />
+                <Text style={styles.pickerButtonText}>{formatSelectedDate()}</Text>
+                <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
+              </TouchableOpacity>
+              
+              {/* Time Picker */}
+              <Text style={styles.inputLabel}>Time</Text>
+              <TouchableOpacity
+                style={styles.pickerButton}
+                onPress={() => setShowTimePicker(true)}
+              >
+                <MaterialCommunityIcons name="clock" size={20} color={COLORS.accent} />
+                <Text style={styles.pickerButtonText}>{selectedTime}</Text>
+                <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
+              </TouchableOpacity>
+              
+              <Input
+                label="Venue/Location Name"
+                placeholder="e.g., Central Park Courts"
+                value={locationName}
+                onChangeText={setLocationName}
+                leftIcon={<MaterialCommunityIcons name="store" size={20} color={COLORS.textMuted} />}
+              />
+              
+              <Input
+                label="Address (for Maps)"
+                placeholder="e.g., 123 Main St, City, State"
+                value={locationAddress}
+                onChangeText={(text) => {
+                  setLocationAddress(text);
+                  if (!location) setLocation(text);
                 }}
-                variant="secondary"
-                style={{ flex: 1, marginRight: 8 }}
+                leftIcon={<MaterialCommunityIcons name="map-marker" size={20} color={COLORS.textMuted} />}
               />
-              <Button
-                title="Create"
-                onPress={handleCreatePractice}
-                loading={loading}
-                style={{ flex: 1, marginLeft: 8 }}
+              
+              <Input
+                label="Location Notes (optional)"
+                placeholder="e.g., Courts 3 & 4, near parking lot"
+                value={location}
+                onChangeText={setLocation}
+                leftIcon={<MaterialCommunityIcons name="information" size={20} color={COLORS.textMuted} />}
               />
+              
+              <Input
+                label="Max Participants (optional)"
+                placeholder="Leave empty for unlimited"
+                value={maxParticipants}
+                onChangeText={setMaxParticipants}
+                keyboardType="number-pad"
+                leftIcon={<MaterialCommunityIcons name="account-group" size={20} color={COLORS.textMuted} />}
+              />
+              
+              <View style={styles.modalButtons}>
+                <Button
+                  title="Cancel"
+                  onPress={() => {
+                    setShowCreateModal(false);
+                    resetForm();
+                  }}
+                  variant="secondary"
+                  style={{ flex: 1, marginRight: 8 }}
+                />
+                <Button
+                  title="Create"
+                  onPress={handleCreatePractice}
+                  loading={loading}
+                  style={{ flex: 1, marginLeft: 8 }}
+                />
+              </View>
             </View>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
 
-      {/* Date Selection Modal */}
-      <Modal visible={showDatePicker} transparent animationType="fade">
-        <TouchableOpacity 
-          style={styles.pickerModalOverlay}
-          activeOpacity={1}
-          onPress={() => setShowDatePicker(false)}
-        >
-          <View style={styles.pickerModalContent}>
-            <Text style={styles.pickerModalTitle}>Select Date</Text>
-            <ScrollView style={styles.pickerScrollView}>
-              {DATE_OPTIONS.map((option) => (
-                <TouchableOpacity
-                  key={option.value}
-                  style={[
-                    styles.pickerOption,
-                    selectedDate === option.value && styles.pickerOptionSelected,
-                  ]}
-                  onPress={() => {
-                    setSelectedDate(option.value);
-                    setShowDatePicker(false);
-                  }}
-                >
-                  <Text style={[
-                    styles.pickerOptionText,
-                    selectedDate === option.value && styles.pickerOptionTextSelected,
+      {/* Native Date Picker */}
+      {showDatePicker && (
+        <Modal visible={showDatePicker} transparent animationType="fade">
+          <View style={styles.nativePickerOverlay}>
+            <View style={styles.nativePickerContainer}>
+              <View style={styles.nativePickerHeader}>
+                <Text style={styles.nativePickerTitle}>Select Date</Text>
+                <TouchableOpacity onPress={() => setShowDatePicker(false)}>
+                  <Text style={styles.nativePickerDone}>Done</Text>
+                </TouchableOpacity>
+              </View>
+              <DateTimePicker
+                value={selectedDateObj}
+                mode="date"
+                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                onChange={onDateChange}
+                minimumDate={new Date()}
+                textColor={COLORS.text}
+                themeVariant="dark"
+              />
+            </View>
+          </View>
+        </Modal>
+      )}
+
+      {/* Native Time Picker */}
+      {showTimePicker && (
+        <Modal visible={showTimePicker} transparent animationType="fade">
+          <View style={styles.nativePickerOverlay}>
+            <View style={styles.nativePickerContainer}>
+              <View style={styles.nativePickerHeader}>
+                <Text style={styles.nativePickerTitle}>Select Time</Text>
+                <TouchableOpacity onPress={() => setShowTimePicker(false)}>
+                  <Text style={styles.nativePickerDone}>Done</Text>
+                </TouchableOpacity>
+              </View>
+              <DateTimePicker
+                value={selectedDateObj}
+                mode="time"
+                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                onChange={onTimeChange}
+                textColor={COLORS.text}
+                themeVariant="dark"
+              />
+            </View>
+          </View>
+        </Modal>
+      )}
+    </SafeAreaView>
+  );
+}
                   ]}>{option.label}</Text>
                   {selectedDate === option.value && (
                     <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
