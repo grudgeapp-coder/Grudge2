@@ -525,16 +525,16 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Test DUPR rating in registration, profile update, and team member data"
-    - "Test profile picture propagation to all teams"
-    - "Test new chat endpoints: DM, practice attendee chat, users list for DM"
+    - "Test practice creation with location fields (venue name, address)"
+    - "Test add to calendar functionality for practices"
+    - "Test match result notifications to all league members"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
 agent_communication:
     - agent: "main"
-      message: "NEW FEATURES IMPLEMENTED: (1) DUPR Rating - Users can set DUPR during registration and edit in profile settings. DUPR appears on roster next to names (hidden if not set). (2) Profile Picture Propagation - Already implemented, profile changes propagate to all team memberships. (3) Enhanced Chat - Added DM endpoints, practice attendee-only chat, and user listing for DM selection. ENDPOINTS TO TEST: POST /api/auth/register (with dupr_rating), PUT /api/auth/profile (with dupr_rating), GET /api/chats/dm/{other_user_id}, POST /api/chats/dm/{other_user_id}/messages, GET /api/chats/dm-list, GET /api/chats/practice/{practice_id}/attendees, POST /api/chats/practice/{practice_id}/attendees/messages, GET /api/users/team/{team_id}, GET /api/users/league/{league_id}"
+      message: "LOCATION, CALENDAR, AND NOTIFICATION FEATURES IMPLEMENTED: (1) LOCATION: Practices now support venue name (location_name) and address (location_address) for maps integration. Tapping location opens Google Maps/Apple Maps. (2) CALENDAR: 'Add to Calendar' button appears for attending users on practice details. Uses expo-calendar to add events to native calendar. (3) DATE/TIME PICKERS: Native date and time pickers replace manual text input for better UX. (4) MATCH RESULT NOTIFICATIONS: When match scores are confirmed, ALL league members (not just teams involved) receive notifications. ENDPOINTS MODIFIED: POST /api/teams/{team_id}/practices now accepts location_name and location_address. POST /api/matches/{match_id}/confirm-score now notifies all league members."
     - agent: "testing"
       message: "🎉 NEW ENDPOINTS TESTING COMPLETED SUCCESSFULLY! ✅ ALL 4 NEW ENDPOINTS WORKING PERFECTLY: (1) GET /api/teams/{team_id}/roster - Successfully returns roster for teams in same league, correctly blocks access with 403 for users not in same league. (2) GET /api/leagues/{league_id}/managers - Returns manager names with user_id and name fields as expected. (3) POST /api/leagues with team_id - League creation now accepts team_id parameter and creates league for specified team. (4) PUT /api/auth/profile - Profile updates (name/picture) correctly propagate to all team memberships. All endpoints require proper authentication and handle edge cases correctly. Comprehensive testing with 3 users, 3 teams, league creation, join requests, and cross-team access validation completed successfully. 9/9 tests passed (100% success rate)."
     - agent: "testing"
