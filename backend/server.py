@@ -90,6 +90,7 @@ class TeamMember(BaseModel):
     role: str = "Player"  # Captain, Co-Captain, Coach, Player, Coordinator
     is_admin: bool = False
     joined_at: datetime
+    dupr_rating: Optional[float] = None
 
 class Team(BaseModel):
     team_id: str
