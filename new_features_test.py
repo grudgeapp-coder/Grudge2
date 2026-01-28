@@ -113,16 +113,26 @@ class TestRunner:
         
         if response.status_code == 200:
             user_data = response.json()
-            if "dupr_rating" in user_data or user_data.get("dupr_rating") == 4.5:
-                self.log_test("User registration with DUPR rating", True, f"User registered with DUPR: {user_data}")
-                self.users["alice_dupr"] = {
-                    "email": "alice.dupr@test.com",
-                    "token": user_data.get("session_token"),
-                    "user_id": user_data.get("user_id"),
-                    "name": "Alice DUPR Player"
-                }
+            # Store user data regardless, we'll check DUPR via profile endpoint
+            self.users["alice_dupr"] = {
+                "email": "alice.dupr@test.com",
+                "token": user_data.get("session_token"),
+                "user_id": user_data.get("user_id"),
+                "name": "Alice DUPR Player"
+            }
+            
+            # Check if DUPR is stored by getting profile
+            self.set_auth_header(user_data.get("session_token"))
+            profile_response = self.session.get(f"{BASE_URL}/auth/me")
+            
+            if profile_response.status_code == 200:
+                profile_data = profile_response.json()
+                if profile_data.get("dupr_rating") == 4.5:
+                    self.log_test("User registration with DUPR rating", True, f"User registered with DUPR: {profile_data.get('dupr_rating')}")
+                else:
+                    self.log_test("User registration with DUPR rating", False, f"DUPR not stored correctly: {profile_data}")
             else:
-                self.log_test("User registration with DUPR rating", False, f"DUPR rating not in response: {user_data}")
+                self.log_test("User registration with DUPR rating", False, f"Could not verify DUPR via profile: {profile_response.status_code}")
         else:
             self.log_test("User registration with DUPR rating", False, f"Registration failed: {response.status_code} - {response.text}")
 
