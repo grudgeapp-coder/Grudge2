@@ -152,7 +152,9 @@ export const practicesAPI = {
     location: string; 
     location_name?: string;
     location_address?: string;
-    max_participants?: number 
+    max_participants?: number;
+    is_league_wide?: boolean;
+    league_id?: string;
   }) => {
     const response = await api.post(`/teams/${teamId}/practices`, data);
     return response.data;
@@ -160,6 +162,11 @@ export const practicesAPI = {
   
   getAll: async (teamId: string) => {
     const response = await api.get(`/teams/${teamId}/practices`);
+    return response.data;
+  },
+  
+  getLeaguePractices: async (leagueId: string) => {
+    const response = await api.get(`/leagues/${leagueId}/practices`);
     return response.data;
   },
   
