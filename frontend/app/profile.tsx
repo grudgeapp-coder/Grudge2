@@ -77,10 +77,12 @@ export default function ProfileScreen() {
 
     setLoading(true);
     try {
+      const duprValue = duprRating ? parseFloat(duprRating) : null;
       await api.put('/auth/profile', {
         name: name.trim(),
         phone: phone.trim() || null,
         picture: profileImage,
+        dupr_rating: duprValue,
       });
       
       await refreshUser();
