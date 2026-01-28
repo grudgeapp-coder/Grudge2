@@ -70,10 +70,13 @@ export default function PracticesScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
   
-  // Form state
+  // Form state - now using Date objects for native pickers
+  const [selectedDateObj, setSelectedDateObj] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(DATE_OPTIONS[0].value);
   const [selectedTime, setSelectedTime] = useState(TIME_OPTIONS[8].value); // Default 10:00 AM
   const [location, setLocation] = useState('');
+  const [locationName, setLocationName] = useState('');
+  const [locationAddress, setLocationAddress] = useState('');
   const [maxParticipants, setMaxParticipants] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
@@ -98,6 +101,98 @@ export default function PracticesScreen() {
     setRefreshing(false);
   };
 
+  // Handle native date picker change
+  const onDateChange = (event: any, date?: Date) => {
+    if (Platform.OS === 'android') {
+      setShowDatePicker(false);
+    }
+    if (date) {
+      setSelectedDateObj(date);
+      setSelectedDate(date.toISOString().split('T')[0]);
+    }
+  };
+
+  // Handle native time picker change
+  const onTimeChange = (event: any, date?: Date) => {
+    if (Platform.OS === 'android') {
+      setShowTimePicker(false);
+    }
+    if (date) {
+      const hours = date.getHours();
+      const minutes = date.getMinutes();
+      const hour12 = hours > 12 ? hours - 12 : hours === 0 ? 12 : hours;
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      const timeStr = `${hour12}:${minutes.toString().padStart(2, '0')} ${ampm}`;
+      setSelectedTime(timeStr);
+      setSelectedDateObj(prev => {
+        const newDate = new Date(prev);
+        newDate.setHours(hours, minutes);
+        return newDate;
+      });
+    }
+  };
+
+  // Open location in maps
+  const openInMaps = (address: string) => {
+    const encodedAddress = encodeURIComponent(address);
+    const url = Platform.select({
+      ios: `maps:0,0?q=${encodedAddress}`,
+      android: `geo:0,0?q=${encodedAddress}`,
+      default: `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`,
+    });
+    Linking.openURL(url);
+  };
+
+  // Add practice to calendar
+  const addToCalendar = async (practice: Practice) => {
+    try {
+      const { status } = await Calendar.requestCalendarPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Required', 'Calendar access is needed to add events');
+        return;
+      }
+
+      const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
+      const defaultCalendar = calendars.find(c => c.allowsModifications) || calendars[0];
+      
+      if (!defaultCalendar) {
+        Alert.alert('Error', 'No calendar found on this device');
+        return;
+      }
+
+      // Parse practice date and time
+      const [datePart] = practice.date.split('T');
+      const [year, month, day] = datePart.split('-').map(Number);
+      
+      // Parse time like "10:00 AM"
+      const timeMatch = practice.time.match(/(\d+):(\d+)\s*(AM|PM)/i);
+      let hours = 10, minutes = 0;
+      if (timeMatch) {
+        hours = parseInt(timeMatch[1]);
+        minutes = parseInt(timeMatch[2]);
+        if (timeMatch[3].toUpperCase() === 'PM' && hours !== 12) hours += 12;
+        if (timeMatch[3].toUpperCase() === 'AM' && hours === 12) hours = 0;
+      }
+
+      const startDate = new Date(year, month - 1, day, hours, minutes);
+      const endDate = new Date(startDate.getTime() + 90 * 60 * 1000); // 1.5 hours
+
+      await Calendar.createEventAsync(defaultCalendar.id, {
+        title: `${selectedTeam?.name || 'Team'} Practice`,
+        startDate,
+        endDate,
+        location: practice.location_address || practice.location_name || practice.location,
+        notes: `Practice for ${selectedTeam?.name}`,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+
+      Alert.alert('Success', 'Practice added to your calendar!');
+    } catch (error) {
+      console.error('Calendar error:', error);
+      Alert.alert('Error', 'Failed to add event to calendar');
+    }
+  };
+
   const handleCreatePractice = async () => {
     if (!selectedTeam || !location.trim()) {
       Alert.alert('Error', 'Please enter a location');
@@ -110,6 +205,8 @@ export default function PracticesScreen() {
         date: selectedDate,
         time: selectedTime,
         location: location.trim(),
+        location_name: locationName.trim() || undefined,
+        location_address: locationAddress.trim() || undefined,
         max_participants: maxParticipants ? parseInt(maxParticipants) : undefined,
       });
       
