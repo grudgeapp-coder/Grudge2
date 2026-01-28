@@ -1299,22 +1299,147 @@ export default function LeagueScreen() {
       {/* Schedule Match Modal */}
       <Modal visible={showScheduleModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Schedule Match</Text>
-            {selectedMatch && (
-              <Text style={styles.scheduleMatchTeams}>
-                {selectedMatch.home_team_name} vs {selectedMatch.away_team_name}
-              </Text>
-            )}
-            
-            <Input label="Date (YYYY-MM-DD)" placeholder="2025-02-15" value={scheduleDate} onChangeText={setScheduleDate} />
-            <Input label="Time" placeholder="6:00 PM" value={scheduleTime} onChangeText={setScheduleTime} />
-            <Input label="Location" placeholder="Court name/address" value={scheduleLocation} onChangeText={setScheduleLocation} />
-            
-            <View style={styles.modalButtons}>
-              <Button title="Cancel" onPress={() => { setShowScheduleModal(false); resetScheduleForm(); }} variant="secondary" style={{ flex: 1, marginRight: 8 }} />
-              <Button title="Save" onPress={handleScheduleMatch} loading={loading} style={{ flex: 1, marginLeft: 8 }} />
+          <ScrollView>
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>Schedule Match</Text>
+              {selectedMatch && (
+                <Text style={styles.scheduleMatchTeams}>
+                  {selectedMatch.home_team_name} vs {selectedMatch.away_team_name}
+                </Text>
+              )}
+              
+              {/* Date Picker */}
+              <Text style={styles.scheduleInputLabel}>Date</Text>
+              <TouchableOpacity
+                style={styles.schedulePickerButton}
+                onPress={() => setShowMatchDatePicker(true)}
+              >
+                <MaterialCommunityIcons name="calendar" size={20} color={COLORS.accent} />
+                <Text style={styles.schedulePickerButtonText}>
+                  {scheduleDate ? getFormattedDate(scheduleDate) : 'Select Date'}
+                </Text>
+                <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
+              </TouchableOpacity>
+              
+              {/* Time Picker */}
+              <Text style={styles.scheduleInputLabel}>Time</Text>
+              <TouchableOpacity
+                style={styles.schedulePickerButton}
+                onPress={() => setShowMatchTimePicker(true)}
+              >
+                <MaterialCommunityIcons name="clock" size={20} color={COLORS.accent} />
+                <Text style={styles.schedulePickerButtonText}>
+                  {scheduleTime || 'Select Time'}
+                </Text>
+                <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
+              </TouchableOpacity>
+              
+              <Input 
+                label="Venue Name" 
+                placeholder="e.g., Central Park Courts" 
+                value={scheduleLocationName} 
+                onChangeText={setScheduleLocationName} 
+                leftIcon={<MaterialCommunityIcons name="store" size={20} color={COLORS.textMuted} />}
+              />
+              
+              <Input 
+                label="Address (for Maps)" 
+                placeholder="e.g., 123 Main St, City, State" 
+                value={scheduleLocationAddress} 
+                onChangeText={(text) => {
+                  setScheduleLocationAddress(text);
+                  if (!scheduleLocation) setScheduleLocation(text);
+                }} 
+                leftIcon={<MaterialCommunityIcons name="map-marker" size={20} color={COLORS.textMuted} />}
+              />
+              
+              <Input 
+                label="Additional Notes" 
+                placeholder="e.g., Courts 5-8" 
+                value={scheduleLocation} 
+                onChangeText={setScheduleLocation} 
+                leftIcon={<MaterialCommunityIcons name="information" size={20} color={COLORS.textMuted} />}
+              />
+              
+              <View style={styles.modalButtons}>
+                <Button title="Cancel" onPress={() => { setShowScheduleModal(false); resetScheduleForm(); }} variant="secondary" style={{ flex: 1, marginRight: 8 }} />
+                <Button title="Save" onPress={handleScheduleMatch} loading={loading} style={{ flex: 1, marginLeft: 8 }} />
+              </View>
             </View>
+          </ScrollView>
+        </View>
+      </Modal>
+
+      {/* Match Date Picker Modal */}
+      <Modal visible={showMatchDatePicker} transparent animationType="fade">
+        <View style={styles.pickerModalOverlay}>
+          <View style={styles.pickerModalContainer}>
+            <View style={styles.pickerModalHeader}>
+              <Text style={styles.pickerModalTitle}>Select Date</Text>
+              <TouchableOpacity onPress={() => setShowMatchDatePicker(false)}>
+                <Text style={styles.pickerModalDone}>Done</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.pickerScrollView}>
+              {DATE_OPTIONS.map((option) => (
+                <TouchableOpacity
+                  key={option.value}
+                  style={[
+                    styles.pickerOption,
+                    scheduleDate === option.value && styles.pickerOptionSelected,
+                  ]}
+                  onPress={() => {
+                    setScheduleDate(option.value);
+                    setShowMatchDatePicker(false);
+                  }}
+                >
+                  <Text style={[
+                    styles.pickerOptionText,
+                    scheduleDate === option.value && styles.pickerOptionTextSelected,
+                  ]}>{option.label}</Text>
+                  {scheduleDate === option.value && (
+                    <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Match Time Picker Modal */}
+      <Modal visible={showMatchTimePicker} transparent animationType="fade">
+        <View style={styles.pickerModalOverlay}>
+          <View style={styles.pickerModalContainer}>
+            <View style={styles.pickerModalHeader}>
+              <Text style={styles.pickerModalTitle}>Select Time</Text>
+              <TouchableOpacity onPress={() => setShowMatchTimePicker(false)}>
+                <Text style={styles.pickerModalDone}>Done</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.pickerScrollView}>
+              {TIME_OPTIONS.map((option) => (
+                <TouchableOpacity
+                  key={option.value}
+                  style={[
+                    styles.pickerOption,
+                    scheduleTime === option.value && styles.pickerOptionSelected,
+                  ]}
+                  onPress={() => {
+                    setScheduleTime(option.value);
+                    setShowMatchTimePicker(false);
+                  }}
+                >
+                  <Text style={[
+                    styles.pickerOptionText,
+                    scheduleTime === option.value && styles.pickerOptionTextSelected,
+                  ]}>{option.label}</Text>
+                  {scheduleTime === option.value && (
+                    <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </View>
         </View>
       </Modal>
