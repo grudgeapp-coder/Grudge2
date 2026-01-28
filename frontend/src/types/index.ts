@@ -50,6 +50,8 @@ export interface PracticeAttendee {
   user_id: string;
   name: string;
   status: 'going' | 'not_going';
+  team_id?: string;
+  team_name?: string;
 }
 
 export interface Practice {
@@ -64,6 +66,8 @@ export interface Practice {
   created_by: string;
   created_at: string;
   attendees: PracticeAttendee[];
+  is_league_wide?: boolean;
+  league_id?: string | null;
 }
 
 export interface ChatMessage {
