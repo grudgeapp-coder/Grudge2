@@ -1093,6 +1093,146 @@ async def rsvp_practice(practice_id: str, request: Request):
 
 # ==================== CHAT ROUTES ====================
 
+# DM (Direct Message) routes - must come before generic chat routes to avoid conflicts
+@api_router.get("/chats/dm/{other_user_id}")
+async def get_direct_message_chat(other_user_id: str, request: Request):
+    """Get or create a direct message chat between two users"""
+    user = await require_auth(request)
+    
+    # Create a consistent reference_id for the DM (sorted user IDs)
+    user_ids = sorted([user.user_id, other_user_id])
+    reference_id = f"dm_{user_ids[0]}_{user_ids[1]}"
+    
+    chat = await db.chats.find_one(
+        {"chat_type": "dm", "reference_id": reference_id},
+        {"_id": 0}
+    )
+    
+    if not chat:
+        # Verify other user exists
+        other_user = await db.users.find_one({"user_id": other_user_id}, {"_id": 0})
+        if not other_user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Create new DM chat
+        chat = {
+            "chat_id": generate_id("chat_"),
+            "chat_type": "dm",
+            "reference_id": reference_id,
+            "team_ids": [],
+            "participants": [user.user_id, other_user_id],
+            "messages": []
+        }
+        await db.chats.insert_one(chat)
+        chat.pop("_id", None)
+    
+    return chat
+
+@api_router.post("/chats/dm/{other_user_id}/messages")
+async def send_direct_message(other_user_id: str, request: Request):
+    """Send a direct message to another user"""
+    user = await require_auth(request)
+    body = await request.json()
+    content = body.get("content")
+    
+    if not content or not content.strip():
+        raise HTTPException(status_code=400, detail="Message content required")
+    
+    # Create a consistent reference_id for the DM (sorted user IDs)
+    user_ids = sorted([user.user_id, other_user_id])
+    reference_id = f"dm_{user_ids[0]}_{user_ids[1]}"
+    
+    chat = await db.chats.find_one(
+        {"chat_type": "dm", "reference_id": reference_id},
+        {"_id": 0}
+    )
+    
+    if not chat:
+        # Create new DM chat
+        other_user = await db.users.find_one({"user_id": other_user_id}, {"_id": 0})
+        if not other_user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        chat = {
+            "chat_id": generate_id("chat_"),
+            "chat_type": "dm",
+            "reference_id": reference_id,
+            "team_ids": [],
+            "participants": [user.user_id, other_user_id],
+            "messages": []
+        }
+        await db.chats.insert_one(chat)
+    
+    # Get user's picture
+    user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
+    sender_picture = user_doc.get("picture") if user_doc else None
+    
+    message = {
+        "message_id": generate_id("msg_"),
+        "chat_id": chat["chat_id"],
+        "sender_id": user.user_id,
+        "sender_name": user.name,
+        "sender_picture": sender_picture,
+        "content": content,
+        "created_at": datetime.now(timezone.utc)
+    }
+    
+    await db.chats.update_one(
+        {"reference_id": reference_id},
+        {"$push": {"messages": message}}
+    )
+    
+    # Notify the other user
+    await create_notification(
+        other_user_id,
+        "chat",
+        f"Message from {user.name}",
+        f"{content[:50]}...",
+        {"chat_type": "dm", "reference_id": reference_id, "sender_id": user.user_id}
+    )
+    
+    return message
+
+@api_router.get("/chats/dm/list")
+async def get_dm_conversations(request: Request):
+    """Get all direct message conversations for the current user"""
+    user = await require_auth(request)
+    
+    # Find all DM chats where user is a participant
+    chats = await db.chats.find(
+        {
+            "chat_type": "dm",
+            "participants": user.user_id
+        },
+        {"_id": 0}
+    ).to_list(100)
+    
+    # Enrich with other user's info
+    result = []
+    for chat in chats:
+        other_user_id = next(
+            (uid for uid in chat.get("participants", []) if uid != user.user_id),
+            None
+        )
+        if other_user_id:
+            other_user = await db.users.find_one({"user_id": other_user_id}, {"_id": 0})
+            if other_user:
+                last_message = chat.get("messages", [])[-1] if chat.get("messages") else None
+                result.append({
+                    "chat_id": chat["chat_id"],
+                    "reference_id": chat["reference_id"],
+                    "other_user": {
+                        "user_id": other_user["user_id"],
+                        "name": other_user["name"],
+                        "picture": other_user.get("picture")
+                    },
+                    "last_message": last_message,
+                    "unread_count": 0  # Would need to implement read receipts for accurate count
+                })
+    
+    return result
+
+# Generic chat routes
 @api_router.get("/chats/{chat_type}/{reference_id}")
 async def get_chat(chat_type: str, reference_id: str, request: Request):
     user = await require_auth(request)
