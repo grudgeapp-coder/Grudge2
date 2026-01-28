@@ -379,6 +379,16 @@ export const notificationsAPI = {
     const response = await api.post('/notifications/read-all');
     return response.data;
   },
+  
+  delete: async (notificationId: string) => {
+    const response = await api.delete(`/notifications/${notificationId}`);
+    return response.data;
+  },
+  
+  clearRead: async () => {
+    const response = await api.delete('/notifications/clear-read');
+    return response.data;
+  },
 };
 
 export default api;
