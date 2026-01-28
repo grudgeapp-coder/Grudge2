@@ -378,6 +378,81 @@ backend:
           agent: "testing"
           comment: "✅ CONFIRMED: Profile update propagation working perfectly! Name and picture changes correctly propagate to all team memberships. Team member data updated automatically when profile is modified."
 
+  - task: "Player Assignment Security API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "POST /api/matches/{match_id}/assign - Team admins can only assign players from their own team. Should return 403 Forbidden if admin tries to assign player from opponent team."
+        - working: true
+          agent: "testing"
+          comment: "✅ SECURITY TEST PASSED: Player assignment security working perfectly! Alice (Team Alpha admin) correctly blocked from assigning Bob (Team Beta player) with 403 Forbidden error message 'You can only assign players from your own team'. Alice can successfully assign players from her own team. Security feature functioning as designed."
+
+  - task: "League-Wide Practice Creation API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "POST /api/teams/{team_id}/practices with is_league_wide=true and league_id - Creates league-wide practices that notify all league members."
+        - working: true
+          agent: "testing"
+          comment: "✅ LEAGUE-WIDE PRACTICE CREATION PASSED: Successfully created league-wide practice with is_league_wide=true and league_id parameters. All league members receive notifications with proper data structure including is_league_wide: true flag."
+
+  - task: "League-Wide Practice Notifications API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "When league-wide practice is created, all members of all teams in the league receive notifications with is_league_wide: true in data."
+        - working: true
+          agent: "testing"
+          comment: "✅ LEAGUE-WIDE NOTIFICATIONS PASSED: Bob (Team Beta) correctly received league-wide practice notification with title 'League-Wide Practice Scheduled', proper body text, and data containing team_id, practice_id, league_id, and is_league_wide: true. Notification system working perfectly for cross-team league communications."
+
+  - task: "League-Wide Practice RSVP API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "POST /api/practices/{practice_id}/rsvp - League members from any team can RSVP to league-wide practices. RSVP includes team_id and team_name in attendee record."
+        - working: true
+          agent: "testing"
+          comment: "✅ LEAGUE-WIDE RSVP PASSED: Bob (Team Beta member) successfully RSVP'd to league-wide practice created by Team Alpha. RSVP data correctly includes user_id, name, status, team_id, and team_name fields. Cross-team practice participation working perfectly."
+
+  - task: "Get League-Wide Practices API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "GET /api/leagues/{league_id}/practices - Returns all league-wide practices for a league that any league member can access."
+        - working: true
+          agent: "testing"
+          comment: "✅ GET LEAGUE PRACTICES PASSED: Successfully retrieved league-wide practices via GET /api/leagues/{league_id}/practices endpoint. Bob (Team Beta) can access league-wide practices created by other teams in the same league. Proper authorization and data filtering implemented."
+
 frontend:
   - task: "Splash Screen with Logo"
     implemented: true
