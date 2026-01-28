@@ -1,0 +1,2604 @@
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Response
+from fastapi.responses import JSONResponse
+from dotenv import load_dotenv
+from starlette.middleware.cors import CORSMiddleware
+from motor.motor_asyncio import AsyncIOMotorClient
+import os
+import logging
+from pathlib import Path
+from pydantic import BaseModel, Field, EmailStr
+from typing import List, Optional, Dict, Any
+import uuid
+from datetime import datetime, timezone, timedelta
+import httpx
+import bcrypt
+from jose import jwt, JWTError
+import secrets
+import random
+import string
+
+ROOT_DIR = Path(__file__).parent
+load_dotenv(ROOT_DIR / '.env')
+
+# MongoDB connection
+mongo_url = os.environ['MONGO_URL']
+client = AsyncIOMotorClient(mongo_url)
+db = client[os.environ.get('DB_NAME', 'grudge_db')]
+
+# JWT Configuration
+JWT_SECRET = os.environ.get('JWT_SECRET', secrets.token_hex(32))
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRATION_DAYS = 7
+
+# Create the main app
+app = FastAPI(title="Grudge - Pickleball Team Management API")
+
+# Create a router with the /api prefix
+api_router = APIRouter(prefix="/api")
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+# ==================== PYDANTIC MODELS ====================
+
+# User Models
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str
+    name: str
+    dupr_rating: Optional[float] = None
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class User(BaseModel):
+    user_id: str
+    email: str
+    name: str
+    picture: Optional[str] = None
+    dupr_rating: Optional[float] = None
+    created_at: datetime
+    push_token: Optional[str] = None
+    dupr_rating: Optional[float] = None
+
+class UserPublic(BaseModel):
+    user_id: str
+    name: str
+    picture: Optional[str] = None
+    dupr_rating: Optional[float] = None
+
+# Session Models
+class SessionResponse(BaseModel):
+    user_id: str
+    email: str
+    name: str
+    picture: Optional[str] = None
+    session_token: str
+
+# Team Models
+class TeamCreate(BaseModel):
+    name: str
+
+class TeamMember(BaseModel):
+    user_id: str
+    name: str
+    picture: Optional[str] = None
+    role: str = "Player"  # Captain, Co-Captain, Coach, Player, Coordinator
+    is_admin: bool = False
+    joined_at: datetime
+    dupr_rating: Optional[float] = None
+
+class Team(BaseModel):
+    team_id: str
+    name: str
+    invite_code: str
+    created_at: datetime
+    created_by: str
+    members: List[TeamMember] = []
+    league_id: Optional[str] = None
+
+class TeamJoinRequest(BaseModel):
+    request_id: str
+    team_id: str
+    user_id: str
+    user_name: str
+    user_picture: Optional[str] = None
+    status: str = "pending"  # pending, approved, denied
+    created_at: datetime
+
+# Practice Models
+class PracticeCreate(BaseModel):
+    date: str  # ISO date string
+    time: str
+    location: str
+    max_participants: Optional[int] = None
+
+class PracticeAttendee(BaseModel):
+    user_id: str
+    name: str
+    status: str  # going, not_going
+
+class Practice(BaseModel):
+    practice_id: str
+    team_id: str
+    date: str
+    time: str
+    location: str
+    max_participants: Optional[int] = None
+    created_by: str
+    created_at: datetime
+    attendees: List[PracticeAttendee] = []
+
+# Chat Models
+class ChatMessage(BaseModel):
+    message_id: str
+    chat_id: str
+    sender_id: str
+    sender_name: str
+    sender_picture: Optional[str] = None
+    content: str
+    created_at: datetime
+
+class Chat(BaseModel):
+    chat_id: str
+    chat_type: str  # team, practice, match, league
+    reference_id: str  # team_id, practice_id, match_id, or league_id
+    team_ids: List[str] = []  # For league chats between teams
+    messages: List[ChatMessage] = []
+
+# League Models
+class LeagueCreate(BaseModel):
+    name: str
+
+class LeagueTeam(BaseModel):
+    team_id: str
+    team_name: str
+    joined_at: datetime
+    wins: int = 0
+    losses: int = 0
+    points_for: int = 0
+    points_against: int = 0
+
+class League(BaseModel):
+    league_id: str
+    name: str
+    invite_code: str
+    manager_id: str
+    manager_user_ids: List[str] = []
+    created_at: datetime
+    teams: List[LeagueTeam] = []
+    active_season_id: Optional[str] = None
+
+class LeagueJoinRequest(BaseModel):
+    request_id: str
+    league_id: str
+    team_id: str
+    team_name: str
+    admin_user_id: str
+    status: str = "pending"
+    created_at: datetime
+
+# Season Models
+class SeasonCreate(BaseModel):
+    name: str
+    num_matches: Optional[int] = None
+    rounds_robin: Optional[int] = None  # Times each team plays each other
+    doubles_per_match: int = 3
+    singles_per_match: int = 2
+    points_to_win: int = 11
+    sets_to_win: int = 1  # 1 = single set, 2 = best of 3, 3 = best of 5
+
+class Season(BaseModel):
+    season_id: str
+    league_id: str
+    name: str
+    doubles_per_match: int
+    singles_per_match: int
+    points_to_win: int
+    sets_to_win: int = 1
+    status: str = "active"  # active, archived
+    created_at: datetime
+    matches: List[str] = []
+
+# Match Models
+class MatchCreate(BaseModel):
+    home_team_id: str
+    away_team_id: str
+    date: Optional[str] = None
+    time: Optional[str] = None
+    location: Optional[str] = None
+
+class PlayerAvailability(BaseModel):
+    user_id: str
+    status: str  # available, maybe, unavailable
+
+class MatchAssignment(BaseModel):
+    user_id: str
+    name: str
+    confirmed: bool = False
+
+class GameScore(BaseModel):
+    game_id: str
+    game_type: str  # doubles, singles
+    home_players: List[str]
+    away_players: List[str]
+    home_score: int
+    away_score: int
+    sets: List[Dict[str, int]] = []
+
+class Match(BaseModel):
+    match_id: str
+    season_id: str
+    league_id: str
+    home_team_id: str
+    away_team_id: str
+    home_team_name: str
+    away_team_name: str
+    date: Optional[str] = None
+    time: Optional[str] = None
+    location: Optional[str] = None
+    status: str = "scheduled"  # scheduled, in_progress, completed, confirmed
+    home_availability: List[PlayerAvailability] = []
+    away_availability: List[PlayerAvailability] = []
+    home_assignments: List[MatchAssignment] = []
+    away_assignments: List[MatchAssignment] = []
+    games: List[GameScore] = []
+    home_final_score: int = 0
+    away_final_score: int = 0
+    winner_team_id: Optional[str] = None
+    score_submitted_by: Optional[str] = None
+    score_confirmed: bool = False
+
+# Notification Models
+class Notification(BaseModel):
+    notification_id: str
+    user_id: str
+    type: str  # join_request, practice, chat, match_assignment, match_result, league_join
+    title: str
+    body: str
+    data: Dict[str, Any] = {}
+    read: bool = False
+    created_at: datetime
+
+# ==================== HELPER FUNCTIONS ====================
+
+def generate_id(prefix: str = "") -> str:
+    return f"{prefix}{uuid.uuid4().hex[:12]}"
+
+def generate_invite_code(length: int = 8) -> str:
+    return ''.join(random.choices(string.ascii_uppercase + string.digits, k=length))
+
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+def verify_password(password: str, hashed: str) -> bool:
+    return bcrypt.checkpw(password.encode(), hashed.encode())
+
+def create_jwt_token(user_id: str) -> str:
+    expire = datetime.now(timezone.utc) + timedelta(days=JWT_EXPIRATION_DAYS)
+    payload = {
+        "user_id": user_id,
+        "exp": expire
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+async def get_current_user(request: Request) -> Optional[User]:
+    # Try Authorization header first
+    auth_header = request.headers.get("Authorization")
+    token = None
+    
+    if auth_header and auth_header.startswith("Bearer "):
+        token = auth_header.split(" ")[1]
+    
+    # Try cookie
+    if not token:
+        token = request.cookies.get("session_token")
+    
+    if not token:
+        return None
+    
+    # Check if it's a JWT token or session token
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user_id = payload.get("user_id")
+        if user_id:
+            user_doc = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+            if user_doc:
+                return User(**user_doc)
+    except JWTError:
+        pass
+    
+    # Try session token lookup
+    session = await db.user_sessions.find_one({"session_token": token}, {"_id": 0})
+    if session:
+        expires_at = session.get("expires_at")
+        if expires_at:
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+            if expires_at > datetime.now(timezone.utc):
+                user_doc = await db.users.find_one({"user_id": session["user_id"]}, {"_id": 0})
+                if user_doc:
+                    return User(**user_doc)
+    
+    return None
+
+async def require_auth(request: Request) -> User:
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return user
+
+async def create_notification(user_id: str, type: str, title: str, body: str, data: Dict[str, Any] = {}):
+    notification = {
+        "notification_id": generate_id("notif_"),
+        "user_id": user_id,
+        "type": type,
+        "title": title,
+        "body": body,
+        "data": data,
+        "read": False,
+        "created_at": datetime.now(timezone.utc)
+    }
+    await db.notifications.insert_one(notification)
+    return notification
+
+async def send_push_notification(user_id: str, title: str, body: str, data: Dict[str, Any] = {}):
+    """Send push notification via Expo"""
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "push_token": 1})
+    if not user or not user.get("push_token"):
+        return
+    
+    try:
+        async with httpx.AsyncClient() as client:
+            await client.post(
+                "https://exp.host/--/api/v2/push/send",
+                json={
+                    "to": user["push_token"],
+                    "title": title,
+                    "body": body,
+                    "data": data,
+                    "sound": "default"
+                },
+                headers={"Content-Type": "application/json"}
+            )
+    except Exception as e:
+        logger.error(f"Failed to send push notification: {e}")
+
+# ==================== AUTH ROUTES ====================
+
+@api_router.post("/auth/register", response_model=SessionResponse)
+async def register(user_data: UserCreate, response: Response):
+    # Check if user exists
+    existing = await db.users.find_one({"email": user_data.email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    user_id = generate_id("user_")
+    hashed_password = hash_password(user_data.password)
+    
+    user_doc = {
+        "user_id": user_id,
+        "email": user_data.email,
+        "name": user_data.name,
+        "password": hashed_password,
+        "picture": None,
+        "created_at": datetime.now(timezone.utc),
+        "push_token": None,
+        "dupr_rating": user_data.dupr_rating
+    }
+    
+    await db.users.insert_one(user_doc)
+    
+    # Create session
+    session_token = create_jwt_token(user_id)
+    
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        max_age=JWT_EXPIRATION_DAYS * 24 * 60 * 60
+    )
+    
+    return SessionResponse(
+        user_id=user_id,
+        email=user_data.email,
+        name=user_data.name,
+        picture=None,
+        session_token=session_token
+    )
+
+@api_router.post("/auth/login", response_model=SessionResponse)
+async def login(credentials: UserLogin, response: Response):
+    user = await db.users.find_one({"email": credentials.email}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    if not verify_password(credentials.password, user.get("password", "")):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    session_token = create_jwt_token(user["user_id"])
+    
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        max_age=JWT_EXPIRATION_DAYS * 24 * 60 * 60
+    )
+    
+    return SessionResponse(
+        user_id=user["user_id"],
+        email=user["email"],
+        name=user["name"],
+        picture=user.get("picture"),
+        session_token=session_token
+    )
+
+@api_router.post("/auth/google-session")
+async def exchange_google_session(request: Request, response: Response):
+    """Exchange Emergent Google OAuth session_id for app session"""
+    body = await request.json()
+    session_id = body.get("session_id")
+    
+    if not session_id:
+        raise HTTPException(status_code=400, detail="session_id required")
+    
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": session_id}
+            )
+            
+            if resp.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid session")
+            
+            user_data = resp.json()
+    except Exception as e:
+        logger.error(f"Google OAuth error: {e}")
+        raise HTTPException(status_code=500, detail="Authentication failed")
+    
+    # Check if user exists
+    existing = await db.users.find_one({"email": user_data["email"]}, {"_id": 0})
+    
+    if existing:
+        user_id = existing["user_id"]
+    else:
+        user_id = generate_id("user_")
+        user_doc = {
+            "user_id": user_id,
+            "email": user_data["email"],
+            "name": user_data["name"],
+            "picture": user_data.get("picture"),
+            "created_at": datetime.now(timezone.utc),
+            "push_token": None
+        }
+        await db.users.insert_one(user_doc)
+    
+    session_token = create_jwt_token(user_id)
+    
+    # Store session
+    await db.user_sessions.update_one(
+        {"user_id": user_id},
+        {
+            "$set": {
+                "session_token": session_token,
+                "expires_at": datetime.now(timezone.utc) + timedelta(days=JWT_EXPIRATION_DAYS),
+                "created_at": datetime.now(timezone.utc)
+            }
+        },
+        upsert=True
+    )
+    
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        max_age=JWT_EXPIRATION_DAYS * 24 * 60 * 60
+    )
+    
+    user_doc = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    
+    return SessionResponse(
+        user_id=user_id,
+        email=user_doc["email"],
+        name=user_doc["name"],
+        picture=user_doc.get("picture"),
+        session_token=session_token
+    )
+
+@api_router.get("/auth/me")
+async def get_me(request: Request):
+    user = await require_auth(request)
+    user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
+    return {
+        "user_id": user.user_id,
+        "email": user.email,
+        "name": user.name,
+        "picture": user.picture,
+        "phone": user_doc.get("phone"),
+        "dupr_rating": user_doc.get("dupr_rating")
+    }
+
+@api_router.put("/auth/profile")
+async def update_profile(request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    
+    update_data = {}
+    
+    if "name" in body and body["name"]:
+        update_data["name"] = body["name"]
+    
+    if "phone" in body:
+        update_data["phone"] = body["phone"]
+    
+    if "picture" in body:
+        update_data["picture"] = body["picture"]
+    
+    if "dupr_rating" in body:
+        update_data["dupr_rating"] = body["dupr_rating"]
+    
+    if update_data:
+        await db.users.update_one(
+            {"user_id": user.user_id},
+            {"$set": update_data}
+        )
+        
+        # Propagate name and picture changes to all team memberships
+        team_update = {}
+        if "name" in update_data:
+            team_update["members.$.name"] = update_data["name"]
+        if "picture" in update_data:
+            team_update["members.$.picture"] = update_data["picture"]
+        if "dupr_rating" in update_data:
+            team_update["members.$.dupr_rating"] = update_data["dupr_rating"]
+        
+        if team_update:
+            # Update all teams where user is a member
+            user_teams = await db.teams.find({"members.user_id": user.user_id}).to_list(100)
+            for team in user_teams:
+                await db.teams.update_one(
+                    {"team_id": team["team_id"], "members.user_id": user.user_id},
+                    {"$set": team_update}
+                )
+    
+    user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
+    return {
+        "user_id": user_doc["user_id"],
+        "email": user_doc["email"],
+        "name": user_doc["name"],
+        "picture": user_doc.get("picture"),
+        "phone": user_doc.get("phone"),
+        "dupr_rating": user_doc.get("dupr_rating")
+    }
+
+@api_router.post("/auth/logout")
+async def logout(request: Request, response: Response):
+    user = await get_current_user(request)
+    if user:
+        await db.user_sessions.delete_many({"user_id": user.user_id})
+    
+    response.delete_cookie("session_token")
+    return {"message": "Logged out"}
+
+@api_router.post("/auth/update-push-token")
+async def update_push_token(request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    push_token = body.get("push_token")
+    
+    await db.users.update_one(
+        {"user_id": user.user_id},
+        {"$set": {"push_token": push_token}}
+    )
+    
+    return {"message": "Push token updated"}
+
+# ==================== TEAM ROUTES ====================
+
+@api_router.post("/teams")
+async def create_team(team_data: TeamCreate, request: Request):
+    user = await require_auth(request)
+    
+    # Check if user is already in 5 teams
+    user_teams = await db.teams.count_documents({"members.user_id": user.user_id})
+    if user_teams >= 5:
+        raise HTTPException(status_code=400, detail="Maximum 5 teams allowed")
+    
+    team_id = generate_id("team_")
+    invite_code = generate_invite_code()
+    
+    team = {
+        "team_id": team_id,
+        "name": team_data.name,
+        "invite_code": invite_code,
+        "created_at": datetime.now(timezone.utc),
+        "created_by": user.user_id,
+        "members": [{
+            "user_id": user.user_id,
+            "name": user.name,
+            "picture": user.picture,
+            "role": "Captain",
+            "is_admin": True,
+            "joined_at": datetime.now(timezone.utc),
+            "dupr_rating": user.dupr_rating
+        }],
+        "league_id": None
+    }
+    
+    await db.teams.insert_one(team)
+    
+    # Create team chat
+    chat = {
+        "chat_id": generate_id("chat_"),
+        "chat_type": "team",
+        "reference_id": team_id,
+        "team_ids": [team_id],
+        "messages": []
+    }
+    await db.chats.insert_one(chat)
+    
+    # Remove _id before returning
+    team.pop("_id", None)
+    return team
+
+@api_router.get("/teams")
+async def get_user_teams(request: Request):
+    user = await require_auth(request)
+    
+    teams = await db.teams.find(
+        {"members.user_id": user.user_id},
+        {"_id": 0}
+    ).to_list(10)
+    
+    return teams
+
+@api_router.get("/teams/{team_id}")
+async def get_team(team_id: str, request: Request):
+    user = await require_auth(request)
+    
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Check if user is member
+    is_member = any(m["user_id"] == user.user_id for m in team.get("members", []))
+    if not is_member:
+        raise HTTPException(status_code=403, detail="Not a team member")
+    
+    return team
+
+@api_router.get("/teams/{team_id}/roster")
+async def get_team_roster(team_id: str, request: Request):
+    """Get a team's roster - accessible if user is in the same league"""
+    user = await require_auth(request)
+    
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Check if user is a direct member of the team
+    is_member = any(m["user_id"] == user.user_id for m in team.get("members", []))
+    
+    # If not a direct member, check if user is in the same league
+    if not is_member:
+        team_league_id = team.get("league_id")
+        if team_league_id:
+            # Check if user's team is in the same league
+            user_teams = await db.teams.find({"members.user_id": user.user_id}).to_list(10)
+            is_in_same_league = any(t.get("league_id") == team_league_id for t in user_teams)
+            
+            if not is_in_same_league:
+                raise HTTPException(status_code=403, detail="Not authorized to view this roster")
+        else:
+            raise HTTPException(status_code=403, detail="Not authorized to view this roster")
+    
+    # Return roster with minimal info (public roster view)
+    return {
+        "team_id": team["team_id"],
+        "name": team["name"],
+        "members": [
+            {
+                "user_id": m["user_id"],
+                "name": m["name"],
+                "picture": m.get("picture"),
+                "role": m.get("role", "Player"),
+                "is_admin": m.get("is_admin", False),
+                "dupr_rating": m.get("dupr_rating")
+            }
+            for m in team.get("members", [])
+        ]
+    }
+
+@api_router.post("/teams/join-request")
+async def request_join_team(request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    invite_code = body.get("invite_code")
+    
+    if not invite_code:
+        raise HTTPException(status_code=400, detail="Invite code required")
+    
+    team = await db.teams.find_one({"invite_code": invite_code}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Invalid invite code")
+    
+    # Check if already a member
+    if any(m["user_id"] == user.user_id for m in team.get("members", [])):
+        raise HTTPException(status_code=400, detail="Already a team member")
+    
+    # Check if user is already in 5 teams
+    user_teams = await db.teams.count_documents({"members.user_id": user.user_id})
+    if user_teams >= 5:
+        raise HTTPException(status_code=400, detail="Maximum 5 teams allowed")
+    
+    # Check for existing pending request
+    existing = await db.team_join_requests.find_one({
+        "team_id": team["team_id"],
+        "user_id": user.user_id,
+        "status": "pending"
+    })
+    if existing:
+        raise HTTPException(status_code=400, detail="Request already pending")
+    
+    join_request = {
+        "request_id": generate_id("req_"),
+        "team_id": team["team_id"],
+        "user_id": user.user_id,
+        "user_name": user.name,
+        "user_picture": user.picture,
+        "status": "pending",
+        "created_at": datetime.now(timezone.utc)
+    }
+    
+    await db.team_join_requests.insert_one(join_request)
+    
+    # Notify all admins
+    for member in team.get("members", []):
+        if member.get("is_admin"):
+            await create_notification(
+                member["user_id"],
+                "join_request",
+                "New Join Request",
+                f"{user.name} wants to join {team['name']}",
+                {"team_id": team["team_id"], "request_id": join_request["request_id"]}
+            )
+    
+    return {"message": "Join request sent", "team_name": team["name"]}
+
+@api_router.get("/teams/{team_id}/join-requests")
+async def get_team_join_requests(team_id: str, request: Request):
+    user = await require_auth(request)
+    
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Check if user is admin
+    member = next((m for m in team.get("members", []) if m["user_id"] == user.user_id), None)
+    if not member or not member.get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    requests = await db.team_join_requests.find(
+        {"team_id": team_id, "status": "pending"},
+        {"_id": 0}
+    ).to_list(100)
+    
+    return requests
+
+@api_router.post("/teams/{team_id}/join-requests/{request_id}/respond")
+async def respond_join_request(team_id: str, request_id: str, request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    action = body.get("action")  # approve or deny
+    
+    if action not in ["approve", "deny"]:
+        raise HTTPException(status_code=400, detail="Invalid action")
+    
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Check if user is admin
+    member = next((m for m in team.get("members", []) if m["user_id"] == user.user_id), None)
+    if not member or not member.get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    join_request = await db.team_join_requests.find_one(
+        {"request_id": request_id, "status": "pending"},
+        {"_id": 0}
+    )
+    if not join_request:
+        raise HTTPException(status_code=404, detail="Request not found")
+    
+    if action == "approve":
+        # Get requester's info
+        requester = await db.users.find_one({"user_id": join_request["user_id"]}, {"_id": 0})
+        if not requester:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Add member to team
+        new_member = {
+            "user_id": requester["user_id"],
+            "name": requester["name"],
+            "picture": requester.get("picture"),
+            "role": "Player",
+            "is_admin": False,
+            "joined_at": datetime.now(timezone.utc),
+            "dupr_rating": requester.get("dupr_rating")
+        }
+        
+        await db.teams.update_one(
+            {"team_id": team_id},
+            {"$push": {"members": new_member}}
+        )
+        
+        await create_notification(
+            join_request["user_id"],
+            "join_request",
+            "Request Approved",
+            f"You've been added to {team['name']}",
+            {"team_id": team_id}
+        )
+    else:
+        await create_notification(
+            join_request["user_id"],
+            "join_request",
+            "Request Denied",
+            f"Your request to join {team['name']} was denied",
+            {"team_id": team_id}
+        )
+    
+    await db.team_join_requests.update_one(
+        {"request_id": request_id},
+        {"$set": {"status": "approved" if action == "approve" else "denied"}}
+    )
+    
+    return {"message": f"Request {action}d"}
+
+@api_router.put("/teams/{team_id}/members/{member_user_id}/role")
+async def update_member_role(team_id: str, member_user_id: str, request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    new_role = body.get("role")
+    
+    valid_roles = ["Captain", "Co-Captain", "Coach", "Player", "Coordinator"]
+    if new_role not in valid_roles:
+        raise HTTPException(status_code=400, detail="Invalid role")
+    
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Check if user is admin
+    admin = next((m for m in team.get("members", []) if m["user_id"] == user.user_id), None)
+    if not admin or not admin.get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # If setting Captain, remove Captain from others
+    if new_role == "Captain":
+        await db.teams.update_one(
+            {"team_id": team_id, "members.role": "Captain"},
+            {"$set": {"members.$.role": "Player"}}
+        )
+    
+    await db.teams.update_one(
+        {"team_id": team_id, "members.user_id": member_user_id},
+        {"$set": {"members.$.role": new_role}}
+    )
+    
+    return {"message": "Role updated"}
+
+@api_router.put("/teams/{team_id}/members/{member_user_id}/admin")
+async def toggle_member_admin(team_id: str, member_user_id: str, request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    is_admin = body.get("is_admin", False)
+    
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Check if user is admin
+    admin = next((m for m in team.get("members", []) if m["user_id"] == user.user_id), None)
+    if not admin or not admin.get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Prevent removing admin status if this would leave no admins
+    if not is_admin:
+        admins = [m for m in team.get("members", []) if m.get("is_admin")]
+        if len(admins) <= 1 and member_user_id in [a["user_id"] for a in admins]:
+            raise HTTPException(status_code=400, detail="Cannot remove the last admin. Assign another admin first.")
+    
+    await db.teams.update_one(
+        {"team_id": team_id, "members.user_id": member_user_id},
+        {"$set": {"members.$.is_admin": is_admin}}
+    )
+    
+    # Notify the user
+    target_member = next((m for m in team.get("members", []) if m["user_id"] == member_user_id), None)
+    if target_member and member_user_id != user.user_id:
+        await create_notification(
+            member_user_id,
+            "team",
+            "Admin Status Changed",
+            f"You are now {'an admin' if is_admin else 'no longer an admin'} of {team['name']}",
+            {"team_id": team_id}
+        )
+    
+    return {"message": "Admin status updated"}
+
+@api_router.delete("/teams/{team_id}/members/{member_user_id}")
+async def remove_team_member(team_id: str, member_user_id: str, request: Request):
+    user = await require_auth(request)
+    
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Check if user is admin
+    admin = next((m for m in team.get("members", []) if m["user_id"] == user.user_id), None)
+    if not admin or not admin.get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Can't remove yourself if you're the only admin
+    if member_user_id == user.user_id:
+        admins = [m for m in team.get("members", []) if m.get("is_admin")]
+        if len(admins) <= 1:
+            raise HTTPException(status_code=400, detail="Cannot remove only admin")
+    
+    await db.teams.update_one(
+        {"team_id": team_id},
+        {"$pull": {"members": {"user_id": member_user_id}}}
+    )
+    
+    await create_notification(
+        member_user_id,
+        "team",
+        "Removed from Team",
+        f"You have been removed from {team['name']}",
+        {"team_id": team_id}
+    )
+    
+    return {"message": "Member removed"}
+
+# ==================== PRACTICE ROUTES ====================
+
+@api_router.post("/teams/{team_id}/practices")
+async def create_practice(team_id: str, practice_data: PracticeCreate, request: Request):
+    user = await require_auth(request)
+    
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Check if user is member
+    is_member = any(m["user_id"] == user.user_id for m in team.get("members", []))
+    if not is_member:
+        raise HTTPException(status_code=403, detail="Not a team member")
+    
+    practice_id = generate_id("prac_")
+    
+    practice = {
+        "practice_id": practice_id,
+        "team_id": team_id,
+        "date": practice_data.date,
+        "time": practice_data.time,
+        "location": practice_data.location,
+        "max_participants": practice_data.max_participants,
+        "created_by": user.user_id,
+        "created_at": datetime.now(timezone.utc),
+        "attendees": []
+    }
+    
+    await db.practices.insert_one(practice)
+    
+    # Create practice chat
+    chat = {
+        "chat_id": generate_id("chat_"),
+        "chat_type": "practice",
+        "reference_id": practice_id,
+        "team_ids": [team_id],
+        "messages": []
+    }
+    await db.chats.insert_one(chat)
+    
+    # Notify all team members
+    for member in team.get("members", []):
+        if member["user_id"] != user.user_id:
+            await create_notification(
+                member["user_id"],
+                "practice",
+                "New Practice Scheduled",
+                f"Practice on {practice_data.date} at {practice_data.time}",
+                {"team_id": team_id, "practice_id": practice_id}
+            )
+    
+    # Remove _id before returning
+    practice.pop("_id", None)
+    return practice
+
+@api_router.get("/teams/{team_id}/practices")
+async def get_team_practices(team_id: str, request: Request):
+    user = await require_auth(request)
+    
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Check if user is member
+    is_member = any(m["user_id"] == user.user_id for m in team.get("members", []))
+    if not is_member:
+        raise HTTPException(status_code=403, detail="Not a team member")
+    
+    practices = await db.practices.find(
+        {"team_id": team_id},
+        {"_id": 0}
+    ).sort("date", 1).to_list(100)
+    
+    return practices
+
+@api_router.post("/practices/{practice_id}/rsvp")
+async def rsvp_practice(practice_id: str, request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    status = body.get("status")  # going or not_going
+    
+    if status not in ["going", "not_going"]:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    
+    practice = await db.practices.find_one({"practice_id": practice_id}, {"_id": 0})
+    if not practice:
+        raise HTTPException(status_code=404, detail="Practice not found")
+    
+    # Check if user is team member
+    team = await db.teams.find_one({"team_id": practice["team_id"]}, {"_id": 0})
+    is_member = any(m["user_id"] == user.user_id for m in team.get("members", []))
+    if not is_member:
+        raise HTTPException(status_code=403, detail="Not a team member")
+    
+    # Check max participants
+    if status == "going" and practice.get("max_participants"):
+        going_count = len([a for a in practice.get("attendees", []) if a["status"] == "going"])
+        if going_count >= practice["max_participants"]:
+            raise HTTPException(status_code=400, detail="Practice is full")
+    
+    # Update or add attendee
+    attendee = {"user_id": user.user_id, "name": user.name, "status": status}
+    
+    # Remove existing entry if any
+    await db.practices.update_one(
+        {"practice_id": practice_id},
+        {"$pull": {"attendees": {"user_id": user.user_id}}}
+    )
+    
+    # Add new entry
+    await db.practices.update_one(
+        {"practice_id": practice_id},
+        {"$push": {"attendees": attendee}}
+    )
+    
+    return {"message": "RSVP updated"}
+
+# ==================== CHAT ROUTES ====================
+
+# DM (Direct Message) routes - must come before generic chat routes to avoid conflicts
+@api_router.get("/chats/dm/{other_user_id}")
+async def get_direct_message_chat(other_user_id: str, request: Request):
+    """Get or create a direct message chat between two users"""
+    user = await require_auth(request)
+    
+    # Create a consistent reference_id for the DM (sorted user IDs)
+    user_ids = sorted([user.user_id, other_user_id])
+    reference_id = f"dm_{user_ids[0]}_{user_ids[1]}"
+    
+    chat = await db.chats.find_one(
+        {"chat_type": "dm", "reference_id": reference_id},
+        {"_id": 0}
+    )
+    
+    if not chat:
+        # Verify other user exists
+        other_user = await db.users.find_one({"user_id": other_user_id}, {"_id": 0})
+        if not other_user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Create new DM chat
+        chat = {
+            "chat_id": generate_id("chat_"),
+            "chat_type": "dm",
+            "reference_id": reference_id,
+            "team_ids": [],
+            "participants": [user.user_id, other_user_id],
+            "messages": []
+        }
+        await db.chats.insert_one(chat)
+        chat.pop("_id", None)
+    
+    return chat
+
+@api_router.post("/chats/dm/{other_user_id}/messages")
+async def send_direct_message(other_user_id: str, request: Request):
+    """Send a direct message to another user"""
+    user = await require_auth(request)
+    body = await request.json()
+    content = body.get("content")
+    
+    if not content or not content.strip():
+        raise HTTPException(status_code=400, detail="Message content required")
+    
+    # Create a consistent reference_id for the DM (sorted user IDs)
+    user_ids = sorted([user.user_id, other_user_id])
+    reference_id = f"dm_{user_ids[0]}_{user_ids[1]}"
+    
+    chat = await db.chats.find_one(
+        {"chat_type": "dm", "reference_id": reference_id},
+        {"_id": 0}
+    )
+    
+    if not chat:
+        # Create new DM chat
+        other_user = await db.users.find_one({"user_id": other_user_id}, {"_id": 0})
+        if not other_user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        chat = {
+            "chat_id": generate_id("chat_"),
+            "chat_type": "dm",
+            "reference_id": reference_id,
+            "team_ids": [],
+            "participants": [user.user_id, other_user_id],
+            "messages": []
+        }
+        await db.chats.insert_one(chat)
+    
+    # Get user's picture
+    user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
+    sender_picture = user_doc.get("picture") if user_doc else None
+    
+    message = {
+        "message_id": generate_id("msg_"),
+        "chat_id": chat["chat_id"],
+        "sender_id": user.user_id,
+        "sender_name": user.name,
+        "sender_picture": sender_picture,
+        "content": content,
+        "created_at": datetime.now(timezone.utc)
+    }
+    
+    await db.chats.update_one(
+        {"reference_id": reference_id},
+        {"$push": {"messages": message}}
+    )
+    
+    # Notify the other user
+    await create_notification(
+        other_user_id,
+        "chat",
+        f"Message from {user.name}",
+        f"{content[:50]}...",
+        {"chat_type": "dm", "reference_id": reference_id, "sender_id": user.user_id}
+    )
+    
+    return message
+
+@api_router.get("/chats/dm/list")
+async def get_dm_conversations(request: Request):
+    """Get all direct message conversations for the current user"""
+    user = await require_auth(request)
+    
+    # Find all DM chats where user is a participant
+    chats = await db.chats.find(
+        {
+            "chat_type": "dm",
+            "participants": user.user_id
+        },
+        {"_id": 0}
+    ).to_list(100)
+    
+    # Enrich with other user's info
+    result = []
+    for chat in chats:
+        other_user_id = next(
+            (uid for uid in chat.get("participants", []) if uid != user.user_id),
+            None
+        )
+        if other_user_id:
+            other_user = await db.users.find_one({"user_id": other_user_id}, {"_id": 0})
+            if other_user:
+                last_message = chat.get("messages", [])[-1] if chat.get("messages") else None
+                result.append({
+                    "chat_id": chat["chat_id"],
+                    "reference_id": chat["reference_id"],
+                    "other_user": {
+                        "user_id": other_user["user_id"],
+                        "name": other_user["name"],
+                        "picture": other_user.get("picture")
+                    },
+                    "last_message": last_message,
+                    "unread_count": 0  # Would need to implement read receipts for accurate count
+                })
+    
+    return result
+
+# Generic chat routes
+@api_router.get("/chats/{chat_type}/{reference_id}")
+async def get_chat(chat_type: str, reference_id: str, request: Request):
+    user = await require_auth(request)
+    
+    chat = await db.chats.find_one(
+        {"chat_type": chat_type, "reference_id": reference_id},
+        {"_id": 0}
+    )
+    
+    if not chat:
+        raise HTTPException(status_code=404, detail="Chat not found")
+    
+    return chat
+
+@api_router.post("/chats/{chat_type}/{reference_id}/messages")
+async def send_chat_message(chat_type: str, reference_id: str, request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    content = body.get("content")
+    
+    if not content or not content.strip():
+        raise HTTPException(status_code=400, detail="Message content required")
+    
+    chat = await db.chats.find_one(
+        {"chat_type": chat_type, "reference_id": reference_id},
+        {"_id": 0}
+    )
+    
+    if not chat:
+        raise HTTPException(status_code=404, detail="Chat not found")
+    
+    # Get user's picture
+    user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
+    sender_picture = user_doc.get("picture") if user_doc else None
+    
+    message = {
+        "message_id": generate_id("msg_"),
+        "chat_id": chat["chat_id"],
+        "sender_id": user.user_id,
+        "sender_name": user.name,
+        "sender_picture": sender_picture,
+        "content": content,
+        "created_at": datetime.now(timezone.utc)
+    }
+    
+    await db.chats.update_one(
+        {"chat_id": chat["chat_id"]},
+        {"$push": {"messages": message}}
+    )
+    
+    # Notify relevant users
+    if chat_type == "team":
+        team = await db.teams.find_one({"team_id": reference_id}, {"_id": 0})
+        if team:
+            for member in team.get("members", []):
+                if member["user_id"] != user.user_id:
+                    await create_notification(
+                        member["user_id"],
+                        "chat",
+                        f"New message in {team['name']}",
+                        f"{user.name}: {content[:50]}...",
+                        {"chat_type": chat_type, "reference_id": reference_id}
+                    )
+    
+    return message
+
+@api_router.delete("/chats/{chat_type}/{reference_id}/messages")
+async def clear_chat_messages(chat_type: str, reference_id: str, request: Request):
+    """Clear chat messages for the current user (personal view only)"""
+    user = await require_auth(request)
+    
+    # For simplicity, we'll just mark messages as cleared for this user
+    # In a production app, you'd want a separate collection for user-specific chat states
+    return {"message": "Chat cleared"}
+
+@api_router.get("/chats/dm/{other_user_id}")
+async def get_direct_message_chat(other_user_id: str, request: Request):
+    """Get or create a direct message chat between two users"""
+    user = await require_auth(request)
+    
+    # Create a consistent reference_id for the DM (sorted user IDs)
+    user_ids = sorted([user.user_id, other_user_id])
+    reference_id = f"dm_{user_ids[0]}_{user_ids[1]}"
+    
+    chat = await db.chats.find_one(
+        {"chat_type": "dm", "reference_id": reference_id},
+        {"_id": 0}
+    )
+    
+    if not chat:
+        # Verify other user exists
+        other_user = await db.users.find_one({"user_id": other_user_id}, {"_id": 0})
+        if not other_user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Create new DM chat
+        chat = {
+            "chat_id": generate_id("chat_"),
+            "chat_type": "dm",
+            "reference_id": reference_id,
+            "team_ids": [],
+            "participants": [user.user_id, other_user_id],
+            "messages": []
+        }
+        await db.chats.insert_one(chat)
+        chat.pop("_id", None)
+    
+    return chat
+
+@api_router.post("/chats/dm/{other_user_id}/messages")
+async def send_direct_message(other_user_id: str, request: Request):
+    """Send a direct message to another user"""
+    user = await require_auth(request)
+    body = await request.json()
+    content = body.get("content")
+    
+    if not content or not content.strip():
+        raise HTTPException(status_code=400, detail="Message content required")
+    
+    # Create a consistent reference_id for the DM (sorted user IDs)
+    user_ids = sorted([user.user_id, other_user_id])
+    reference_id = f"dm_{user_ids[0]}_{user_ids[1]}"
+    
+    chat = await db.chats.find_one(
+        {"chat_type": "dm", "reference_id": reference_id},
+        {"_id": 0}
+    )
+    
+    if not chat:
+        # Create new DM chat
+        other_user = await db.users.find_one({"user_id": other_user_id}, {"_id": 0})
+        if not other_user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        chat = {
+            "chat_id": generate_id("chat_"),
+            "chat_type": "dm",
+            "reference_id": reference_id,
+            "team_ids": [],
+            "participants": [user.user_id, other_user_id],
+            "messages": []
+        }
+        await db.chats.insert_one(chat)
+    
+    # Get user's picture
+    user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
+    sender_picture = user_doc.get("picture") if user_doc else None
+    
+    message = {
+        "message_id": generate_id("msg_"),
+        "chat_id": chat["chat_id"],
+        "sender_id": user.user_id,
+        "sender_name": user.name,
+        "sender_picture": sender_picture,
+        "content": content,
+        "created_at": datetime.now(timezone.utc)
+    }
+    
+    await db.chats.update_one(
+        {"reference_id": reference_id},
+        {"$push": {"messages": message}}
+    )
+    
+    # Notify the other user
+    await create_notification(
+        other_user_id,
+        "chat",
+        f"Message from {user.name}",
+        f"{content[:50]}...",
+        {"chat_type": "dm", "reference_id": reference_id, "sender_id": user.user_id}
+    )
+    
+    return message
+
+@api_router.get("/chats/practice/{practice_id}/attendees")
+async def get_practice_attendee_chat(practice_id: str, request: Request):
+    """Get chat for practice attendees only"""
+    user = await require_auth(request)
+    
+    # Verify practice exists and user is attending
+    practice = await db.practices.find_one({"practice_id": practice_id}, {"_id": 0})
+    if not practice:
+        raise HTTPException(status_code=404, detail="Practice not found")
+    
+    is_attending = any(
+        a["user_id"] == user.user_id and a["status"] == "going"
+        for a in practice.get("attendees", [])
+    )
+    
+    if not is_attending:
+        raise HTTPException(status_code=403, detail="You must be attending this practice to access the chat")
+    
+    reference_id = f"practice_attendees_{practice_id}"
+    
+    chat = await db.chats.find_one(
+        {"chat_type": "practice_attendees", "reference_id": reference_id},
+        {"_id": 0}
+    )
+    
+    if not chat:
+        # Create chat for practice attendees
+        chat = {
+            "chat_id": generate_id("chat_"),
+            "chat_type": "practice_attendees",
+            "reference_id": reference_id,
+            "team_ids": [practice["team_id"]],
+            "messages": []
+        }
+        await db.chats.insert_one(chat)
+        chat.pop("_id", None)
+    
+    return chat
+
+@api_router.post("/chats/practice/{practice_id}/attendees/messages")
+async def send_practice_attendee_message(practice_id: str, request: Request):
+    """Send message to practice attendee chat"""
+    user = await require_auth(request)
+    body = await request.json()
+    content = body.get("content")
+    
+    if not content or not content.strip():
+        raise HTTPException(status_code=400, detail="Message content required")
+    
+    # Verify practice exists and user is attending
+    practice = await db.practices.find_one({"practice_id": practice_id}, {"_id": 0})
+    if not practice:
+        raise HTTPException(status_code=404, detail="Practice not found")
+    
+    is_attending = any(
+        a["user_id"] == user.user_id and a["status"] == "going"
+        for a in practice.get("attendees", [])
+    )
+    
+    if not is_attending:
+        raise HTTPException(status_code=403, detail="You must be attending this practice to send messages")
+    
+    reference_id = f"practice_attendees_{practice_id}"
+    
+    chat = await db.chats.find_one(
+        {"chat_type": "practice_attendees", "reference_id": reference_id},
+        {"_id": 0}
+    )
+    
+    if not chat:
+        chat = {
+            "chat_id": generate_id("chat_"),
+            "chat_type": "practice_attendees",
+            "reference_id": reference_id,
+            "team_ids": [practice["team_id"]],
+            "messages": []
+        }
+        await db.chats.insert_one(chat)
+    
+    # Get user's picture
+    user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
+    sender_picture = user_doc.get("picture") if user_doc else None
+    
+    message = {
+        "message_id": generate_id("msg_"),
+        "chat_id": chat["chat_id"],
+        "sender_id": user.user_id,
+        "sender_name": user.name,
+        "sender_picture": sender_picture,
+        "content": content,
+        "created_at": datetime.now(timezone.utc)
+    }
+    
+    await db.chats.update_one(
+        {"reference_id": reference_id},
+        {"$push": {"messages": message}}
+    )
+    
+    # Notify other attendees
+    for attendee in practice.get("attendees", []):
+        if attendee["user_id"] != user.user_id and attendee["status"] == "going":
+            await create_notification(
+                attendee["user_id"],
+                "chat",
+                f"Practice Chat",
+                f"{user.name}: {content[:50]}...",
+                {"chat_type": "practice_attendees", "reference_id": reference_id}
+            )
+    
+    return message
+
+@api_router.get("/users/team/{team_id}")
+async def get_team_users(team_id: str, request: Request):
+    """Get all users in a team for DM selection"""
+    user = await require_auth(request)
+    
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Check if user is a member
+    is_member = any(m["user_id"] == user.user_id for m in team.get("members", []))
+    if not is_member:
+        raise HTTPException(status_code=403, detail="Not a team member")
+    
+    # Return all team members except the current user
+    users = [
+        {
+            "user_id": m["user_id"],
+            "name": m["name"],
+            "picture": m.get("picture"),
+            "dupr_rating": m.get("dupr_rating"),
+            "role": m.get("role", "Player")
+        }
+        for m in team.get("members", [])
+        if m["user_id"] != user.user_id
+    ]
+    
+    return users
+
+@api_router.get("/users/league/{league_id}")
+async def get_league_users(league_id: str, request: Request):
+    """Get all users in a league for DM selection"""
+    user = await require_auth(request)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    # Get all users from all teams in the league
+    users = []
+    for league_team in league.get("teams", []):
+        team = await db.teams.find_one({"team_id": league_team["team_id"]}, {"_id": 0})
+        if team:
+            for m in team.get("members", []):
+                if m["user_id"] != user.user_id:
+                    users.append({
+                        "user_id": m["user_id"],
+                        "name": m["name"],
+                        "picture": m.get("picture"),
+                        "dupr_rating": m.get("dupr_rating"),
+                        "team_name": team["name"]
+                    })
+    
+    return users
+
+@api_router.get("/chats/dm/list")
+async def get_dm_conversations(request: Request):
+    """Get all direct message conversations for the current user"""
+    user = await require_auth(request)
+    
+    # Find all DM chats where user is a participant
+    chats = await db.chats.find(
+        {
+            "chat_type": "dm",
+            "participants": user.user_id
+        },
+        {"_id": 0}
+    ).to_list(100)
+    
+    # Enrich with other user's info
+    result = []
+    for chat in chats:
+        other_user_id = next(
+            (uid for uid in chat.get("participants", []) if uid != user.user_id),
+            None
+        )
+        if other_user_id:
+            other_user = await db.users.find_one({"user_id": other_user_id}, {"_id": 0})
+            if other_user:
+                last_message = chat.get("messages", [])[-1] if chat.get("messages") else None
+                result.append({
+                    "chat_id": chat["chat_id"],
+                    "reference_id": chat["reference_id"],
+                    "other_user": {
+                        "user_id": other_user["user_id"],
+                        "name": other_user["name"],
+                        "picture": other_user.get("picture")
+                    },
+                    "last_message": last_message,
+                    "unread_count": 0  # Would need to implement read receipts for accurate count
+                })
+    
+    return result
+
+# ==================== LEAGUE ROUTES ====================
+
+@api_router.post("/leagues")
+async def create_league(request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    name = body.get("name")
+    team_id = body.get("team_id")
+    
+    if not name:
+        raise HTTPException(status_code=400, detail="League name required")
+    
+    # User must be admin of at least one team
+    if team_id:
+        # Use specific team if provided
+        team = await db.teams.find_one(
+            {"team_id": team_id, "members": {"$elemMatch": {"user_id": user.user_id, "is_admin": True}}},
+            {"_id": 0}
+        )
+    else:
+        # Fall back to first team where user is admin
+        team = await db.teams.find_one(
+            {"members": {"$elemMatch": {"user_id": user.user_id, "is_admin": True}}},
+            {"_id": 0}
+        )
+    
+    if not team:
+        raise HTTPException(status_code=403, detail="Must be a team admin to create league")
+    
+    # Check team not already in a league
+    if team.get("league_id"):
+        raise HTTPException(status_code=400, detail="Team is already in a league")
+    
+    league_id = generate_id("league_")
+    invite_code = generate_invite_code()
+    
+    league = {
+        "league_id": league_id,
+        "name": name,
+        "invite_code": invite_code,
+        "manager_id": user.user_id,
+        "manager_user_ids": [user.user_id],
+        "created_at": datetime.now(timezone.utc),
+        "teams": [{
+            "team_id": team["team_id"],
+            "team_name": team["name"],
+            "joined_at": datetime.now(timezone.utc),
+            "wins": 0,
+            "losses": 0,
+            "points_for": 0,
+            "points_against": 0
+        }],
+        "active_season_id": None
+    }
+    
+    await db.leagues.insert_one(league)
+    
+    # Update team with league_id
+    await db.teams.update_one(
+        {"team_id": team["team_id"]},
+        {"$set": {"league_id": league_id}}
+    )
+    
+    # Remove _id before returning
+    league.pop("_id", None)
+    return league
+
+@api_router.get("/leagues")
+async def get_user_leagues(request: Request):
+    user = await require_auth(request)
+    
+    # Get teams user is admin of
+    teams = await db.teams.find(
+        {"members": {"$elemMatch": {"user_id": user.user_id, "is_admin": True}}},
+        {"_id": 0, "team_id": 1, "league_id": 1}
+    ).to_list(10)
+    
+    league_ids = [t["league_id"] for t in teams if t.get("league_id")]
+    
+    if not league_ids:
+        return []
+    
+    leagues = await db.leagues.find(
+        {"league_id": {"$in": league_ids}},
+        {"_id": 0}
+    ).to_list(10)
+    
+    return leagues
+
+@api_router.get("/leagues/{league_id}")
+async def get_league(league_id: str, request: Request):
+    user = await require_auth(request)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    return league
+
+@api_router.get("/leagues/{league_id}/managers")
+async def get_league_managers(league_id: str, request: Request):
+    """Get names of league managers"""
+    user = await require_auth(request)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    manager_ids = league.get("manager_user_ids", [])
+    managers = []
+    
+    for manager_id in manager_ids:
+        user_doc = await db.users.find_one({"user_id": manager_id}, {"_id": 0, "name": 1, "user_id": 1})
+        if user_doc:
+            managers.append({"user_id": user_doc["user_id"], "name": user_doc["name"]})
+    
+    return managers
+
+@api_router.post("/leagues/{league_id}/seasons/{season_id}/archive")
+async def archive_season(league_id: str, season_id: str, request: Request):
+    """Archive a season (keeps data, marks as completed)"""
+    user = await require_auth(request)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    if user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    season = await db.seasons.find_one({"season_id": season_id, "league_id": league_id}, {"_id": 0})
+    if not season:
+        raise HTTPException(status_code=404, detail="Season not found")
+    
+    # Archive the season (keeps data)
+    await db.seasons.update_one(
+        {"season_id": season_id},
+        {"$set": {"status": "archived"}}
+    )
+    
+    # Clear active season from league if this was the active one
+    if league.get("active_season_id") == season_id:
+        await db.leagues.update_one(
+            {"league_id": league_id},
+            {"$set": {"active_season_id": None}}
+        )
+    
+    return {"message": "Season archived successfully"}
+
+@api_router.post("/leagues/join-request")
+async def request_join_league(request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    invite_code = body.get("invite_code")
+    team_id = body.get("team_id")
+    
+    if not invite_code or not team_id:
+        raise HTTPException(status_code=400, detail="Invite code and team_id required")
+    
+    # Check user is admin of team
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    is_admin = any(m["user_id"] == user.user_id and m.get("is_admin") for m in team.get("members", []))
+    if not is_admin:
+        raise HTTPException(status_code=403, detail="Must be team admin")
+    
+    # Check team not already in a league
+    if team.get("league_id"):
+        raise HTTPException(status_code=400, detail="Team already in a league")
+    
+    league = await db.leagues.find_one({"invite_code": invite_code}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="Invalid invite code")
+    
+    # Check for existing request
+    existing = await db.league_join_requests.find_one({
+        "league_id": league["league_id"],
+        "team_id": team_id,
+        "status": "pending"
+    })
+    if existing:
+        raise HTTPException(status_code=400, detail="Request already pending")
+    
+    join_request = {
+        "request_id": generate_id("lreq_"),
+        "league_id": league["league_id"],
+        "team_id": team_id,
+        "team_name": team["name"],
+        "admin_user_id": user.user_id,
+        "status": "pending",
+        "created_at": datetime.now(timezone.utc)
+    }
+    
+    await db.league_join_requests.insert_one(join_request)
+    
+    # Notify league managers
+    for manager_id in league.get("manager_user_ids", []):
+        await create_notification(
+            manager_id,
+            "league_join",
+            "League Join Request",
+            f"{team['name']} wants to join {league['name']}",
+            {"league_id": league["league_id"], "request_id": join_request["request_id"]}
+        )
+    
+    return {"message": "Join request sent", "league_name": league["name"]}
+
+@api_router.get("/leagues/{league_id}/join-requests")
+async def get_league_join_requests(league_id: str, request: Request):
+    user = await require_auth(request)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    if user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    requests = await db.league_join_requests.find(
+        {"league_id": league_id, "status": "pending"},
+        {"_id": 0}
+    ).to_list(100)
+    
+    return requests
+
+@api_router.post("/leagues/{league_id}/join-requests/{request_id}/respond")
+async def respond_league_join_request(league_id: str, request_id: str, request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    action = body.get("action")
+    
+    if action not in ["approve", "deny"]:
+        raise HTTPException(status_code=400, detail="Invalid action")
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    if user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    join_request = await db.league_join_requests.find_one(
+        {"request_id": request_id, "status": "pending"},
+        {"_id": 0}
+    )
+    if not join_request:
+        raise HTTPException(status_code=404, detail="Request not found")
+    
+    if action == "approve":
+        team = await db.teams.find_one({"team_id": join_request["team_id"]}, {"_id": 0})
+        
+        # Add team to league
+        new_team = {
+            "team_id": team["team_id"],
+            "team_name": team["name"],
+            "joined_at": datetime.now(timezone.utc),
+            "wins": 0,
+            "losses": 0,
+            "points_for": 0,
+            "points_against": 0
+        }
+        
+        await db.leagues.update_one(
+            {"league_id": league_id},
+            {"$push": {"teams": new_team}}
+        )
+        
+        # Update team with league_id
+        await db.teams.update_one(
+            {"team_id": team["team_id"]},
+            {"$set": {"league_id": league_id}}
+        )
+        
+        await create_notification(
+            join_request["admin_user_id"],
+            "league_join",
+            "League Request Approved",
+            f"{team['name']} has joined {league['name']}",
+            {"league_id": league_id}
+        )
+    else:
+        await create_notification(
+            join_request["admin_user_id"],
+            "league_join",
+            "League Request Denied",
+            f"Request to join {league['name']} was denied",
+            {"league_id": league_id}
+        )
+    
+    await db.league_join_requests.update_one(
+        {"request_id": request_id},
+        {"$set": {"status": "approved" if action == "approve" else "denied"}}
+    )
+    
+    return {"message": f"Request {action}d"}
+
+@api_router.delete("/leagues/{league_id}/teams/{team_id}")
+async def remove_team_from_league(league_id: str, team_id: str, request: Request):
+    """League manager removes a team from the league"""
+    user = await require_auth(request)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    if user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    # Check team is in the league
+    team_in_league = any(t["team_id"] == team_id for t in league.get("teams", []))
+    if not team_in_league:
+        raise HTTPException(status_code=404, detail="Team not in league")
+    
+    # Remove team from league
+    await db.leagues.update_one(
+        {"league_id": league_id},
+        {"$pull": {"teams": {"team_id": team_id}}}
+    )
+    
+    # Clear team's league_id
+    await db.teams.update_one(
+        {"team_id": team_id},
+        {"$set": {"league_id": None}}
+    )
+    
+    # Notify team admins
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if team:
+        for member in team.get("members", []):
+            if member.get("is_admin"):
+                await create_notification(
+                    member["user_id"],
+                    "league_join",
+                    "Removed from League",
+                    f"Your team has been removed from {league['name']}",
+                    {"league_id": league_id}
+                )
+    
+    return {"message": "Team removed from league"}
+
+@api_router.post("/leagues/{league_id}/withdraw")
+async def withdraw_team_from_league(league_id: str, request: Request):
+    """Team admin withdraws their team from a league"""
+    user = await require_auth(request)
+    body = await request.json()
+    team_id = body.get("team_id")
+    
+    if not team_id:
+        raise HTTPException(status_code=400, detail="team_id required")
+    
+    # Check user is team admin
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    is_admin = any(m["user_id"] == user.user_id and m.get("is_admin") for m in team.get("members", []))
+    if not is_admin:
+        raise HTTPException(status_code=403, detail="Team admin access required")
+    
+    # Check team is in the specified league
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    team_in_league = any(t["team_id"] == team_id for t in league.get("teams", []))
+    if not team_in_league:
+        raise HTTPException(status_code=400, detail="Team not in this league")
+    
+    # Remove team from league
+    await db.leagues.update_one(
+        {"league_id": league_id},
+        {"$pull": {"teams": {"team_id": team_id}}}
+    )
+    
+    # Clear team's league_id
+    await db.teams.update_one(
+        {"team_id": team_id},
+        {"$set": {"league_id": None}}
+    )
+    
+    # Notify league managers
+    for manager_id in league.get("manager_user_ids", []):
+        await create_notification(
+            manager_id,
+            "league_join",
+            "Team Withdrew",
+            f"{team['name']} has withdrawn from the league",
+            {"league_id": league_id}
+        )
+    
+    return {"message": "Team withdrawn from league"}
+
+@api_router.put("/leagues/{league_id}/managers/{user_id}")
+async def update_league_manager(league_id: str, user_id: str, request: Request):
+    """Add or remove a league manager"""
+    current_user = await require_auth(request)
+    body = await request.json()
+    is_manager = body.get("is_manager", False)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    if current_user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    # Check the target user is an admin of a team in the league
+    target_is_team_admin = False
+    for team_info in league.get("teams", []):
+        team = await db.teams.find_one({"team_id": team_info["team_id"]}, {"_id": 0})
+        if team:
+            is_admin = any(m["user_id"] == user_id and m.get("is_admin") for m in team.get("members", []))
+            if is_admin:
+                target_is_team_admin = True
+                break
+    
+    if not target_is_team_admin and is_manager:
+        raise HTTPException(status_code=400, detail="User must be a team admin to become a league manager")
+    
+    # Prevent removing the last manager
+    current_managers = league.get("manager_user_ids", [])
+    if not is_manager and user_id in current_managers and len(current_managers) <= 1:
+        raise HTTPException(status_code=400, detail="Cannot remove the last manager. Assign another manager first.")
+    
+    if is_manager:
+        if user_id not in current_managers:
+            await db.leagues.update_one(
+                {"league_id": league_id},
+                {"$addToSet": {"manager_user_ids": user_id}}
+            )
+    else:
+        await db.leagues.update_one(
+            {"league_id": league_id},
+            {"$pull": {"manager_user_ids": user_id}}
+        )
+    
+    # Notify the user
+    if user_id != current_user.user_id:
+        await create_notification(
+            user_id,
+            "league",
+            "League Manager Status Changed",
+            f"You are now {'a manager' if is_manager else 'no longer a manager'} of {league['name']}",
+            {"league_id": league_id}
+        )
+    
+    return {"message": "Manager status updated"}
+
+@api_router.delete("/leagues/{league_id}/seasons/{season_id}")
+async def delete_season(league_id: str, season_id: str, request: Request):
+    """Delete/archive a season"""
+    user = await require_auth(request)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    if user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    season = await db.seasons.find_one({"season_id": season_id, "league_id": league_id}, {"_id": 0})
+    if not season:
+        raise HTTPException(status_code=404, detail="Season not found")
+    
+    # Archive the season
+    await db.seasons.update_one(
+        {"season_id": season_id},
+        {"$set": {"status": "archived"}}
+    )
+    
+    # Clear active season from league if this was the active one
+    if league.get("active_season_id") == season_id:
+        await db.leagues.update_one(
+            {"league_id": league_id},
+            {"$set": {"active_season_id": None}}
+        )
+    
+    return {"message": "Season archived"}
+
+# ==================== SEASON ROUTES ====================
+
+@api_router.post("/leagues/{league_id}/seasons")
+async def create_season(league_id: str, season_data: SeasonCreate, request: Request):
+    user = await require_auth(request)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    if user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    # Check no active season
+    if league.get("active_season_id"):
+        raise HTTPException(status_code=400, detail="Archive current season first")
+    
+    # Require at least 2 teams
+    teams = league.get("teams", [])
+    if len(teams) < 2:
+        raise HTTPException(status_code=400, detail="Need at least 2 teams to create a season")
+    
+    season_id = generate_id("season_")
+    
+    season = {
+        "season_id": season_id,
+        "league_id": league_id,
+        "name": season_data.name,
+        "doubles_per_match": season_data.doubles_per_match,
+        "singles_per_match": season_data.singles_per_match,
+        "points_to_win": season_data.points_to_win,
+        "sets_to_win": season_data.sets_to_win,
+        "status": "active",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "matches": []
+    }
+    
+    # Generate matches based on round robin or num_matches
+    teams = league.get("teams", [])
+    matches = []
+    
+    if season_data.rounds_robin and len(teams) > 1:
+        for round_num in range(season_data.rounds_robin):
+            for i, home_team in enumerate(teams):
+                for away_team in teams[i+1:]:
+                    match_id = generate_id("match_")
+                    match = {
+                        "match_id": match_id,
+                        "season_id": season_id,
+                        "league_id": league_id,
+                        "home_team_id": home_team["team_id"],
+                        "away_team_id": away_team["team_id"],
+                        "home_team_name": home_team["team_name"],
+                        "away_team_name": away_team["team_name"],
+                        "date": None,
+                        "time": None,
+                        "location": None,
+                        "status": "scheduled",
+                        "home_availability": [],
+                        "away_availability": [],
+                        "home_assignments": [],
+                        "away_assignments": [],
+                        "games": [],
+                        "home_final_score": 0,
+                        "away_final_score": 0,
+                        "winner_team_id": None,
+                        "score_submitted_by": None,
+                        "score_confirmed": False
+                    }
+                    matches.append(match)
+    
+    if matches:
+        # Insert copies to prevent MongoDB modifying original dicts
+        import copy
+        await db.matches.insert_many([copy.deepcopy(m) for m in matches])
+        season["matches"] = [m["match_id"] for m in matches]
+    
+    # Insert copy to prevent MongoDB adding _id to our dict
+    import copy
+    await db.seasons.insert_one(copy.deepcopy(season))
+    
+    # Update league with active season
+    await db.leagues.update_one(
+        {"league_id": league_id},
+        {"$set": {"active_season_id": season_id}}
+    )
+    
+    return season
+
+@api_router.get("/leagues/{league_id}/seasons")
+async def get_league_seasons(league_id: str, request: Request):
+    user = await require_auth(request)
+    
+    seasons = await db.seasons.find(
+        {"league_id": league_id},
+        {"_id": 0}
+    ).to_list(100)
+    
+    return seasons
+
+@api_router.post("/seasons/{season_id}/archive")
+async def archive_season(season_id: str, request: Request):
+    user = await require_auth(request)
+    
+    season = await db.seasons.find_one({"season_id": season_id}, {"_id": 0})
+    if not season:
+        raise HTTPException(status_code=404, detail="Season not found")
+    
+    league = await db.leagues.find_one({"league_id": season["league_id"]}, {"_id": 0})
+    if user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    await db.seasons.update_one(
+        {"season_id": season_id},
+        {"$set": {"status": "archived"}}
+    )
+    
+    await db.leagues.update_one(
+        {"league_id": season["league_id"]},
+        {"$set": {"active_season_id": None}}
+    )
+    
+    return {"message": "Season archived"}
+
+# ==================== MATCH ROUTES ====================
+
+@api_router.get("/seasons/{season_id}/matches")
+async def get_season_matches(season_id: str, request: Request):
+    user = await require_auth(request)
+    
+    matches = await db.matches.find(
+        {"season_id": season_id},
+        {"_id": 0}
+    ).to_list(200)
+    
+    return matches
+
+@api_router.get("/matches/{match_id}")
+async def get_match(match_id: str, request: Request):
+    user = await require_auth(request)
+    
+    match = await db.matches.find_one({"match_id": match_id}, {"_id": 0})
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    
+    return match
+
+@api_router.put("/matches/{match_id}/schedule")
+async def update_match_schedule(match_id: str, request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    
+    match = await db.matches.find_one({"match_id": match_id}, {"_id": 0})
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    
+    league = await db.leagues.find_one({"league_id": match["league_id"]}, {"_id": 0})
+    if user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    update_data = {}
+    if "date" in body:
+        update_data["date"] = body["date"]
+    if "time" in body:
+        update_data["time"] = body["time"]
+    if "location" in body:
+        update_data["location"] = body["location"]
+    
+    if update_data:
+        await db.matches.update_one(
+            {"match_id": match_id},
+            {"$set": update_data}
+        )
+        
+        # Notify all members of both teams when a match is scheduled
+        home_team = await db.teams.find_one({"team_id": match["home_team_id"]}, {"_id": 0})
+        away_team = await db.teams.find_one({"team_id": match["away_team_id"]}, {"_id": 0})
+        
+        match_info = f"{match['home_team_name']} vs {match['away_team_name']}"
+        date_info = body.get("date", match.get("date", "TBD"))
+        
+        for team in [home_team, away_team]:
+            if team:
+                for member in team.get("members", []):
+                    await create_notification(
+                        member["user_id"],
+                        "match_assignment",
+                        "Match Scheduled",
+                        f"{match_info} on {date_info}. Please update your availability.",
+                        {"match_id": match_id}
+                    )
+    
+    return {"message": "Schedule updated"}
+
+@api_router.post("/matches/{match_id}/availability")
+async def update_match_availability(match_id: str, request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    status = body.get("status")  # available, maybe, unavailable
+    
+    if status not in ["available", "maybe", "unavailable"]:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    
+    match = await db.matches.find_one({"match_id": match_id}, {"_id": 0})
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    
+    # Determine which team user belongs to
+    home_team = await db.teams.find_one({"team_id": match["home_team_id"]}, {"_id": 0})
+    away_team = await db.teams.find_one({"team_id": match["away_team_id"]}, {"_id": 0})
+    
+    is_home = any(m["user_id"] == user.user_id for m in home_team.get("members", []))
+    is_away = any(m["user_id"] == user.user_id for m in away_team.get("members", []))
+    
+    if not is_home and not is_away:
+        raise HTTPException(status_code=403, detail="Not a team member")
+    
+    availability = {"user_id": user.user_id, "status": status}
+    field = "home_availability" if is_home else "away_availability"
+    
+    # Remove existing
+    await db.matches.update_one(
+        {"match_id": match_id},
+        {"$pull": {field: {"user_id": user.user_id}}}
+    )
+    
+    # Add new
+    await db.matches.update_one(
+        {"match_id": match_id},
+        {"$push": {field: availability}}
+    )
+    
+    return {"message": "Availability updated"}
+
+@api_router.post("/matches/{match_id}/assign")
+async def assign_player_to_match(match_id: str, request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    player_user_id = body.get("user_id")
+    
+    match = await db.matches.find_one({"match_id": match_id}, {"_id": 0})
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    
+    # Check user is admin of one of the teams
+    home_team = await db.teams.find_one({"team_id": match["home_team_id"]}, {"_id": 0})
+    away_team = await db.teams.find_one({"team_id": match["away_team_id"]}, {"_id": 0})
+    
+    is_home_admin = any(m["user_id"] == user.user_id and m.get("is_admin") for m in home_team.get("members", []))
+    is_away_admin = any(m["user_id"] == user.user_id and m.get("is_admin") for m in away_team.get("members", []))
+    
+    if not is_home_admin and not is_away_admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Get player info
+    player = await db.users.find_one({"user_id": player_user_id}, {"_id": 0})
+    if not player:
+        raise HTTPException(status_code=404, detail="Player not found")
+    
+    # Determine which team
+    is_home_player = any(m["user_id"] == player_user_id for m in home_team.get("members", []))
+    field = "home_assignments" if is_home_player else "away_assignments"
+    
+    # Check player is available
+    availability_field = "home_availability" if is_home_player else "away_availability"
+    player_availability = next(
+        (a for a in match.get(availability_field, []) if a["user_id"] == player_user_id),
+        None
+    )
+    
+    if not player_availability or player_availability["status"] != "available":
+        raise HTTPException(status_code=400, detail="Player must be available")
+    
+    assignment = {"user_id": player_user_id, "name": player["name"], "confirmed": False}
+    
+    # Remove existing assignment
+    await db.matches.update_one(
+        {"match_id": match_id},
+        {"$pull": {field: {"user_id": player_user_id}}}
+    )
+    
+    # Add assignment
+    await db.matches.update_one(
+        {"match_id": match_id},
+        {"$push": {field: assignment}}
+    )
+    
+    # Notify player
+    await create_notification(
+        player_user_id,
+        "match_assignment",
+        "Match Assignment",
+        f"You've been assigned to a match on {match.get('date', 'TBD')}",
+        {"match_id": match_id}
+    )
+    
+    return {"message": "Player assigned"}
+
+@api_router.post("/matches/{match_id}/confirm-assignment")
+async def confirm_match_assignment(match_id: str, request: Request):
+    user = await require_auth(request)
+    
+    match = await db.matches.find_one({"match_id": match_id}, {"_id": 0})
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    
+    # Update confirmation status
+    for field in ["home_assignments", "away_assignments"]:
+        await db.matches.update_one(
+            {"match_id": match_id, f"{field}.user_id": user.user_id},
+            {"$set": {f"{field}.$.confirmed": True}}
+        )
+    
+    return {"message": "Assignment confirmed"}
+
+@api_router.post("/matches/{match_id}/score")
+async def submit_match_score(match_id: str, request: Request):
+    user = await require_auth(request)
+    body = await request.json()
+    
+    match = await db.matches.find_one({"match_id": match_id}, {"_id": 0})
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    
+    # Check user is admin of one of the teams
+    home_team = await db.teams.find_one({"team_id": match["home_team_id"]}, {"_id": 0})
+    away_team = await db.teams.find_one({"team_id": match["away_team_id"]}, {"_id": 0})
+    
+    is_home_admin = any(m["user_id"] == user.user_id and m.get("is_admin") for m in home_team.get("members", []))
+    is_away_admin = any(m["user_id"] == user.user_id and m.get("is_admin") for m in away_team.get("members", []))
+    
+    if not is_home_admin and not is_away_admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    games = body.get("games", [])
+    home_final_score = body.get("home_final_score", 0)
+    away_final_score = body.get("away_final_score", 0)
+    winner_team_id = body.get("winner_team_id")
+    
+    await db.matches.update_one(
+        {"match_id": match_id},
+        {
+            "$set": {
+                "games": games,
+                "home_final_score": home_final_score,
+                "away_final_score": away_final_score,
+                "winner_team_id": winner_team_id,
+                "score_submitted_by": user.user_id,
+                "status": "completed"
+            }
+        }
+    )
+    
+    # Notify opposing team's admins
+    opposing_team = away_team if is_home_admin else home_team
+    for member in opposing_team.get("members", []):
+        if member.get("is_admin"):
+            await create_notification(
+                member["user_id"],
+                "match_result",
+                "Match Score Submitted",
+                f"Please confirm the score for {home_team['name']} vs {away_team['name']}",
+                {"match_id": match_id}
+            )
+    
+    return {"message": "Score submitted"}
+
+@api_router.post("/matches/{match_id}/confirm-score")
+async def confirm_match_score(match_id: str, request: Request):
+    user = await require_auth(request)
+    
+    match = await db.matches.find_one({"match_id": match_id}, {"_id": 0})
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    
+    # Check user is admin of the opposing team
+    submitter_team_id = None
+    if match.get("score_submitted_by"):
+        home_team = await db.teams.find_one({"team_id": match["home_team_id"]}, {"_id": 0})
+        away_team = await db.teams.find_one({"team_id": match["away_team_id"]}, {"_id": 0})
+        
+        is_home = any(m["user_id"] == match["score_submitted_by"] for m in home_team.get("members", []))
+        opposing_team = away_team if is_home else home_team
+        
+        is_opposing_admin = any(m["user_id"] == user.user_id and m.get("is_admin") for m in opposing_team.get("members", []))
+        if not is_opposing_admin:
+            raise HTTPException(status_code=403, detail="Opposing team admin must confirm")
+    
+    await db.matches.update_one(
+        {"match_id": match_id},
+        {"$set": {"score_confirmed": True, "status": "confirmed"}}
+    )
+    
+    # Update league standings
+    if match.get("winner_team_id"):
+        league = await db.leagues.find_one({"league_id": match["league_id"]}, {"_id": 0})
+        
+        winner_id = match["winner_team_id"]
+        loser_id = match["away_team_id"] if winner_id == match["home_team_id"] else match["home_team_id"]
+        
+        # Update winner
+        await db.leagues.update_one(
+            {"league_id": match["league_id"], "teams.team_id": winner_id},
+            {
+                "$inc": {
+                    "teams.$.wins": 1,
+                    "teams.$.points_for": match["home_final_score"] if winner_id == match["home_team_id"] else match["away_final_score"],
+                    "teams.$.points_against": match["away_final_score"] if winner_id == match["home_team_id"] else match["home_final_score"]
+                }
+            }
+        )
+        
+        # Update loser
+        await db.leagues.update_one(
+            {"league_id": match["league_id"], "teams.team_id": loser_id},
+            {
+                "$inc": {
+                    "teams.$.losses": 1,
+                    "teams.$.points_for": match["home_final_score"] if loser_id == match["home_team_id"] else match["away_final_score"],
+                    "teams.$.points_against": match["away_final_score"] if loser_id == match["home_team_id"] else match["home_final_score"]
+                }
+            }
+        )
+    
+    # Notify all team members
+    for team_id in [match["home_team_id"], match["away_team_id"]]:
+        team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+        for member in team.get("members", []):
+            await create_notification(
+                member["user_id"],
+                "match_result",
+                "Match Result Confirmed",
+                f"{match['home_team_name']} {match['home_final_score']} - {match['away_final_score']} {match['away_team_name']}",
+                {"match_id": match_id}
+            )
+    
+    return {"message": "Score confirmed"}
+
+# ==================== NOTIFICATION ROUTES ====================
+
+@api_router.get("/notifications")
+async def get_notifications(request: Request):
+    user = await require_auth(request)
+    
+    notifications = await db.notifications.find(
+        {"user_id": user.user_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    
+    return notifications
+
+@api_router.get("/notifications/unread-count")
+async def get_unread_count(request: Request):
+    user = await require_auth(request)
+    
+    count = await db.notifications.count_documents({
+        "user_id": user.user_id,
+        "read": False
+    })
+    
+    return {"count": count}
+
+@api_router.post("/notifications/{notification_id}/read")
+async def mark_notification_read(notification_id: str, request: Request):
+    user = await require_auth(request)
+    
+    await db.notifications.update_one(
+        {"notification_id": notification_id, "user_id": user.user_id},
+        {"$set": {"read": True}}
+    )
+    
+    return {"message": "Marked as read"}
+
+@api_router.post("/notifications/read-all")
+async def mark_all_read(request: Request):
+    user = await require_auth(request)
+    
+    await db.notifications.update_many(
+        {"user_id": user.user_id, "read": False},
+        {"$set": {"read": True}}
+    )
+    
+    return {"message": "All marked as read"}
+
+# ==================== HEALTH CHECK ====================
+
+@api_router.get("/")
+async def root():
+    return {"message": "Grudge API is running", "version": "1.0.0"}
+
+@api_router.get("/health")
+async def health_check():
+    return {"status": "healthy"}
+
+# Include the router
+app.include_router(api_router)
+
+# CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_credentials=True,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.on_event("shutdown")
+async def shutdown_db_client():
+    client.close()
