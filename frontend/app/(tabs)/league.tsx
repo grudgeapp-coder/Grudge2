@@ -1942,6 +1942,28 @@ const styles = StyleSheet.create({
   archiveSeasonButton: { padding: 6, backgroundColor: COLORS.warning + '20', borderRadius: 8 },
   // Team row subtext
   teamRowSubtext: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
+  // Schedule form styles
+  scheduleInputLabel: { fontSize: 14, fontWeight: '500', color: COLORS.textSecondary, marginBottom: 8, marginTop: 12 },
+  schedulePickerButton: { flexDirection: 'row', alignItems: 'center', padding: 14, backgroundColor: COLORS.surface, borderRadius: 10, gap: 12 },
+  schedulePickerButtonText: { flex: 1, fontSize: 16, color: COLORS.text },
+  // Picker modal styles
+  pickerModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
+  pickerModalContainer: { backgroundColor: COLORS.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '60%' },
+  pickerModalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  pickerModalTitle: { fontSize: 17, fontWeight: '600', color: COLORS.text },
+  pickerModalDone: { fontSize: 16, fontWeight: '600', color: COLORS.accent },
+  pickerScrollView: { paddingBottom: 30 },
+  pickerOption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 16, paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  pickerOptionSelected: { backgroundColor: COLORS.accentGlow },
+  pickerOptionText: { fontSize: 16, color: COLORS.text },
+  pickerOptionTextSelected: { color: COLORS.accent, fontWeight: '600' },
+  // Match location link
+  matchLocationLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  matchLocationText: { fontSize: 13, color: COLORS.accent },
+  matchOpenMapsHint: { fontSize: 11, color: COLORS.accent, fontWeight: '600' },
+  // Add to calendar for match
+  addToCalendarMatchButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 10, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: COLORS.accentGlow, borderRadius: 8, gap: 6 },
+  addToCalendarMatchText: { fontSize: 13, color: COLORS.accent, fontWeight: '500' },
   // Team Roster Modal
   rosterModalContainer: { flex: 1, backgroundColor: COLORS.primary, marginTop: 80, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   rosterModalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
