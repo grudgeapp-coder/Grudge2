@@ -2141,6 +2141,7 @@ async def update_match_schedule(match_id: str, request: Request):
         
         match_info = f"{match['home_team_name']} vs {match['away_team_name']}"
         date_info = body.get("date", match.get("date", "TBD"))
+        time_info = body.get("time", match.get("time", ""))
         
         for team in [home_team, away_team]:
             if team:
@@ -2149,11 +2150,72 @@ async def update_match_schedule(match_id: str, request: Request):
                         member["user_id"],
                         "match_assignment",
                         "Match Scheduled",
-                        f"{match_info} on {date_info}. Please update your availability.",
-                        {"match_id": match_id}
+                        f"{match_info} on {date_info} {time_info}. Please update your availability.",
+                        {"match_id": match_id, "action": "set_availability"}
                     )
     
     return {"message": "Schedule updated"}
+
+@api_router.post("/matches/{match_id}/reschedule")
+async def reschedule_match(match_id: str, request: Request):
+    """Reschedule/postpone a match - resets all availabilities and assignments"""
+    user = await require_auth(request)
+    body = await request.json()
+    
+    match = await db.matches.find_one({"match_id": match_id}, {"_id": 0})
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    
+    league = await db.leagues.find_one({"league_id": match["league_id"]}, {"_id": 0})
+    if user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    new_date = body.get("date")
+    new_time = body.get("time")
+    new_location = body.get("location", match.get("location"))
+    reason = body.get("reason", "")
+    
+    # Update match with new schedule and reset availabilities/assignments
+    update_data = {
+        "date": new_date,
+        "time": new_time,
+        "location": new_location,
+        "home_availability": [],
+        "away_availability": [],
+        "home_assignments": [],
+        "away_assignments": [],
+        "status": "scheduled",
+        "rescheduled": True,
+        "reschedule_reason": reason
+    }
+    
+    await db.matches.update_one(
+        {"match_id": match_id},
+        {"$set": update_data}
+    )
+    
+    # Notify all members of both teams about the reschedule
+    home_team = await db.teams.find_one({"team_id": match["home_team_id"]}, {"_id": 0})
+    away_team = await db.teams.find_one({"team_id": match["away_team_id"]}, {"_id": 0})
+    
+    match_info = f"{match['home_team_name']} vs {match['away_team_name']}"
+    notification_body = f"{match_info} has been rescheduled to {new_date} {new_time}."
+    if reason:
+        notification_body += f" Reason: {reason}"
+    notification_body += " Please update your availability."
+    
+    for team in [home_team, away_team]:
+        if team:
+            for member in team.get("members", []):
+                await create_notification(
+                    member["user_id"],
+                    "match_assignment",
+                    "Match Rescheduled",
+                    notification_body,
+                    {"match_id": match_id, "action": "set_availability", "rescheduled": True}
+                )
+    
+    return {"message": "Match rescheduled successfully"}
 
 @api_router.post("/matches/{match_id}/availability")
 async def update_match_availability(match_id: str, request: Request):
