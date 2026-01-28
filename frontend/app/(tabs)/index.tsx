@@ -819,4 +819,82 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.accent,
   },
+  // Pending Availability Styles
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  pendingBadge: {
+    backgroundColor: COLORS.warning,
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    minWidth: 24,
+    alignItems: 'center',
+  },
+  pendingBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.white,
+  },
+  availabilityCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.warning,
+  },
+  availabilityMatchInfo: {
+    marginBottom: 12,
+  },
+  availabilityMatchTeams: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  availabilityMatchDate: {
+    fontSize: 14,
+    color: COLORS.accent,
+    marginTop: 4,
+  },
+  availabilityMatchLocation: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    marginTop: 4,
+  },
+  availabilityPrompt: {
+    fontSize: 13,
+    color: COLORS.textMuted,
+    marginBottom: 10,
+    fontWeight: '500',
+  },
+  availabilityButtons: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  availabilityBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 8,
+    gap: 6,
+  },
+  availableBtnYes: {
+    backgroundColor: COLORS.success,
+  },
+  availableBtnMaybe: {
+    backgroundColor: COLORS.warning,
+  },
+  availableBtnNo: {
+    backgroundColor: COLORS.error,
+  },
+  availabilityBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.white,
+  },
 });
