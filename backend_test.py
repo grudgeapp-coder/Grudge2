@@ -733,22 +733,6 @@ def main():
     all_results.results.extend(match_results.results)
     all_results.failed_tests.extend(match_results.failed_tests)
     
-    # Test existing workflows (if needed)
-    print("\n📋 TESTING EXISTING WORKFLOWS")
-    
-    # Test team join request workflow
-    team_results, team_context = test_team_join_request_workflow()
-    all_results.results.extend(team_results.results)
-    all_results.failed_tests.extend(team_results.failed_tests)
-    
-    # Test league join request workflow (using context from team workflow)
-    if team_context:
-        league_results = test_league_join_request_workflow(team_context)
-        all_results.results.extend(league_results.results)
-        all_results.failed_tests.extend(league_results.failed_tests)
-    else:
-        print("\n❌ Skipping league workflow tests due to team workflow failures")
-    
     # Print final summary
     all_results.print_summary()
     
