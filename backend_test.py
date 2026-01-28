@@ -600,11 +600,15 @@ def test_match_result_notifications_to_all_league_members():
         
         # Step 5: Get matches from season
         response = make_request("GET", f"/seasons/{season_id}/matches", token=alice_token)
-        if not response.get("success") or not response["data"]:
+        if not response.get("success"):
             results.add_result("Get Season Matches", False, "Failed to get season matches", response.get("error", ""))
             return results
         
         matches = response["data"]
+        if not matches:
+            results.add_result("Get Season Matches", False, "No matches found in season")
+            return results
+            
         results.add_result("Get Season Matches", True, f"Retrieved {len(matches)} matches")
         
         # Find match between Alice and Bob's teams
