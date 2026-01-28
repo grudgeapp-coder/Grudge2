@@ -1302,7 +1302,7 @@ async def get_practice_attendee_chat(practice_id: str, request: Request):
             "messages": []
         }
         await db.chats.insert_one(chat)
-        del chat["_id"] if "_id" in chat else None
+        chat.pop("_id", None)
     
     return chat
 
