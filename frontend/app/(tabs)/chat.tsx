@@ -77,17 +77,9 @@ export default function ChatScreen() {
   const [teamUsers, setTeamUsers] = useState<TeamUser[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
 
-  // Fetch all conversations data
-  const fetchConversations = useCallback(async () => {
-    if (!selectedTeam) {
-      // Clear all state when no team selected
-      setDmConversations([]);
-      setPractices([]);
-      setLeagues([]);
-      setLeagueTeams([]);
-      setSelectedLeague(null);
-      return;
-    }
+  // Fetch all conversations data for a specific team
+  const fetchConversationsForTeam = async (teamId: string) => {
+    if (!teamId) return;
     
     try {
       // Fetch DM conversations
@@ -95,7 +87,7 @@ export default function ChatScreen() {
       setDmConversations(dms);
       
       // Fetch practices user is attending (for practice chats)
-      const practiceData = await practicesAPI.getAll(selectedTeam.team_id);
+      const practiceData = await practicesAPI.getAll(teamId);
       const attendingPractices = practiceData.filter((p: Practice) => 
         p.attendees.some(a => a.user_id === user?.user_id && a.status === 'going')
       );
@@ -103,8 +95,10 @@ export default function ChatScreen() {
       
       // Fetch leagues - only show leagues that the current team is actually in
       const leagueData = await leaguesAPI.getAll();
+      
+      // IMPORTANT: Filter to only leagues where THIS SPECIFIC team is a member
       const teamLeagues = leagueData.filter((league: League) =>
-        league.teams.some((t: LeagueTeamInfo) => t.team_id === selectedTeam.team_id)
+        league.teams && league.teams.some((t: LeagueTeamInfo) => t.team_id === teamId)
       );
       setLeagues(teamLeagues);
       
@@ -112,18 +106,22 @@ export default function ChatScreen() {
         setSelectedLeague(teamLeagues[0]);
         // Only show other teams that are IN THE SAME LEAGUE as the current team
         const otherTeams = teamLeagues[0].teams.filter(
-          (t: LeagueTeamInfo) => t.team_id !== selectedTeam.team_id
+          (t: LeagueTeamInfo) => t.team_id !== teamId
         );
         setLeagueTeams(otherTeams);
       } else {
-        // No leagues - clear league-related state
+        // No leagues for this team - clear league-related state
         setSelectedLeague(null);
         setLeagueTeams([]);
       }
     } catch (error) {
       console.error('Failed to fetch conversations:', error);
+      // Clear on error too
+      setLeagues([]);
+      setLeagueTeams([]);
+      setSelectedLeague(null);
     }
-  }, [selectedTeam, user]);
+  };
 
   // Clear state and refetch when team changes
   useEffect(() => {
@@ -136,9 +134,11 @@ export default function ChatScreen() {
     setChat(null);
     setMode('conversations');
     
-    // Then fetch new data for the selected team
-    fetchConversations();
-  }, [selectedTeam?.team_id]); // Only trigger on team_id change
+    // Then fetch new data for the selected team using the current team_id
+    if (selectedTeam?.team_id) {
+      fetchConversationsForTeam(selectedTeam.team_id);
+    }
+  }, [selectedTeam?.team_id, user?.user_id]); // Trigger on team_id or user change
 
   // Fetch active chat messages
   const fetchChat = useCallback(async () => {
