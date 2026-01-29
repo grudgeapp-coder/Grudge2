@@ -78,10 +78,10 @@ export default function ChatScreen() {
   const [loadingUsers, setLoadingUsers] = useState(false);
 
   // Fetch all conversations data for a specific team
-  const fetchConversationsForTeam = async (teamId: string) => {
+  const fetchConversationsForTeam = async (teamId: string, teamLeagueId: string | null | undefined) => {
     if (!teamId) return;
     
-    console.log('[CHAT DEBUG] Fetching conversations for team:', teamId);
+    console.log('[CHAT DEBUG] Fetching conversations for team:', teamId, 'team league_id:', teamLeagueId);
     
     try {
       // Fetch DM conversations
@@ -95,34 +95,46 @@ export default function ChatScreen() {
       );
       setPractices(attendingPractices);
       
-      // Fetch leagues - only show leagues that the current team is actually in
-      const leagueData = await leaguesAPI.getAll();
-      console.log('[CHAT DEBUG] All leagues returned:', leagueData.map((l: any) => ({ name: l.name, teams: l.teams?.map((t: any) => t.team_id) })));
-      console.log('[CHAT DEBUG] Looking for team_id:', teamId);
-      
-      // IMPORTANT: Filter to only leagues where THIS SPECIFIC team is a member
-      const teamLeagues = leagueData.filter((league: League) => {
-        const hasTeam = league.teams && Array.isArray(league.teams) && league.teams.some((t: LeagueTeamInfo) => t.team_id === teamId);
-        console.log('[CHAT DEBUG] League:', league.name, 'hasTeam:', hasTeam, 'teams:', league.teams?.map((t: any) => t.team_id));
-        return hasTeam;
-      });
-      
-      console.log('[CHAT DEBUG] Filtered leagues for this team:', teamLeagues.map((l: any) => l.name));
-      setLeagues(teamLeagues);
-      
-      if (teamLeagues.length > 0) {
-        setSelectedLeague(teamLeagues[0]);
-        // Only show other teams that are IN THE SAME LEAGUE as the current team
-        const otherTeams = teamLeagues[0].teams.filter(
-          (t: LeagueTeamInfo) => t.team_id !== teamId
-        );
-        setLeagueTeams(otherTeams);
-        console.log('[CHAT DEBUG] Set selectedLeague:', teamLeagues[0].name, 'otherTeams:', otherTeams.length);
-      } else {
-        // No leagues for this team - clear league-related state
-        setSelectedLeague(null);
+      // IMPORTANT: If the team is not in any league, don't show any league options
+      if (!teamLeagueId) {
+        console.log('[CHAT DEBUG] Team has no league_id, clearing all league state');
+        setLeagues([]);
         setLeagueTeams([]);
-        console.log('[CHAT DEBUG] No leagues for this team, cleared state');
+        setSelectedLeague(null);
+        return;
+      }
+      
+      // Team IS in a league - fetch that specific league
+      try {
+        const leagueData = await leaguesAPI.get(teamLeagueId);
+        console.log('[CHAT DEBUG] Fetched league:', leagueData.name, 'teams:', leagueData.teams?.map((t: any) => t.team_id));
+        
+        // Verify this team is actually in this league
+        const isTeamInLeague = leagueData.teams && leagueData.teams.some((t: LeagueTeamInfo) => t.team_id === teamId);
+        console.log('[CHAT DEBUG] Is team in league?', isTeamInLeague);
+        
+        if (isTeamInLeague) {
+          setLeagues([leagueData]);
+          setSelectedLeague(leagueData);
+          
+          // Get other teams in the league
+          const otherTeams = leagueData.teams.filter(
+            (t: LeagueTeamInfo) => t.team_id !== teamId
+          );
+          setLeagueTeams(otherTeams);
+          console.log('[CHAT DEBUG] Set league and', otherTeams.length, 'other teams');
+        } else {
+          // Team not actually in this league (data inconsistency)
+          console.log('[CHAT DEBUG] Team not found in league, clearing state');
+          setLeagues([]);
+          setLeagueTeams([]);
+          setSelectedLeague(null);
+        }
+      } catch (error) {
+        console.log('[CHAT DEBUG] Failed to fetch league, clearing state');
+        setLeagues([]);
+        setLeagueTeams([]);
+        setSelectedLeague(null);
       }
     } catch (error) {
       console.error('Failed to fetch conversations:', error);
