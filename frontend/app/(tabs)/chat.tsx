@@ -178,8 +178,8 @@ export default function ChatScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    if (mode === 'conversations') {
-      await fetchConversations();
+    if (mode === 'conversations' && selectedTeam?.team_id) {
+      await fetchConversationsForTeam(selectedTeam.team_id);
     } else {
       await fetchChat();
     }
