@@ -81,6 +81,8 @@ export default function ChatScreen() {
   const fetchConversationsForTeam = async (teamId: string) => {
     if (!teamId) return;
     
+    console.log('[CHAT DEBUG] Fetching conversations for team:', teamId);
+    
     try {
       // Fetch DM conversations
       const dms = await chatAPI.getDmConversations();
@@ -95,11 +97,17 @@ export default function ChatScreen() {
       
       // Fetch leagues - only show leagues that the current team is actually in
       const leagueData = await leaguesAPI.getAll();
+      console.log('[CHAT DEBUG] All leagues returned:', leagueData.map((l: any) => ({ name: l.name, teams: l.teams?.map((t: any) => t.team_id) })));
+      console.log('[CHAT DEBUG] Looking for team_id:', teamId);
       
       // IMPORTANT: Filter to only leagues where THIS SPECIFIC team is a member
-      const teamLeagues = leagueData.filter((league: League) =>
-        league.teams && league.teams.some((t: LeagueTeamInfo) => t.team_id === teamId)
-      );
+      const teamLeagues = leagueData.filter((league: League) => {
+        const hasTeam = league.teams && Array.isArray(league.teams) && league.teams.some((t: LeagueTeamInfo) => t.team_id === teamId);
+        console.log('[CHAT DEBUG] League:', league.name, 'hasTeam:', hasTeam, 'teams:', league.teams?.map((t: any) => t.team_id));
+        return hasTeam;
+      });
+      
+      console.log('[CHAT DEBUG] Filtered leagues for this team:', teamLeagues.map((l: any) => l.name));
       setLeagues(teamLeagues);
       
       if (teamLeagues.length > 0) {
@@ -109,10 +117,12 @@ export default function ChatScreen() {
           (t: LeagueTeamInfo) => t.team_id !== teamId
         );
         setLeagueTeams(otherTeams);
+        console.log('[CHAT DEBUG] Set selectedLeague:', teamLeagues[0].name, 'otherTeams:', otherTeams.length);
       } else {
         // No leagues for this team - clear league-related state
         setSelectedLeague(null);
         setLeagueTeams([]);
+        console.log('[CHAT DEBUG] No leagues for this team, cleared state');
       }
     } catch (error) {
       console.error('Failed to fetch conversations:', error);
