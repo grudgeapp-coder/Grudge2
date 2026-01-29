@@ -222,11 +222,18 @@ export default function LeagueScreen() {
     setManagerNames([]);
     setLeagueJoinRequests([]);
     setSelectedMatch(null);
-    setShowScoreModal(false);
+    setShowMatchScoreModal(false);
     setShowScheduleModal(false);
     setShowRescheduleModal(false);
     setShowCreateSeasonModal(false);
     setShowArchivedSeasons(false);
+    setShowAssignModal(false);
+    setShowTeamsModal(false);
+    setShowSeasonMatches(false);
+    setShowTeamRosterModal(false);
+    setShowLeagueJoinRequestsModal(false);
+    setShowArchiveConfirm(false);
+    setShowDeleteConfirm(false);
     
     // Then fetch new data
     fetchLeagues();
