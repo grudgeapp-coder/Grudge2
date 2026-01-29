@@ -1683,13 +1683,13 @@ async def create_league(request: Request):
 async def get_user_leagues(request: Request):
     user = await require_auth(request)
     
-    # Get teams user is admin of
+    # Get ALL teams user is a member of (not just admin)
     teams = await db.teams.find(
-        {"members": {"$elemMatch": {"user_id": user.user_id, "is_admin": True}}},
+        {"members.user_id": user.user_id},
         {"_id": 0, "team_id": 1, "league_id": 1}
-    ).to_list(10)
+    ).to_list(100)
     
-    league_ids = [t["league_id"] for t in teams if t.get("league_id")]
+    league_ids = list(set([t["league_id"] for t in teams if t.get("league_id")]))
     
     if not league_ids:
         return []
@@ -1697,7 +1697,7 @@ async def get_user_leagues(request: Request):
     leagues = await db.leagues.find(
         {"league_id": {"$in": league_ids}},
         {"_id": 0}
-    ).to_list(10)
+    ).to_list(100)
     
     return leagues
 
