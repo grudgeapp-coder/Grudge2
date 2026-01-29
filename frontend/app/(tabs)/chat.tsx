@@ -135,6 +135,8 @@ export default function ChatScreen() {
 
   // Clear state and refetch when team changes
   useEffect(() => {
+    console.log('[CHAT DEBUG] useEffect triggered - selectedTeam changed to:', selectedTeam?.team_id, selectedTeam?.name, 'league_id:', selectedTeam?.league_id);
+    
     // Immediately clear all conversation state to prevent stale data
     setDmConversations([]);
     setPractices([]);
