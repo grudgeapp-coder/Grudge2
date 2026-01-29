@@ -198,18 +198,40 @@ export default function LeagueScreen() {
   }, [selectedLeague]);
 
   const fetchTeamMembers = useCallback(async () => {
-    if (!selectedTeam) return;
+    if (!selectedTeam) {
+      setTeamMembers([]);
+      return;
+    }
     try {
       const team = await teamsAPI.get(selectedTeam.team_id);
       setTeamMembers(team.members);
     } catch (error) {
       console.error('Failed to fetch team members:', error);
+      setTeamMembers([]);
     }
   }, [selectedTeam]);
 
+  // Clear state and refetch when team changes
   useEffect(() => {
+    // Immediately clear all league-related state to prevent stale data
+    setLeagues([]);
+    setSelectedLeague(null);
+    setSeasons([]);
+    setMatches([]);
+    setTeamMembers([]);
+    setManagerNames([]);
+    setLeagueJoinRequests([]);
+    setSelectedMatch(null);
+    setShowScoreModal(false);
+    setShowScheduleModal(false);
+    setShowRescheduleModal(false);
+    setShowCreateSeasonModal(false);
+    setShowArchivedSeasons(false);
+    
+    // Then fetch new data
     fetchLeagues();
-  }, [fetchLeagues]);
+    fetchTeamMembers();
+  }, [selectedTeam?.team_id]); // Only trigger on team_id change
 
   useEffect(() => {
     if (selectedLeague) {
@@ -217,10 +239,6 @@ export default function LeagueScreen() {
       fetchManagerNames();
     }
   }, [selectedLeague, fetchSeasons, fetchManagerNames]);
-
-  useEffect(() => {
-    fetchTeamMembers();
-  }, [fetchTeamMembers]);
 
   const onRefresh = async () => {
     setRefreshing(true);
