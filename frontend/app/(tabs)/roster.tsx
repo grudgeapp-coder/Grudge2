@@ -43,20 +43,31 @@ export default function RosterScreen() {
   const isAdmin = selectedTeam?.members.find(m => m.user_id === user?.user_id)?.is_admin ?? false;
 
   const fetchJoinRequests = useCallback(async () => {
-    if (!selectedTeam || !isAdmin) return;
+    if (!selectedTeam || !isAdmin) {
+      setJoinRequests([]);
+      return;
+    }
     try {
       const requests = await teamsAPI.getJoinRequests(selectedTeam.team_id);
       setJoinRequests(requests);
     } catch (error) {
       console.error('Failed to fetch join requests:', error);
+      setJoinRequests([]);
     }
   }, [selectedTeam, isAdmin]);
 
+  // Clear state and refetch when team changes
   useEffect(() => {
+    // Immediately clear state to prevent stale data
+    setJoinRequests([]);
+    setShowRoleModal(false);
+    setSelectedMember(null);
+    
+    // Then fetch new data if applicable
     if (selectedTeam && isAdmin) {
       fetchJoinRequests();
     }
-  }, [selectedTeam, isAdmin, fetchJoinRequests]);
+  }, [selectedTeam?.team_id]); // Only trigger on team_id change
 
   const onRefresh = async () => {
     setRefreshing(true);
