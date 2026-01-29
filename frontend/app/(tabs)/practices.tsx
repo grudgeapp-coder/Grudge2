@@ -97,19 +97,31 @@ export default function PracticesScreen() {
   }, []);
 
   const fetchPractices = useCallback(async () => {
-    if (!selectedTeam) return;
+    if (!selectedTeam) {
+      setPractices([]);
+      return;
+    }
     try {
       const data = await practicesAPI.getAll(selectedTeam.team_id);
       setPractices(data);
     } catch (error) {
       console.error('Failed to fetch practices:', error);
+      setPractices([]);
     }
   }, [selectedTeam]);
 
+  // Clear state and refetch when team changes
   useEffect(() => {
+    // Immediately clear practices to prevent stale data
+    setPractices([]);
+    setSelectedPractice(null);
+    setShowCreateModal(false);
+    setIsLeagueWide(false);
+    
+    // Then fetch new data
     fetchPractices();
     fetchLeagues();
-  }, [fetchPractices, fetchLeagues]);
+  }, [selectedTeam?.team_id]); // Only trigger on team_id change
 
   const onRefresh = async () => {
     setRefreshing(true);
