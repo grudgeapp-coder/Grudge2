@@ -79,7 +79,15 @@ export default function ChatScreen() {
 
   // Fetch all conversations data
   const fetchConversations = useCallback(async () => {
-    if (!selectedTeam) return;
+    if (!selectedTeam) {
+      // Clear all state when no team selected
+      setDmConversations([]);
+      setPractices([]);
+      setLeagues([]);
+      setLeagueTeams([]);
+      setSelectedLeague(null);
+      return;
+    }
     
     try {
       // Fetch DM conversations
@@ -117,9 +125,20 @@ export default function ChatScreen() {
     }
   }, [selectedTeam, user]);
 
+  // Clear state and refetch when team changes
   useEffect(() => {
+    // Immediately clear all conversation state to prevent stale data
+    setDmConversations([]);
+    setPractices([]);
+    setLeagues([]);
+    setLeagueTeams([]);
+    setSelectedLeague(null);
+    setChat(null);
+    setMode('conversations');
+    
+    // Then fetch new data for the selected team
     fetchConversations();
-  }, [fetchConversations]);
+  }, [selectedTeam?.team_id]); // Only trigger on team_id change
 
   // Fetch active chat messages
   const fetchChat = useCallback(async () => {
