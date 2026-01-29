@@ -158,11 +158,11 @@ export default function ChatScreen() {
     setChat(null);
     setMode('conversations');
     
-    // Then fetch new data for the selected team using the current team_id
+    // Then fetch new data for the selected team using the current team_id and league_id
     if (selectedTeam?.team_id) {
-      fetchConversationsForTeam(selectedTeam.team_id);
+      fetchConversationsForTeam(selectedTeam.team_id, selectedTeam.league_id);
     }
-  }, [selectedTeam?.team_id, user?.user_id]); // Trigger on team_id or user change
+  }, [selectedTeam?.team_id, selectedTeam?.league_id, user?.user_id]); // Trigger on team_id, league_id, or user change
 
   // Fetch active chat messages
   const fetchChat = useCallback(async () => {
