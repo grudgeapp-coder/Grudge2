@@ -626,8 +626,28 @@ export default function LeagueScreen() {
     
     setLoading(true);
     try {
+      // Transform games to the backend format with game_id and calculated scores
+      const formattedGames = games.map((game, index) => {
+        // Calculate game-level home/away scores (sum of set scores or sets won)
+        const homeSetWins = game.sets.filter(s => s.home_score > s.away_score).length;
+        const awaySetWins = game.sets.filter(s => s.away_score > s.home_score).length;
+        
+        return {
+          game_id: `game_${selectedMatch.match_id}_${index + 1}`,
+          game_type: game.game_type,
+          home_players: game.home_players,
+          away_players: game.away_players,
+          home_score: homeSetWins,  // Number of sets won by home
+          away_score: awaySetWins,  // Number of sets won by away
+          sets: game.sets.map(s => ({
+            home: s.home_score,
+            away: s.away_score
+          }))
+        };
+      });
+      
       await matchesAPI.submitScore(selectedMatch.match_id, {
-        games: games,
+        games: formattedGames,
         home_final_score: homeWins,
         away_final_score: awayWins,
         winner_team_id: homeWins > awayWins ? selectedMatch.home_team_id : selectedMatch.away_team_id,
