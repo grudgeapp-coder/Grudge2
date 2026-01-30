@@ -1513,29 +1513,41 @@ export default function LeagueScreen() {
       </ScrollView>
 
       {/* Create Season Modal */}
-      <Modal visible={showCreateSeasonModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <ScrollView style={styles.modalScrollContent}>
-            <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>Create Season</Text>
-              
+      <Modal visible={showCreateSeasonModal} transparent animationType="slide">
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.fullScreenModalOverlay}
+        >
+          <View style={styles.fullScreenModalContainer}>
+            <View style={styles.fullScreenModalHeader}>
+              <Text style={styles.fullScreenModalTitle}>Create Season</Text>
+              <TouchableOpacity onPress={() => { setShowCreateSeasonModal(false); resetSeasonForm(); }}>
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.textMuted} />
+              </TouchableOpacity>
+            </View>
+            
+            <ScrollView 
+              style={styles.fullScreenModalScrollView}
+              contentContainerStyle={styles.fullScreenModalScrollContent}
+              showsVerticalScrollIndicator={true}
+              keyboardShouldPersistTaps="handled"
+            >
               <Input label="Season Name" placeholder="e.g., Spring 2025" value={seasonName} onChangeText={setSeasonName} />
               <Input label="Rounds (times each team plays each other)" placeholder="1" value={roundsRobin} onChangeText={setRoundsRobin} keyboardType="number-pad" />
               <Input label="Doubles matches per game" placeholder="3" value={doublesPerMatch} onChangeText={setDoublesPerMatch} keyboardType="number-pad" />
               <Input label="Singles matches per game" placeholder="2" value={singlesPerMatch} onChangeText={setSinglesPerMatch} keyboardType="number-pad" />
               <Input label="Points to win" placeholder="11" value={pointsToWin} onChangeText={setPointsToWin} keyboardType="number-pad" />
               <Input label="Sets to win (1=single, 2=best of 3)" placeholder="1" value={setsToWin} onChangeText={setSetsToWin} keyboardType="number-pad" />
-              
-              <View style={styles.modalButtons}>
-                <Button title="Cancel" onPress={() => { setShowCreateSeasonModal(false); resetSeasonForm(); }} variant="secondary" style={{ flex: 1, marginRight: 8 }} />
-                <Button title="Create" onPress={handleCreateSeason} loading={loading} style={{ flex: 1, marginLeft: 8 }} />
-              </View>
+            </ScrollView>
+            
+            <View style={styles.fullScreenModalFooter}>
+              <Button title="Cancel" onPress={() => { setShowCreateSeasonModal(false); resetSeasonForm(); }} variant="secondary" style={{ flex: 1, marginRight: 8 }} />
+              <Button title="Create" onPress={handleCreateSeason} loading={loading} style={{ flex: 1, marginLeft: 8 }} />
             </View>
-          </ScrollView>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
-      {/* Schedule Match Modal */}
       {/* Schedule Match Modal */}
       <Modal visible={showScheduleModal} transparent animationType="slide">
         <KeyboardAvoidingView 
