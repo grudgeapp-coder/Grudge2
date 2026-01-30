@@ -11,17 +11,19 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   
   // Calculate proper tab bar height based on device safe area
-  const tabBarHeight = Platform.select({
-    ios: 60 + Math.max(insets.bottom, 20), // Base height + safe area (minimum 20)
-    android: 65 + insets.bottom,
-    default: 70,
-  });
-  
-  const tabBarPaddingBottom = Platform.select({
-    ios: Math.max(insets.bottom, 20),
-    android: Math.max(insets.bottom, 10),
+  // Handles both iOS (home indicator) and Android (gesture navigation bar)
+  const baseTabHeight = 60;
+  const minBottomPadding = Platform.select({
+    ios: 20,      // Minimum for iOS devices without home indicator
+    android: 16,  // Minimum for Android devices without gesture nav
     default: 10,
   });
+  
+  // Use the larger of: device safe area inset OR minimum padding
+  const bottomPadding = Math.max(insets.bottom, minBottomPadding);
+  
+  // Total tab bar height = base height + bottom padding
+  const tabBarHeight = baseTabHeight + bottomPadding;
 
   return (
     <Tabs
@@ -32,8 +34,8 @@ export default function TabsLayout() {
           borderTopWidth: 1,
           height: tabBarHeight,
           paddingTop: 8,
-          paddingBottom: tabBarPaddingBottom,
-          paddingHorizontal: 8,
+          paddingBottom: bottomPadding,
+          paddingHorizontal: 4,
         },
         tabBarActiveTintColor: COLORS.tabActive,
         tabBarInactiveTintColor: COLORS.tabInactive,
