@@ -1406,20 +1406,27 @@ async def get_league_users(league_id: str, request: Request):
     if not league:
         raise HTTPException(status_code=404, detail="League not found")
     
-    # Get all users from all teams in the league
+    # Get all team IDs from league
+    team_ids = [lt["team_id"] for lt in league.get("teams", [])]
+    
+    # Fetch all teams in one query
+    teams = await db.teams.find(
+        {"team_id": {"$in": team_ids}},
+        {"_id": 0, "team_id": 1, "name": 1, "members": 1}
+    ).to_list(100)
+    
+    # Build users list
     users = []
-    for league_team in league.get("teams", []):
-        team = await db.teams.find_one({"team_id": league_team["team_id"]}, {"_id": 0})
-        if team:
-            for m in team.get("members", []):
-                if m["user_id"] != user.user_id:
-                    users.append({
-                        "user_id": m["user_id"],
-                        "name": m["name"],
-                        "picture": m.get("picture"),
-                        "dupr_rating": m.get("dupr_rating"),
-                        "team_name": team["name"]
-                    })
+    for team in teams:
+        for m in team.get("members", []):
+            if m["user_id"] != user.user_id:
+                users.append({
+                    "user_id": m["user_id"],
+                    "name": m["name"],
+                    "picture": m.get("picture"),
+                    "dupr_rating": m.get("dupr_rating"),
+                    "team_name": team["name"]
+                })
     
     return users
 
