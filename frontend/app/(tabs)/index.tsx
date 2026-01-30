@@ -39,6 +39,12 @@ export default function DashboardScreen() {
   const [showResultsModal, setShowResultsModal] = useState(false);
   const [selectedMatchResult, setSelectedMatchResult] = useState<MatchResult | null>(null);
   const [loadingResult, setLoadingResult] = useState(false);
+  
+  // Player Assignment Modal state
+  const [showAssignModal, setShowAssignModal] = useState(false);
+  const [selectedMatchForAssign, setSelectedMatchForAssign] = useState<Match | null>(null);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [loadingAssign, setLoadingAssign] = useState(false);
 
   const fetchData = useCallback(async () => {
     if (!selectedTeam) {
