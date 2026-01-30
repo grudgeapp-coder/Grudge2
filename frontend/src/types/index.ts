@@ -4,6 +4,7 @@ export interface User {
   name: string;
   picture?: string | null;
   dupr_rating?: number | null;
+  phone?: string | null;
 }
 
 export interface TeamMember {
@@ -14,6 +15,7 @@ export interface TeamMember {
   is_admin: boolean;
   joined_at: string;
   dupr_rating?: number | null;
+  phone?: string | null;
 }
 
 export interface Team {
