@@ -2036,6 +2036,15 @@ export default function LeagueScreen() {
                 </View>
               </View>
               
+              {/* Show message if no games configured */}
+              {games.length === 0 && (
+                <View style={styles.noGamesMessage}>
+                  <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.warning} />
+                  <Text style={styles.noGamesText}>No games configured for this season</Text>
+                  <Text style={styles.noGamesSubtext}>The season was created with 0 doubles and 0 singles matches</Text>
+                </View>
+              )}
+              
               {/* Games */}
               {games.map((game, gameIndex) => {
                 // Calculate sets to win for this game based on active season
