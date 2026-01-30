@@ -356,45 +356,101 @@ export default function ChatScreen() {
     }
   };
 
-  // Render message
+  // Get a consistent color for a user based on their ID
+  const getSenderColor = (senderId: string) => {
+    const colors = [
+      '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', 
+      '#DDA0DD', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E9'
+    ];
+    let hash = 0;
+    for (let i = 0; i < senderId.length; i++) {
+      hash = senderId.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return colors[Math.abs(hash) % colors.length];
+  };
+
+  // Determine if sender should be on left or right (alternating for non-current users)
+  const getSenderPosition = (senderId: string): 'left' | 'right' => {
+    if (senderId === user?.user_id) return 'right';
+    
+    // Get unique senders from messages (excluding current user)
+    const messages = chat?.messages || [];
+    const otherSenders = [...new Set(messages
+      .filter(m => m.sender_id !== user?.user_id)
+      .map(m => m.sender_id))];
+    
+    const senderIndex = otherSenders.indexOf(senderId);
+    // Alternate left/right for different senders
+    return senderIndex % 2 === 0 ? 'left' : 'right';
+  };
+
+  // Render message with grouping
   const renderMessage = ({ item, index }: { item: ChatMessage; index: number }) => {
     const isCurrentUser = item.sender_id === user?.user_id;
+    const messages = chat?.messages || [];
+    const prevMessage = index > 0 ? messages[index - 1] : null;
+    const nextMessage = index < messages.length - 1 ? messages[index + 1] : null;
+    
+    // Determine if this is the first message in a group from this sender
+    const isFirstInGroup = !prevMessage || prevMessage.sender_id !== item.sender_id;
+    // Determine if this is the last message in a group from this sender
+    const isLastInGroup = !nextMessage || nextMessage.sender_id !== item.sender_id;
+    
+    // Get position for this sender (staggered left/right)
+    const position = getSenderPosition(item.sender_id);
+    const isRightAligned = position === 'right';
+    
+    // Get sender's unique color
+    const senderColor = getSenderColor(item.sender_id);
     
     return (
       <View style={[
-        styles.messageContainer,
-        isCurrentUser ? styles.messageContainerRight : styles.messageContainerLeft,
+        styles.messageGroup,
+        isFirstInGroup && styles.messageGroupFirst,
       ]}>
-        {!isCurrentUser && (
-          <View style={styles.senderRow}>
+        {/* Show sender info only for first message in group (non-current users) */}
+        {!isCurrentUser && isFirstInGroup && (
+          <View style={[
+            styles.senderRow,
+            isRightAligned && styles.senderRowRight,
+          ]}>
             {item.sender_picture ? (
-              <Image source={{ uri: item.sender_picture }} style={styles.senderAvatar} />
+              <Image source={{ uri: item.sender_picture }} style={[styles.senderAvatar, { borderColor: senderColor }]} />
             ) : (
-              <View style={styles.senderAvatarPlaceholder}>
-                <Text style={styles.senderAvatarText}>
+              <View style={[styles.senderAvatarPlaceholder, { backgroundColor: senderColor + '30', borderColor: senderColor }]}>
+                <Text style={[styles.senderAvatarText, { color: senderColor }]}>
                   {item.sender_name?.charAt(0).toUpperCase() || '?'}
                 </Text>
               </View>
             )}
-            <Text style={styles.senderName}>{item.sender_name || 'Unknown'}</Text>
+            <Text style={[styles.senderName, { color: senderColor }]}>{item.sender_name || 'Unknown'}</Text>
           </View>
         )}
+        
         <View style={[
-          styles.messageBubble,
-          isCurrentUser ? styles.messageBubbleRight : styles.messageBubbleLeft,
+          styles.messageContainer,
+          isRightAligned ? styles.messageContainerRight : styles.messageContainerLeft,
         ]}>
-          <Text style={[
-            styles.messageText,
-            isCurrentUser ? styles.messageTextRight : styles.messageTextLeft,
+          <View style={[
+            styles.messageBubble,
+            isRightAligned ? styles.messageBubbleRight : styles.messageBubbleLeft,
+            !isCurrentUser && { borderLeftWidth: 3, borderLeftColor: senderColor },
+            isFirstInGroup && styles.messageBubbleFirst,
+            !isFirstInGroup && styles.messageBubbleContinue,
           ]}>
-            {item.content}
-          </Text>
-          <Text style={[
-            styles.messageTime,
-            isCurrentUser ? styles.messageTimeRight : styles.messageTimeLeft,
-          ]}>
-            {formatTime(item.created_at)}
-          </Text>
+            <Text style={[
+              styles.messageText,
+              isRightAligned ? styles.messageTextRight : styles.messageTextLeft,
+            ]}>
+              {item.content}
+            </Text>
+            <Text style={[
+              styles.messageTime,
+              isRightAligned ? styles.messageTimeRight : styles.messageTimeLeft,
+            ]}>
+              {formatTime(item.created_at)}
+            </Text>
+          </View>
         </View>
       </View>
     );
