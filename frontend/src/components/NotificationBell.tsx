@@ -97,18 +97,31 @@ export default function NotificationBell() {
 
   const handleClearRead = async () => {
     Alert.alert(
-      'Clear Read Notifications',
-      'Remove all read notifications?',
+      'Clear Notifications',
+      'Which notifications would you like to clear?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Clear',
-          style: 'destructive',
+          text: 'Clear Read Only',
           onPress: async () => {
             try {
               await notificationsAPI.clearRead();
               setNotifications(prev => prev.filter(n => !n.read));
               Alert.alert('Success', 'Read notifications cleared');
+            } catch (error) {
+              console.error('Failed to clear notifications:', error);
+            }
+          }
+        },
+        {
+          text: 'Clear All',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await notificationsAPI.clearAll();
+              setNotifications([]);
+              setUnreadCount(0);
+              Alert.alert('Success', 'All notifications cleared');
             } catch (error) {
               console.error('Failed to clear notifications:', error);
             }
