@@ -932,8 +932,15 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     flexGrow: 1,
   },
+  // Message group styles
+  messageGroup: {
+    marginBottom: 4,
+  },
+  messageGroupFirst: {
+    marginTop: 12,
+  },
   messageContainer: {
-    marginBottom: 8,
+    marginBottom: 3,
     maxWidth: '80%',
   },
   messageContainerLeft: {
@@ -949,23 +956,28 @@ const styles = StyleSheet.create({
     marginLeft: 4,
     gap: 8,
   },
+  senderRowRight: {
+    flexDirection: 'row-reverse',
+    marginLeft: 0,
+    marginRight: 4,
+  },
   senderAvatar: {
     width: 28,
     height: 28,
     borderRadius: 14,
+    borderWidth: 2,
   },
   senderAvatarPlaceholder: {
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: COLORS.accent + '40',
+    borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
   },
   senderAvatarText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.accent,
   },
   senderName: {
     fontSize: 13,
