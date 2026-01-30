@@ -214,7 +214,7 @@ export default function DashboardScreen() {
 
   // Get players available to assign (those who set availability to 'available' and not yet assigned)
   const getAvailablePlayers = (match: Match) => {
-    if (!selectedTeam) return [];
+    if (!selectedTeam || !Array.isArray(teamMembers)) return [];
     
     const isHome = selectedTeam.team_id === match.home_team_id;
     const availabilities = isHome ? match.home_availability : match.away_availability;
@@ -226,7 +226,7 @@ export default function DashboardScreen() {
       .filter((a: any) => a.status === 'available' && !assignedIds.includes(a.user_id))
       .map((a: any) => {
         const member = teamMembers.find(m => m.user_id === a.user_id);
-        return member ? { ...a, name: member.name, picture: member.picture } : { ...a, name: 'Unknown' };
+        return member ? { ...a, name: member.name, picture: member.picture } : { ...a, name: a.name || 'Unknown' };
       });
     
     return availablePlayers;
