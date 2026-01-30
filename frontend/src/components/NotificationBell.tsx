@@ -305,7 +305,7 @@ export default function NotificationBell() {
       case 'match_assignment': 
         if (notification.data?.action === 'set_availability') return 'Set Availability →';
         return 'View Match →';
-      case 'match_result': return 'View Standings →';
+      case 'match_result': return 'View Results →';
       case 'practice': return 'View Practices →';
       case 'chat': return 'Open Chat →';
       default: return null;
