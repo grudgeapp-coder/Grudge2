@@ -1291,25 +1291,25 @@ export default function LeagueScreen() {
             activeOpacity={isLeagueManager ? 0.7 : 1}
           >
             <View style={styles.seasonHeader}>
-              <Text style={styles.seasonName}>{activeSeason.name}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={styles.seasonName} numberOfLines={1}>{activeSeason.name}</Text>
+              <View style={styles.seasonHeaderRight}>
                 <View style={styles.seasonBadge}>
                   <Text style={styles.seasonBadgeText}>Active</Text>
                 </View>
                 {isLeagueManager && (
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <View style={styles.seasonActionButtons}>
                     <TouchableOpacity
                       style={styles.archiveSeasonButton}
                       onPress={handleArchiveSeason}
                     >
-                      <MaterialCommunityIcons name="archive" size={16} color={COLORS.warning} />
+                      <MaterialCommunityIcons name="archive" size={14} color={COLORS.warning} />
                       <Text style={styles.archiveSeasonButtonText}>Archive</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.deleteSeasonButton}
                       onPress={handleDeleteSeason}
                     >
-                      <MaterialCommunityIcons name="delete" size={16} color={COLORS.error} />
+                      <MaterialCommunityIcons name="delete" size={14} color={COLORS.error} />
                       <Text style={styles.deleteSeasonButtonText}>Delete</Text>
                     </TouchableOpacity>
                   </View>
