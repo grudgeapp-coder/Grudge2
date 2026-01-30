@@ -1642,13 +1642,25 @@ async def get_chat(chat_type: str, reference_id: str, request: Request):
             chat.pop("_id", None)
             
         elif chat_type == "interteam":
-            # Inter-team chat: reference_id format is "interteam_teamId1_teamId2"
-            parts = reference_id.split("_")
-            if len(parts) < 3:
+            # Inter-team chat: reference_id format is "interteam_team_xxx_team_yyy"
+            # Team IDs have format "team_xxx" so we need to parse carefully
+            if not reference_id.startswith("interteam_"):
                 raise HTTPException(status_code=400, detail="Invalid inter-team chat reference")
             
-            team_id_1 = parts[1]
-            team_id_2 = "_".join(parts[2:])
+            # Remove "interteam_" prefix and split by "_team_" to handle team IDs with underscores
+            remaining = reference_id[len("interteam_"):]  # e.g., "team_xxx_team_yyy"
+            
+            # Split on "_team_" pattern (but keep "team_" prefix for second ID)
+            team_split = remaining.split("_team_")
+            if len(team_split) != 2:
+                raise HTTPException(status_code=400, detail="Invalid inter-team chat reference format")
+            
+            team_id_1 = team_split[0]  # Already has format "team_xxx" if first
+            team_id_2 = "team_" + team_split[1]  # Add back "team_" prefix
+            
+            # Handle case where first part doesn't start with team_
+            if not team_id_1.startswith("team_"):
+                team_id_1 = "team_" + team_id_1
             
             # Verify both teams exist and are in the same league
             team1 = await db.teams.find_one({"team_id": team_id_1}, {"_id": 0})
@@ -1742,13 +1754,25 @@ async def send_chat_message(chat_type: str, reference_id: str, request: Request)
             chat.pop("_id", None)
             
         elif chat_type == "interteam":
-            # Inter-team chat: reference_id format is "interteam_teamId1_teamId2"
-            parts = reference_id.split("_")
-            if len(parts) < 3:
+            # Inter-team chat: reference_id format is "interteam_team_xxx_team_yyy"
+            # Team IDs have format "team_xxx" so we need to parse carefully
+            if not reference_id.startswith("interteam_"):
                 raise HTTPException(status_code=400, detail="Invalid inter-team chat reference")
             
-            team_id_1 = parts[1]
-            team_id_2 = "_".join(parts[2:])  # Handle team IDs with underscores
+            # Remove "interteam_" prefix and split by "_team_" to handle team IDs with underscores
+            remaining = reference_id[len("interteam_"):]  # e.g., "team_xxx_team_yyy"
+            
+            # Split on "_team_" pattern (but keep "team_" prefix for second ID)
+            team_split = remaining.split("_team_")
+            if len(team_split) != 2:
+                raise HTTPException(status_code=400, detail="Invalid inter-team chat reference format")
+            
+            team_id_1 = team_split[0]  # Already has format "team_xxx" if first
+            team_id_2 = "team_" + team_split[1]  # Add back "team_" prefix
+            
+            # Handle case where first part doesn't start with team_
+            if not team_id_1.startswith("team_"):
+                team_id_1 = "team_" + team_id_1  # Handle team IDs with underscores
             
             # Verify both teams exist and are in the same league
             team1 = await db.teams.find_one({"team_id": team_id_1}, {"_id": 0})
