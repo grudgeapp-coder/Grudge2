@@ -3192,6 +3192,17 @@ async def clear_read_notifications(request: Request):
     
     return {"message": f"Cleared {result.deleted_count} notifications"}
 
+@api_router.delete("/notifications/clear-all")
+async def clear_all_notifications(request: Request):
+    """Delete all notifications for the current user"""
+    user = await require_auth(request)
+    
+    result = await db.notifications.delete_many({
+        "user_id": user.user_id
+    })
+    
+    return {"message": f"Cleared {result.deleted_count} notifications"}
+
 @api_router.delete("/notifications/{notification_id}")
 async def delete_notification(notification_id: str, request: Request):
     """Delete a single notification"""
