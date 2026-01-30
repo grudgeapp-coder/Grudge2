@@ -2337,6 +2337,97 @@ async def get_matches_pending_availability(request: Request):
     
     return pending_matches
 
+@api_router.get("/matches/{match_id}/result")
+async def get_match_result(match_id: str, request: Request):
+    """Get detailed match result including player names for score display"""
+    user = await require_auth(request)
+    
+    match = await db.matches.find_one({"match_id": match_id}, {"_id": 0})
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    
+    # Get team rosters to resolve player names
+    home_team = await db.teams.find_one({"team_id": match["home_team_id"]}, {"_id": 0})
+    away_team = await db.teams.find_one({"team_id": match["away_team_id"]}, {"_id": 0})
+    
+    # Build player name lookup maps
+    home_players_map = {}
+    away_players_map = {}
+    
+    if home_team:
+        for member in home_team.get("members", []):
+            home_players_map[member["user_id"]] = {
+                "name": member.get("name", "Unknown"),
+                "picture": member.get("picture"),
+                "dupr_rating": member.get("dupr_rating")
+            }
+    
+    if away_team:
+        for member in away_team.get("members", []):
+            away_players_map[member["user_id"]] = {
+                "name": member.get("name", "Unknown"),
+                "picture": member.get("picture"),
+                "dupr_rating": member.get("dupr_rating")
+            }
+    
+    # Enrich games with player names
+    enriched_games = []
+    for game in match.get("games", []):
+        enriched_game = {
+            "game_id": game.get("game_id"),
+            "game_type": game.get("game_type"),
+            "home_score": game.get("home_score", 0),
+            "away_score": game.get("away_score", 0),
+            "sets": game.get("sets", []),
+            "home_players": [],
+            "away_players": []
+        }
+        
+        # Resolve home player names
+        for player_id in game.get("home_players", []):
+            player_info = home_players_map.get(player_id, {"name": player_id, "picture": None})
+            enriched_game["home_players"].append({
+                "user_id": player_id,
+                "name": player_info["name"],
+                "picture": player_info.get("picture"),
+                "dupr_rating": player_info.get("dupr_rating")
+            })
+        
+        # Resolve away player names
+        for player_id in game.get("away_players", []):
+            player_info = away_players_map.get(player_id, {"name": player_id, "picture": None})
+            enriched_game["away_players"].append({
+                "user_id": player_id,
+                "name": player_info["name"],
+                "picture": player_info.get("picture"),
+                "dupr_rating": player_info.get("dupr_rating")
+            })
+        
+        enriched_games.append(enriched_game)
+    
+    # Get season info for context
+    season = await db.seasons.find_one({"season_id": match.get("season_id")}, {"_id": 0})
+    
+    return {
+        "match_id": match["match_id"],
+        "home_team_id": match["home_team_id"],
+        "away_team_id": match["away_team_id"],
+        "home_team_name": match.get("home_team_name", "Home"),
+        "away_team_name": match.get("away_team_name", "Away"),
+        "date": match.get("date"),
+        "time": match.get("time"),
+        "location": match.get("location"),
+        "status": match.get("status"),
+        "home_final_score": match.get("home_final_score", 0),
+        "away_final_score": match.get("away_final_score", 0),
+        "winner_team_id": match.get("winner_team_id"),
+        "score_confirmed": match.get("score_confirmed", False),
+        "games": enriched_games,
+        "season_name": season.get("name") if season else None,
+        "sets_to_win": season.get("sets_to_win", 1) if season else 1,
+        "points_to_win": season.get("points_to_win", 11) if season else 11
+    }
+
 @api_router.get("/matches/{match_id}")
 async def get_match(match_id: str, request: Request):
     user = await require_auth(request)
