@@ -513,7 +513,7 @@ export default function ChatScreen() {
               <Text style={styles.sectionTitle}>Other Teams</Text>
               {leagueTeams.map(team => (
                 <View key={team.team_id}>
-                  {renderConversationItem('interteam', 'account-multiple', team.team_name, 'Private team-to-team', () => openChat('inter-team', team))}
+                  {renderConversationItem('interteam', 'account-multiple', team.team_name || 'Unknown Team', 'Private team-to-team', () => openChat('inter-team', team))}
                 </View>
               ))}
             </>
