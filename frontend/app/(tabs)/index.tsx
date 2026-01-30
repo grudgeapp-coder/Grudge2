@@ -44,6 +44,7 @@ export default function DashboardScreen() {
       // Clear all data when no team selected
       setPractices([]);
       setMatches([]);
+      setCompletedMatches([]);
       setPendingAvailabilityMatches([]);
       setLeague(null);
       return;
@@ -80,20 +81,30 @@ export default function DashboardScreen() {
         // Fetch matches if there's an active season
         if (leagueData.active_season_id) {
           const matchesData = await matchesAPI.getSeasonMatches(leagueData.active_season_id);
+          
           // Filter to upcoming matches for this team
           const teamMatches = matchesData.filter((m: Match) => 
             (m.home_team_id === selectedTeam.team_id || m.away_team_id === selectedTeam.team_id) &&
             m.status === 'scheduled'
           ).slice(0, 3);
           setMatches(teamMatches);
+          
+          // Filter to completed/confirmed matches for this team (recent results)
+          const completedTeamMatches = matchesData.filter((m: Match) =>
+            (m.home_team_id === selectedTeam.team_id || m.away_team_id === selectedTeam.team_id) &&
+            (m.status === 'completed' || m.status === 'confirmed')
+          ).slice(0, 5);
+          setCompletedMatches(completedTeamMatches);
         } else {
           // No active season - clear matches
           setMatches([]);
+          setCompletedMatches([]);
         }
       } else {
         // Team not in a league - clear league data and matches
         setLeague(null);
         setMatches([]);
+        setCompletedMatches([]);
       }
     } catch (error) {
       console.error('Failed to fetch dashboard data:', error);
