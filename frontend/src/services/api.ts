@@ -142,6 +142,11 @@ export const teamsAPI = {
     const response = await api.delete(`/teams/${teamId}/members/${userId}`);
     return response.data;
   },
+  
+  getRoster: async (teamId: string) => {
+    const response = await api.get(`/teams/${teamId}/roster`);
+    return response.data;
+  },
 };
 
 // Practices API
