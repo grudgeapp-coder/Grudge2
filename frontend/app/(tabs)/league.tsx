@@ -357,11 +357,14 @@ export default function LeagueScreen() {
     
     setLoading(true);
     try {
+      const doublesValue = parseInt(doublesPerMatch);
+      const singlesValue = parseInt(singlesPerMatch);
+      
       await leaguesAPI.createSeason(selectedLeague.league_id, {
         name: seasonName.trim(),
         rounds_robin: parseInt(roundsRobin) || 1,
-        doubles_per_match: parseInt(doublesPerMatch) || 3,
-        singles_per_match: parseInt(singlesPerMatch) || 2,
+        doubles_per_match: isNaN(doublesValue) ? 3 : doublesValue,
+        singles_per_match: isNaN(singlesValue) ? 2 : singlesValue,
         points_to_win: parseInt(pointsToWin) || 11,
         sets_to_win: parseInt(setsToWin) || 1,
       });
