@@ -1148,6 +1148,32 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.white,
   },
+  // Confirm Attendance Options (for assigned players)
+  confirmOptions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  confirmOption: {
+    flex: 1,
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 20,
+    borderRadius: 12,
+    gap: 8,
+  },
+  confirmYes: {
+    backgroundColor: COLORS.success,
+  },
+  confirmNo: {
+    backgroundColor: COLORS.error,
+  },
+  confirmOptionText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.white,
+    textAlign: 'center',
+  },
   // Request Modal Styles
   requestModalContainer: {
     flex: 1,
