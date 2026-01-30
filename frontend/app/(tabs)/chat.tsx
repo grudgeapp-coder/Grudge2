@@ -272,19 +272,45 @@ export default function ChatScreen() {
   const goBack = () => {
     setMode('conversations');
     setChat(null);
-    fetchConversations();
+    if (selectedTeam?.team_id) {
+      fetchConversationsForTeam(selectedTeam.team_id, selectedTeam.league_id);
+    }
   };
 
-  // New DM modal
+  // New DM modal - fetch both team members and league members
   const openNewDmModal = async () => {
     if (!selectedTeam) return;
     setLoadingUsers(true);
     setShowNewDmModal(true);
     try {
-      const users = await usersAPI.getTeamUsers(selectedTeam.team_id);
-      setTeamUsers(users.filter((u: TeamUser) => u.user_id !== user?.user_id));
+      // Fetch team members
+      const teamUsersData = await usersAPI.getTeamUsers(selectedTeam.team_id);
+      const filteredTeamUsers = teamUsersData.filter((u: TeamUser) => u.user_id !== user?.user_id);
+      
+      // If team is in a league, also fetch league members
+      if (selectedTeam.league_id) {
+        const leagueUsersData = await usersAPI.getLeagueUsers(selectedTeam.league_id);
+        
+        // Combine and dedupe - league members marked with team name
+        const allUsers: TeamUser[] = [...filteredTeamUsers];
+        const teamUserIds = new Set(filteredTeamUsers.map((u: TeamUser) => u.user_id));
+        
+        for (const leagueUser of leagueUsersData) {
+          if (!teamUserIds.has(leagueUser.user_id)) {
+            allUsers.push({
+              ...leagueUser,
+              isLeagueMember: true, // Flag to show team name
+            });
+          }
+        }
+        
+        setTeamUsers(allUsers);
+      } else {
+        setTeamUsers(filteredTeamUsers);
+      }
     } catch (error) {
       console.error('Failed to fetch users:', error);
+      setTeamUsers([]);
     } finally {
       setLoadingUsers(false);
     }
