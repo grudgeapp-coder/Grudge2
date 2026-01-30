@@ -981,7 +981,6 @@ const styles = StyleSheet.create({
   },
   senderName: {
     fontSize: 13,
-    color: COLORS.accent,
     fontWeight: '600',
   },
   messageBubble: {
@@ -993,12 +992,17 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderTopLeftRadius: 4,
   },
-  messageBubbleLeftContinue: {
-    marginLeft: 32,
-  },
   messageBubbleRight: {
     backgroundColor: COLORS.accent,
     borderTopRightRadius: 4,
+  },
+  messageBubbleFirst: {
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+  },
+  messageBubbleContinue: {
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
   },
   messageText: {
     fontSize: 15,
