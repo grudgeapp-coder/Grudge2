@@ -500,6 +500,95 @@ export default function DashboardScreen() {
           </View>
         )}
 
+        {/* Recent Match Results */}
+        {league && completedMatches.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Recent Results</Text>
+              <TouchableOpacity onPress={() => router.push('/(tabs)/league')}>
+                <Text style={styles.seeAllText}>All Matches</Text>
+              </TouchableOpacity>
+            </View>
+            
+            {completedMatches.map((match) => (
+              <TouchableOpacity
+                key={match.match_id}
+                style={styles.resultCard}
+                onPress={() => handleViewMatchResult(match.match_id)}
+              >
+                <LinearGradient
+                  colors={[COLORS.surfaceLight, COLORS.surface]}
+                  style={styles.resultCardGradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <View style={styles.resultTeamsRow}>
+                    <View style={styles.resultTeamInfo}>
+                      <Text 
+                        style={[
+                          styles.resultTeamName,
+                          match.winner_team_id === match.home_team_id && styles.resultTeamWinner
+                        ]} 
+                        numberOfLines={1}
+                      >
+                        {match.home_team_name}
+                      </Text>
+                    </View>
+                    <View style={styles.resultScoreContainer}>
+                      <Text style={[
+                        styles.resultScore,
+                        match.winner_team_id === match.home_team_id && styles.resultScoreWinner
+                      ]}>
+                        {match.home_final_score}
+                      </Text>
+                      <Text style={styles.resultScoreDivider}>-</Text>
+                      <Text style={[
+                        styles.resultScore,
+                        match.winner_team_id === match.away_team_id && styles.resultScoreWinner
+                      ]}>
+                        {match.away_final_score}
+                      </Text>
+                    </View>
+                    <View style={styles.resultTeamInfo}>
+                      <Text 
+                        style={[
+                          styles.resultTeamName,
+                          match.winner_team_id === match.away_team_id && styles.resultTeamWinner
+                        ]} 
+                        numberOfLines={1}
+                      >
+                        {match.away_team_name}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.resultFooter}>
+                    <Text style={styles.resultDate}>
+                      {match.date ? formatDate(match.date) : 'Match completed'}
+                    </Text>
+                    <View style={styles.resultStatusBadge}>
+                      {match.score_confirmed ? (
+                        <>
+                          <MaterialCommunityIcons name="check-circle" size={12} color={COLORS.success} />
+                          <Text style={[styles.resultStatusText, { color: COLORS.success }]}>Confirmed</Text>
+                        </>
+                      ) : (
+                        <>
+                          <MaterialCommunityIcons name="clock-outline" size={12} color={COLORS.warning} />
+                          <Text style={[styles.resultStatusText, { color: COLORS.warning }]}>Pending</Text>
+                        </>
+                      )}
+                    </View>
+                    <View style={styles.resultViewDetails}>
+                      <Text style={styles.resultViewDetailsText}>View Details</Text>
+                      <MaterialCommunityIcons name="chevron-right" size={16} color={COLORS.accent} />
+                    </View>
+                  </View>
+                </LinearGradient>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+
         {/* Join League CTA if not in league */}
         {!league && isAdmin && (
           <View style={styles.section}>
