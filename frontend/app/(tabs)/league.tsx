@@ -2697,6 +2697,14 @@ const styles = StyleSheet.create({
   archiveSeasonButtonText: { fontSize: 11, fontWeight: '600', color: COLORS.warning },
   // Team row subtext
   teamRowSubtext: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
+  // Sets format toggle styles
+  setsFormatContainer: { marginTop: 16, marginBottom: 8 },
+  setsFormatLabel: { fontSize: 14, fontWeight: '500', color: COLORS.textSecondary, marginBottom: 12 },
+  setsFormatButtons: { flexDirection: 'row', gap: 12 },
+  setsFormatButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 12, backgroundColor: COLORS.surface, borderRadius: 12, borderWidth: 2, borderColor: COLORS.border },
+  setsFormatButtonActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
+  setsFormatButtonText: { fontSize: 14, fontWeight: '600', color: COLORS.textSecondary },
+  setsFormatButtonTextActive: { color: COLORS.white },
   // Schedule form styles
   scheduleInputLabel: { fontSize: 14, fontWeight: '500', color: COLORS.textSecondary, marginBottom: 8, marginTop: 12 },
   schedulePickerButton: { flexDirection: 'row', alignItems: 'center', padding: 14, backgroundColor: COLORS.surface, borderRadius: 10, gap: 12 },
