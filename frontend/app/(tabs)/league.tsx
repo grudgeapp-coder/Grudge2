@@ -1291,8 +1291,8 @@ export default function LeagueScreen() {
             activeOpacity={isLeagueManager ? 0.7 : 1}
           >
             <View style={styles.seasonHeader}>
-              <Text style={styles.seasonName} numberOfLines={1}>{activeSeason.name}</Text>
-              <View style={styles.seasonHeaderRight}>
+              <Text style={styles.seasonName}>{activeSeason.name}</Text>
+              <View style={styles.seasonHeaderActions}>
                 <View style={styles.seasonBadge}>
                   <Text style={styles.seasonBadgeText}>Active</Text>
                 </View>
