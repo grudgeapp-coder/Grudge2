@@ -2629,8 +2629,8 @@ const styles = StyleSheet.create({
   managerRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 6 },
   managerText: { fontSize: 13, color: COLORS.accent },
   // Archive season button
-  archiveSeasonButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 10, backgroundColor: COLORS.warning + '20', borderRadius: 8 },
-  archiveSeasonButtonText: { fontSize: 12, fontWeight: '600', color: COLORS.warning },
+  archiveSeasonButton: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 5, paddingHorizontal: 8, backgroundColor: COLORS.warning + '20', borderRadius: 6 },
+  archiveSeasonButtonText: { fontSize: 11, fontWeight: '600', color: COLORS.warning },
   // Team row subtext
   teamRowSubtext: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
   // Schedule form styles
