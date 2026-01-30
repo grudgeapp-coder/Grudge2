@@ -368,6 +368,11 @@ export const matchesAPI = {
     const response = await api.get('/matches/pending-availability');
     return response.data;
   },
+  
+  getMatchResult: async (matchId: string) => {
+    const response = await api.get(`/matches/${matchId}/result`);
+    return response.data;
+  },
 };
 
 // Notifications API
