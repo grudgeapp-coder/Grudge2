@@ -181,11 +181,15 @@ export default function DashboardScreen() {
     try {
       // Fetch latest match data to get current availability
       const latestMatch = await matchesAPI.get(match.match_id);
+      console.log('Latest match data:', JSON.stringify(latestMatch, null, 2));
+      console.log('Home availability:', latestMatch.home_availability);
+      console.log('Away availability:', latestMatch.away_availability);
       setSelectedMatchForAssign(latestMatch);
       
       // Fetch team roster for assigning players
       if (selectedTeam) {
         const roster = await teamsAPI.getRoster(selectedTeam.team_id);
+        console.log('Team roster:', roster);
         setTeamMembers(roster);
       }
     } catch (error) {
