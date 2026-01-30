@@ -2729,6 +2729,34 @@ async def confirm_match_assignment(match_id: str, request: Request):
     
     return {"message": "Assignment confirmed"}
 
+@api_router.post("/matches/{match_id}/decline-assignment")
+async def decline_match_assignment(match_id: str, request: Request):
+    """Decline a match assignment - removes user from assignments"""
+    user = await require_auth(request)
+    
+    match = await db.matches.find_one({"match_id": match_id}, {"_id": 0})
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    
+    # Remove user from assignments
+    await db.matches.update_one(
+        {"match_id": match_id},
+        {"$pull": {"home_assignments": {"user_id": user.user_id}}}
+    )
+    await db.matches.update_one(
+        {"match_id": match_id},
+        {"$pull": {"away_assignments": {"user_id": user.user_id}}}
+    )
+    
+    # Also update availability to unavailable
+    for field in ["home_availability", "away_availability"]:
+        await db.matches.update_one(
+            {"match_id": match_id, f"{field}.user_id": user.user_id},
+            {"$set": {f"{field}.$.status": "unavailable"}}
+        )
+    
+    return {"message": "Assignment declined"}
+
 @api_router.post("/matches/{match_id}/score")
 async def submit_match_score(match_id: str, request: Request):
     user = await require_auth(request)
