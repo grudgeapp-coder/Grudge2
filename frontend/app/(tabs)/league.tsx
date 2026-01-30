@@ -260,6 +260,15 @@ export default function LeagueScreen() {
     setRefreshing(false);
   };
 
+  // Refresh data when screen gains focus (e.g., after setting availability from notifications)
+  useFocusEffect(
+    useCallback(() => {
+      if (selectedLeague) {
+        fetchSeasons();
+      }
+    }, [selectedLeague, fetchSeasons])
+  );
+
   // Fetch league join requests (for league managers)
   const fetchLeagueJoinRequests = useCallback(async () => {
     if (!selectedLeague || !isLeagueManager) return;
