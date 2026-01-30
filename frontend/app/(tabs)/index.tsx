@@ -255,6 +255,46 @@ export default function DashboardScreen() {
     return isHome ? (match.home_assignments || []) : (match.away_assignments || []);
   };
 
+  // Open match details modal (to show who's attending)
+  const handleViewMatchDetails = async (match: Match) => {
+    setShowMatchDetailsModal(true);
+    setLoadingMatchDetails(true);
+    
+    try {
+      // Fetch latest match data
+      const latestMatch = await matchesAPI.get(match.match_id);
+      setSelectedMatchDetails(latestMatch);
+      
+      // Fetch team roster to get player names
+      if (selectedTeam) {
+        const rosterData = await teamsAPI.getRoster(selectedTeam.team_id);
+        setMatchDetailsRoster(rosterData.members || []);
+      }
+    } catch (error) {
+      console.error('Failed to fetch match details:', error);
+      setSelectedMatchDetails(match);
+    } finally {
+      setLoadingMatchDetails(false);
+    }
+  };
+
+  // Get assignments with player names for my team only
+  const getMyTeamAssignments = (match: Match) => {
+    if (!selectedTeam || !match) return [];
+    
+    const isHome = selectedTeam.team_id === match.home_team_id;
+    const assignments = isHome ? (match.home_assignments || []) : (match.away_assignments || []);
+    
+    return assignments.map((assignment: any) => {
+      const member = matchDetailsRoster.find(m => m.user_id === assignment.user_id);
+      return {
+        ...assignment,
+        name: member?.name || assignment.name || 'Unknown',
+        picture: member?.picture || null,
+      };
+    });
+  };
+
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
     const today = new Date();
