@@ -411,6 +411,11 @@ export const notificationsAPI = {
     const response = await api.delete('/notifications/clear-read');
     return response.data;
   },
+  
+  clearAll: async () => {
+    const response = await api.delete('/notifications/clear-all');
+    return response.data;
+  },
 };
 
 export default api;
