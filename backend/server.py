@@ -2373,12 +2373,22 @@ async def get_match_result(match_id: str, request: Request):
     # Enrich games with player names
     enriched_games = []
     for game in match.get("games", []):
+        # Normalize sets data - handle both {home, away} and {home_score, away_score} formats
+        raw_sets = game.get("sets", [])
+        normalized_sets = []
+        for s in raw_sets:
+            if isinstance(s, dict):
+                # Check which format is used and normalize to {home, away}
+                home_val = s.get("home") if "home" in s else s.get("home_score", 0)
+                away_val = s.get("away") if "away" in s else s.get("away_score", 0)
+                normalized_sets.append({"home": home_val, "away": away_val})
+        
         enriched_game = {
             "game_id": game.get("game_id"),
             "game_type": game.get("game_type"),
             "home_score": game.get("home_score", 0),
             "away_score": game.get("away_score", 0),
-            "sets": game.get("sets", []),
+            "sets": normalized_sets,
             "home_players": [],
             "away_players": []
         }
