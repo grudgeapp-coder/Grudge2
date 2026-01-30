@@ -1296,18 +1296,20 @@ export default function LeagueScreen() {
                   <Text style={styles.seasonBadgeText}>Active</Text>
                 </View>
                 {isLeagueManager && (
-                  <View style={{ flexDirection: 'row', gap: 4 }}>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
                     <TouchableOpacity
                       style={styles.archiveSeasonButton}
                       onPress={handleArchiveSeason}
                     >
                       <MaterialCommunityIcons name="archive" size={16} color={COLORS.warning} />
+                      <Text style={styles.archiveSeasonButtonText}>Archive</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.deleteSeasonButton}
                       onPress={handleDeleteSeason}
                     >
                       <MaterialCommunityIcons name="delete" size={16} color={COLORS.error} />
+                      <Text style={styles.deleteSeasonButtonText}>Delete</Text>
                     </TouchableOpacity>
                   </View>
                 )}

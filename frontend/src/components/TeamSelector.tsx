@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
-    maxWidth: 160,
+    flexShrink: 1,
   },
   teamName: {
     color: COLORS.text,
