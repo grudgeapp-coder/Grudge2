@@ -510,14 +510,15 @@ export default function LeagueScreen() {
         teamsAPI.getRoster(awayTeamId)
       ]);
       
-      // Set team members based on match sides, not user's team
+      // Store both rosters for dropdown selection
+      setHomeTeamRoster(homeRoster.members || []);
+      setAwayTeamRoster(awayRoster.members || []);
+      
+      // Keep opposingTeamMembers for backward compatibility
       if (isHome) {
-        // User's team is home, so teamMembers = home, opposingTeamMembers = away
-        // But we need HOME and AWAY to be correct regardless of which team user is on
-        setOpposingTeamMembers(awayRoster.members);
+        setOpposingTeamMembers(awayRoster.members || []);
       } else {
-        // User's team is away
-        setOpposingTeamMembers(homeRoster.members);
+        setOpposingTeamMembers(homeRoster.members || []);
       }
     } catch (error) {
       console.error('Failed to fetch team rosters:', error);
