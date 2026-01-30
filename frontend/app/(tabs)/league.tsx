@@ -2538,8 +2538,8 @@ const styles = StyleSheet.create({
   rescheduleButtonText: { fontSize: 13, color: COLORS.warning, fontWeight: '600' },
   rescheduleWarning: { fontSize: 13, color: COLORS.warning, backgroundColor: COLORS.warning + '15', padding: 12, borderRadius: 8, marginBottom: 16, textAlign: 'center' },
   // Score modal
-  scoreModalContainer: { flex: 1, backgroundColor: COLORS.primary, marginTop: 40, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
-  scoreModalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  scoreModalContainer: { flex: 1, backgroundColor: COLORS.primary, marginTop: 20, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  scoreModalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   scoreModalTitle: { fontSize: 20, fontWeight: '600', color: COLORS.text },
   scoreModalContent: { padding: 16 },
   scoreMatchHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, marginBottom: 16 },
