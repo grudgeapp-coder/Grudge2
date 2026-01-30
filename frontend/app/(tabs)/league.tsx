@@ -2249,7 +2249,7 @@ export default function LeagueScreen() {
           </View>
           
           <ScrollView style={styles.rosterModalContent}>
-            {viewingTeamRoster?.members.map((member) => (
+            {viewingTeamRoster?.members.map((member: any) => (
               <View key={member.user_id} style={styles.rosterMemberRow}>
                 {member.picture ? (
                   <Image 
@@ -2262,7 +2262,15 @@ export default function LeagueScreen() {
                   </View>
                 )}
                 <View style={styles.rosterMemberInfo}>
-                  <Text style={styles.rosterMemberName}>{member.name}</Text>
+                  <View style={styles.rosterMemberNameRow}>
+                    <Text style={styles.rosterMemberName}>{member.name}</Text>
+                    {member.dupr_rating && (
+                      <View style={styles.rosterDuprBadge}>
+                        <MaterialCommunityIcons name="star" size={12} color={COLORS.warning} />
+                        <Text style={styles.rosterDuprText}>{member.dupr_rating.toFixed(2)}</Text>
+                      </View>
+                    )}
+                  </View>
                   <View style={styles.rosterMemberBadges}>
                     <View style={styles.rosterRoleBadge}>
                       <Text style={styles.rosterRoleText}>{member.role}</Text>
@@ -2274,6 +2282,12 @@ export default function LeagueScreen() {
                       </View>
                     )}
                   </View>
+                  {member.phone && (
+                    <View style={styles.rosterPhoneRow}>
+                      <MaterialCommunityIcons name="phone" size={14} color={COLORS.textMuted} />
+                      <Text style={styles.rosterPhoneText}>{member.phone}</Text>
+                    </View>
+                  )}
                 </View>
               </View>
             ))}
