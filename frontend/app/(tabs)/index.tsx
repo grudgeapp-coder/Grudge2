@@ -1289,6 +1289,138 @@ export default function DashboardScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Match Details Modal (View Attending Players) */}
+      <Modal
+        visible={showMatchDetailsModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => {
+          setShowMatchDetailsModal(false);
+          setSelectedMatchDetails(null);
+        }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.matchDetailsModalContainer}>
+            {/* Modal Header */}
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Match Details</Text>
+              <TouchableOpacity 
+                onPress={() => {
+                  setShowMatchDetailsModal(false);
+                  setSelectedMatchDetails(null);
+                }}
+                style={styles.modalCloseButton}
+              >
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+
+            {loadingMatchDetails ? (
+              <View style={styles.modalLoadingContainer}>
+                <ActivityIndicator size="large" color={COLORS.accent} />
+                <Text style={styles.modalLoadingText}>Loading match details...</Text>
+              </View>
+            ) : selectedMatchDetails ? (
+              <ScrollView 
+                style={styles.modalContent}
+                contentContainerStyle={styles.matchDetailsContentContainer}
+                showsVerticalScrollIndicator={false}
+              >
+                {/* Match Info */}
+                <View style={styles.matchDetailsInfo}>
+                  <Text style={styles.matchDetailsTeams}>
+                    {selectedMatchDetails.home_team_name} vs {selectedMatchDetails.away_team_name}
+                  </Text>
+                  <View style={styles.matchDetailsRow}>
+                    <MaterialCommunityIcons name="calendar" size={16} color={COLORS.accent} />
+                    <Text style={styles.matchDetailsText}>
+                      {selectedMatchDetails.date ? formatDate(selectedMatchDetails.date) : 'Date TBD'}
+                      {selectedMatchDetails.time ? ` at ${selectedMatchDetails.time}` : ''}
+                    </Text>
+                  </View>
+                  {selectedMatchDetails.location && (
+                    <View style={styles.matchDetailsRow}>
+                      <MaterialCommunityIcons name="map-marker" size={16} color={COLORS.accent} />
+                      <Text style={styles.matchDetailsText}>{selectedMatchDetails.location}</Text>
+                    </View>
+                  )}
+                </View>
+
+                {/* Your Team's Players */}
+                <View style={styles.attendingSection}>
+                  <Text style={styles.attendingSectionTitle}>
+                    {selectedTeam?.name} - Assigned Players
+                  </Text>
+                  
+                  {getMyTeamAssignments(selectedMatchDetails).length > 0 ? (
+                    getMyTeamAssignments(selectedMatchDetails).map((player: any) => (
+                      <View key={player.user_id} style={styles.attendingPlayerRow}>
+                        {player.picture ? (
+                          <Image source={{ uri: player.picture }} style={styles.attendingPlayerAvatar} />
+                        ) : (
+                          <View style={styles.attendingPlayerAvatarPlaceholder}>
+                            <Text style={styles.attendingPlayerAvatarText}>
+                              {player.name?.charAt(0).toUpperCase() || '?'}
+                            </Text>
+                          </View>
+                        )}
+                        <View style={styles.attendingPlayerInfo}>
+                          <Text style={styles.attendingPlayerName}>{player.name}</Text>
+                          <View style={[
+                            styles.attendingStatusBadge,
+                            player.confirmed ? styles.attendingStatusConfirmed : styles.attendingStatusPending
+                          ]}>
+                            <MaterialCommunityIcons 
+                              name={player.confirmed ? "check-circle" : "clock-outline"} 
+                              size={12} 
+                              color={COLORS.white} 
+                            />
+                            <Text style={styles.attendingStatusText}>
+                              {player.confirmed ? "Confirmed" : "Pending"}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+                    ))
+                  ) : (
+                    <View style={styles.noAttendingCard}>
+                      <MaterialCommunityIcons name="account-question" size={32} color={COLORS.textMuted} />
+                      <Text style={styles.noAttendingText}>No players assigned yet</Text>
+                      {isAdmin && (
+                        <TouchableOpacity
+                          style={styles.assignFromDetailsButton}
+                          onPress={() => {
+                            setShowMatchDetailsModal(false);
+                            handleOpenAssignModal(selectedMatchDetails);
+                          }}
+                        >
+                          <MaterialCommunityIcons name="account-plus" size={18} color={COLORS.white} />
+                          <Text style={styles.assignFromDetailsText}>Assign Players</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  )}
+                </View>
+
+                {/* Action Buttons */}
+                <View style={styles.matchDetailsActions}>
+                  <TouchableOpacity
+                    style={styles.viewLeagueButton}
+                    onPress={() => {
+                      setShowMatchDetailsModal(false);
+                      router.push('/(tabs)/league');
+                    }}
+                  >
+                    <MaterialCommunityIcons name="trophy" size={18} color={COLORS.accent} />
+                    <Text style={styles.viewLeagueButtonText}>View in League</Text>
+                  </TouchableOpacity>
+                </View>
+              </ScrollView>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
