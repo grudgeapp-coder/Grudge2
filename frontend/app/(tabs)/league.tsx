@@ -2820,6 +2820,8 @@ const styles = StyleSheet.create({
   dropdownItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   dropdownItemText: { fontSize: 16, color: COLORS.text },
   dropdownItemDupr: { fontSize: 13, color: COLORS.accent },
+  dropdownEmpty: { padding: 20, alignItems: 'center' },
+  dropdownEmptyText: { fontSize: 14, color: COLORS.textMuted },
   bestOfInfo: { fontSize: 12, color: COLORS.accent, textAlign: 'center', marginBottom: 12, fontStyle: 'italic' },
   setRowDisabled: { opacity: 0.5 },
   setNotNeeded: { fontSize: 13, color: COLORS.textMuted, fontStyle: 'italic', flex: 1, textAlign: 'right' },
