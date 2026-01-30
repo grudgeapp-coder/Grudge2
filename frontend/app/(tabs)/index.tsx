@@ -478,41 +478,76 @@ export default function DashboardScreen() {
             </View>
             
             {matches.length > 0 ? (
-              matches.map((match) => (
-                <TouchableOpacity
-                  key={match.match_id}
-                  style={styles.eventCard}
-                  onPress={() => router.push('/(tabs)/league')}
-                >
-                  <LinearGradient
-                    colors={[COLORS.surfaceLight, COLORS.surface]}
-                    style={styles.eventCardGradient}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                  >
-                    <View style={[styles.eventIconContainer, styles.matchIconContainer]}>
-                      <MaterialCommunityIcons name="trophy" size={24} color={COLORS.warning} />
-                    </View>
-                    <View style={styles.eventInfo}>
-                      <Text style={styles.matchTeams}>
-                        {match.home_team_name} vs {match.away_team_name}
-                      </Text>
-                      {match.date && (
-                        <Text style={styles.eventTime}>{formatDate(match.date)}</Text>
-                      )}
-                      {match.location && (
-                        <View style={styles.eventLocationRow}>
-                          <MaterialCommunityIcons name="map-marker" size={14} color={COLORS.textMuted} />
-                          <Text style={styles.eventLocation}>{match.location}</Text>
+              matches.map((match) => {
+                const isMyTeamMatch = selectedTeam?.team_id === match.home_team_id || selectedTeam?.team_id === match.away_team_id;
+                const isHome = selectedTeam?.team_id === match.home_team_id;
+                const assignments = isHome ? (match.home_assignments || []) : (match.away_assignments || []);
+                const confirmedCount = assignments.filter((a: any) => a.confirmed).length;
+                
+                return (
+                  <View key={match.match_id} style={styles.matchCardContainer}>
+                    <TouchableOpacity
+                      style={styles.eventCard}
+                      onPress={() => router.push('/(tabs)/league')}
+                    >
+                      <LinearGradient
+                        colors={[COLORS.surfaceLight, COLORS.surface]}
+                        style={styles.eventCardGradient}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                      >
+                        <View style={[styles.eventIconContainer, styles.matchIconContainer]}>
+                          <MaterialCommunityIcons name="trophy" size={24} color={COLORS.warning} />
                         </View>
-                      )}
-                    </View>
-                    <View style={styles.matchBadge}>
-                      <Text style={styles.matchBadgeText}>League</Text>
-                    </View>
-                  </LinearGradient>
-                </TouchableOpacity>
-              ))
+                        <View style={styles.eventInfo}>
+                          <Text style={styles.matchTeams}>
+                            {match.home_team_name} vs {match.away_team_name}
+                          </Text>
+                          {match.date && (
+                            <Text style={styles.eventTime}>{formatDate(match.date)}</Text>
+                          )}
+                          {match.location && (
+                            <View style={styles.eventLocationRow}>
+                              <MaterialCommunityIcons name="map-marker" size={14} color={COLORS.textMuted} />
+                              <Text style={styles.eventLocation}>{match.location}</Text>
+                            </View>
+                          )}
+                          {/* Show assignment status */}
+                          {assignments.length > 0 && (
+                            <View style={styles.assignmentStatusRow}>
+                              <MaterialCommunityIcons 
+                                name="account-check" 
+                                size={14} 
+                                color={confirmedCount === assignments.length ? COLORS.success : COLORS.warning} 
+                              />
+                              <Text style={[
+                                styles.assignmentStatusText,
+                                { color: confirmedCount === assignments.length ? COLORS.success : COLORS.warning }
+                              ]}>
+                                {confirmedCount}/{assignments.length} confirmed
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                        <View style={styles.matchBadge}>
+                          <Text style={styles.matchBadgeText}>League</Text>
+                        </View>
+                      </LinearGradient>
+                    </TouchableOpacity>
+                    
+                    {/* Assign Players Button for Admins */}
+                    {isAdmin && isMyTeamMatch && (
+                      <TouchableOpacity
+                        style={styles.assignPlayersButton}
+                        onPress={() => handleOpenAssignModal(match)}
+                      >
+                        <MaterialCommunityIcons name="account-plus" size={18} color={COLORS.accent} />
+                        <Text style={styles.assignPlayersText}>Assign Players</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                );
+              })
             ) : (
               <View style={styles.emptyCard}>
                 <MaterialCommunityIcons name="trophy-outline" size={32} color={COLORS.textMuted} />
