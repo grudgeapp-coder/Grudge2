@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
 import * as Calendar from 'expo-calendar';
 import * as Linking from 'expo-linking';
 import { COLORS, SHADOWS } from '../../src/utils/constants';
