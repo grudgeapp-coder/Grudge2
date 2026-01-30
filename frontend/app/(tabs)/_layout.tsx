@@ -87,6 +87,7 @@ export default function TabsLayout() {
         headerTitleStyle: styles.headerTitle,
         headerLeft: () => (
           <View style={styles.headerLeft}>
+            <ProfileAvatar />
             <TeamSelector />
           </View>
         ),
