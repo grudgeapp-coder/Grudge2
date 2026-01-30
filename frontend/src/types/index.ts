@@ -179,3 +179,40 @@ export interface Notification {
   read: boolean;
   created_at: string;
 }
+
+export interface MatchResultPlayer {
+  user_id: string;
+  name: string;
+  picture?: string | null;
+  dupr_rating?: number | null;
+}
+
+export interface MatchResultGame {
+  game_id: string;
+  game_type: 'doubles' | 'singles';
+  home_players: MatchResultPlayer[];
+  away_players: MatchResultPlayer[];
+  home_score: number;
+  away_score: number;
+  sets: { home: number; away: number }[];
+}
+
+export interface MatchResult {
+  match_id: string;
+  home_team_id: string;
+  away_team_id: string;
+  home_team_name: string;
+  away_team_name: string;
+  date?: string | null;
+  time?: string | null;
+  location?: string | null;
+  status: string;
+  home_final_score: number;
+  away_final_score: number;
+  winner_team_id?: string | null;
+  score_confirmed: boolean;
+  games: MatchResultGame[];
+  season_name?: string | null;
+  sets_to_win: number;
+  points_to_win: number;
+}
