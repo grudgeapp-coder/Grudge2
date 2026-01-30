@@ -9,6 +9,8 @@ import {
   Image,
   Share,
   Dimensions,
+  Modal,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -18,7 +20,7 @@ import { COLORS, SHADOWS, LOGO_URL } from '../../src/utils/constants';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { useTeam } from '../../src/contexts/TeamContext';
 import { practicesAPI, matchesAPI, leaguesAPI } from '../../src/services/api';
-import { Practice, Match, League } from '../../src/types';
+import { Practice, Match, League, MatchResult, MatchResultGame } from '../../src/types';
 
 const { width } = Dimensions.get('window');
 
