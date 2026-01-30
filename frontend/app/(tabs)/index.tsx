@@ -1187,11 +1187,8 @@ export default function DashboardScreen() {
                   })
                 ) : (
                   <View style={styles.noPlayersCard}>
-                    <MaterialCommunityIcons name="account-question" size={32} color={COLORS.textMuted} />
-                    <Text style={styles.noPlayersText}>No available players to assign</Text>
-                    <Text style={styles.noPlayersSubtext}>
-                      Players need to set their availability first
-                    </Text>
+                    <MaterialCommunityIcons name="account-group" size={32} color={COLORS.textMuted} />
+                    <Text style={styles.noPlayersText}>No team members found</Text>
                   </View>
                 )}
               </ScrollView>
