@@ -502,15 +502,15 @@ export default function LeagueScreen() {
     
     // Get active season for game counts
     const activeSeason = seasons.find(s => s.status === 'active');
-    const doublesCount = activeSeason?.doubles_per_match || 3;
-    const singlesCount = activeSeason?.singles_per_match || 2;
-    const setsToWin = activeSeason?.sets_to_win || 1;
+    const doublesCount = activeSeason?.doubles_per_match ?? 3;
+    const singlesCount = activeSeason?.singles_per_match ?? 2;
+    const setsToWin = activeSeason?.sets_to_win ?? 1;
     const totalSets = setsToWin * 2 - 1; // Best of 1=1 set, 2=3 sets, 3=5 sets
     
     // Initialize games array
     const initialGames = [];
     
-    // Add doubles games
+    // Add doubles games (only if count > 0)
     for (let i = 1; i <= doublesCount; i++) {
       initialGames.push({
         game_type: 'doubles' as const,
@@ -522,7 +522,7 @@ export default function LeagueScreen() {
       });
     }
     
-    // Add singles games
+    // Add singles games (only if count > 0)
     for (let i = 1; i <= singlesCount; i++) {
       initialGames.push({
         game_type: 'singles' as const,
