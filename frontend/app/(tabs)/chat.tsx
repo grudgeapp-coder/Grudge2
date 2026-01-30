@@ -419,7 +419,7 @@ export default function ChatScreen() {
             ) : (
               <View style={[styles.senderAvatarPlaceholder, { backgroundColor: senderColor + '30', borderColor: senderColor }]}>
                 <Text style={[styles.senderAvatarText, { color: senderColor }]}>
-                  {item.sender_name?.charAt(0).toUpperCase() || '?'}
+                  {item.sender_name?.charAt(0)?.toUpperCase() || '?'}
                 </Text>
               </View>
             )}
