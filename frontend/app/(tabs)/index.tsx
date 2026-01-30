@@ -1107,35 +1107,84 @@ export default function DashboardScreen() {
                 )}
                 
                 {/* Available to Assign */}
-                <Text style={[styles.assignSectionTitle, { marginTop: 24 }]}>Available Players</Text>
+                <Text style={[styles.assignSectionTitle, { marginTop: 24 }]}>Team Roster</Text>
                 <Text style={styles.assignSectionSubtitle}>
-                  Players who marked themselves as available
+                  Tap "Assign" next to available players
                 </Text>
-                {!loadingAssign && getAvailablePlayers(selectedMatchForAssign).length > 0 ? (
-                  getAvailablePlayers(selectedMatchForAssign).map((player: any) => (
-                    <TouchableOpacity
-                      key={player.user_id}
-                      style={styles.availablePlayerRow}
-                      onPress={() => handleAssignPlayer(player.user_id)}
-                    >
-                      <View style={styles.availablePlayerInfo}>
-                        {player.picture ? (
-                          <Image source={{ uri: player.picture }} style={styles.availablePlayerAvatar} />
-                        ) : (
-                          <View style={styles.availablePlayerAvatarPlaceholder}>
-                            <Text style={styles.availablePlayerAvatarText}>
-                              {player.name?.charAt(0).toUpperCase() || '?'}
-                            </Text>
+                {!loadingAssign && teamMembers.length > 0 ? (
+                  teamMembers.map((member: TeamMember) => {
+                    const isHome = selectedTeam?.team_id === selectedMatchForAssign.home_team_id;
+                    const availabilities = isHome 
+                      ? (selectedMatchForAssign.home_availability || []) 
+                      : (selectedMatchForAssign.away_availability || []);
+                    const assignments = isHome 
+                      ? (selectedMatchForAssign.home_assignments || []) 
+                      : (selectedMatchForAssign.away_assignments || []);
+                    
+                    const memberAvailability = availabilities.find((a: any) => a.user_id === member.user_id);
+                    const isAssigned = assignments.some((a: any) => a.user_id === member.user_id);
+                    const isAvailable = memberAvailability?.status === 'available';
+                    const canAssign = isAvailable && !isAssigned;
+                    
+                    return (
+                      <View
+                        key={member.user_id}
+                        style={[
+                          styles.rosterPlayerRow,
+                          isAssigned && styles.rosterPlayerAssigned,
+                        ]}
+                      >
+                        <View style={styles.availablePlayerInfo}>
+                          {member.picture ? (
+                            <Image source={{ uri: member.picture }} style={styles.availablePlayerAvatar} />
+                          ) : (
+                            <View style={styles.availablePlayerAvatarPlaceholder}>
+                              <Text style={styles.availablePlayerAvatarText}>
+                                {member.name?.charAt(0).toUpperCase() || '?'}
+                              </Text>
+                            </View>
+                          )}
+                          <View style={styles.rosterPlayerInfo}>
+                            <Text style={styles.availablePlayerName}>{member.name}</Text>
+                            {/* Availability Status */}
+                            <View style={styles.rosterStatusRow}>
+                              {isAssigned ? (
+                                <View style={[styles.rosterStatusBadge, styles.rosterStatusAssigned]}>
+                                  <MaterialCommunityIcons name="check-circle" size={12} color={COLORS.white} />
+                                  <Text style={styles.rosterStatusText}>Assigned</Text>
+                                </View>
+                              ) : memberAvailability ? (
+                                <View style={[
+                                  styles.rosterStatusBadge,
+                                  memberAvailability.status === 'available' && styles.rosterStatusAvailable,
+                                  memberAvailability.status === 'maybe' && styles.rosterStatusMaybe,
+                                  memberAvailability.status === 'unavailable' && styles.rosterStatusUnavailable,
+                                ]}>
+                                  <Text style={styles.rosterStatusText}>
+                                    {memberAvailability.status === 'available' ? 'Available' : 
+                                     memberAvailability.status === 'maybe' ? 'Maybe' : 'Unavailable'}
+                                  </Text>
+                                </View>
+                              ) : (
+                                <View style={[styles.rosterStatusBadge, styles.rosterStatusPending]}>
+                                  <Text style={styles.rosterStatusText}>No Response</Text>
+                                </View>
+                              )}
+                            </View>
                           </View>
+                        </View>
+                        {canAssign && (
+                          <TouchableOpacity 
+                            style={styles.assignButton}
+                            onPress={() => handleAssignPlayer(member.user_id)}
+                          >
+                            <MaterialCommunityIcons name="plus-circle" size={24} color={COLORS.accent} />
+                            <Text style={styles.assignButtonText}>Assign</Text>
+                          </TouchableOpacity>
                         )}
-                        <Text style={styles.availablePlayerName}>{player.name}</Text>
                       </View>
-                      <View style={styles.assignButton}>
-                        <MaterialCommunityIcons name="plus-circle" size={24} color={COLORS.accent} />
-                        <Text style={styles.assignButtonText}>Assign</Text>
-                      </View>
-                    </TouchableOpacity>
-                  ))
+                    );
+                  })
                 ) : (
                   <View style={styles.noPlayersCard}>
                     <MaterialCommunityIcons name="account-question" size={32} color={COLORS.textMuted} />
