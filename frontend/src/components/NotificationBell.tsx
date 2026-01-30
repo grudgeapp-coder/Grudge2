@@ -625,6 +625,220 @@ export default function NotificationBell() {
           </View>
         </View>
       </Modal>
+
+      {/* Match Results Modal */}
+      <Modal
+        visible={showMatchResultsModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          setShowMatchResultsModal(false);
+          setSelectedMatchResult(null);
+        }}
+      >
+        <View style={styles.matchResultsModalContainer}>
+          <View style={styles.matchResultsModalContent}>
+            <View style={styles.matchResultsModalHeader}>
+              <Text style={styles.matchResultsModalTitle}>Match Results</Text>
+              <TouchableOpacity 
+                onPress={() => {
+                  setShowMatchResultsModal(false);
+                  setSelectedMatchResult(null);
+                }}
+              >
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+
+            {loadingMatchResult ? (
+              <View style={styles.matchResultsLoading}>
+                <ActivityIndicator size="large" color={COLORS.accent} />
+                <Text style={styles.matchResultsLoadingText}>Loading match details...</Text>
+              </View>
+            ) : selectedMatchResult ? (
+              <ScrollView 
+                style={styles.matchResultsBody}
+                contentContainerStyle={styles.matchResultsBodyContent}
+                showsVerticalScrollIndicator={false}
+              >
+                {/* Season/Date info */}
+                <View style={styles.matchResultsHeader}>
+                  <Text style={styles.matchResultsSeasonName}>
+                    {selectedMatchResult.season_name || 'League Match'}
+                  </Text>
+                  {selectedMatchResult.date && (
+                    <Text style={styles.matchResultsDateInfo}>
+                      {selectedMatchResult.date} {selectedMatchResult.time ? `at ${selectedMatchResult.time}` : ''}
+                    </Text>
+                  )}
+                  {selectedMatchResult.location && (
+                    <View style={styles.matchResultsLocation}>
+                      <MaterialCommunityIcons name="map-marker" size={14} color={COLORS.textMuted} />
+                      <Text style={styles.matchResultsLocationText}>{selectedMatchResult.location}</Text>
+                    </View>
+                  )}
+                </View>
+
+                {/* Final Score */}
+                <View style={styles.matchResultsFinalScore}>
+                  <View style={styles.matchResultsTeam}>
+                    <Text 
+                      style={[
+                        styles.matchResultsTeamName,
+                        selectedMatchResult.winner_team_id === selectedMatchResult.home_team_id && styles.matchResultsWinnerText
+                      ]}
+                      numberOfLines={2}
+                    >
+                      {selectedMatchResult.home_team_name}
+                    </Text>
+                    {selectedMatchResult.winner_team_id === selectedMatchResult.home_team_id && (
+                      <View style={styles.matchResultsWinnerBadge}>
+                        <MaterialCommunityIcons name="trophy" size={12} color={COLORS.warning} />
+                        <Text style={styles.matchResultsWinnerBadgeText}>Winner</Text>
+                      </View>
+                    )}
+                  </View>
+                  <View style={styles.matchResultsScoreNumbers}>
+                    <Text style={[
+                      styles.matchResultsScoreValue,
+                      selectedMatchResult.winner_team_id === selectedMatchResult.home_team_id && styles.matchResultsWinnerScore
+                    ]}>
+                      {selectedMatchResult.home_final_score}
+                    </Text>
+                    <Text style={styles.matchResultsScoreDivider}>-</Text>
+                    <Text style={[
+                      styles.matchResultsScoreValue,
+                      selectedMatchResult.winner_team_id === selectedMatchResult.away_team_id && styles.matchResultsWinnerScore
+                    ]}>
+                      {selectedMatchResult.away_final_score}
+                    </Text>
+                  </View>
+                  <View style={styles.matchResultsTeam}>
+                    <Text 
+                      style={[
+                        styles.matchResultsTeamName,
+                        selectedMatchResult.winner_team_id === selectedMatchResult.away_team_id && styles.matchResultsWinnerText
+                      ]}
+                      numberOfLines={2}
+                    >
+                      {selectedMatchResult.away_team_name}
+                    </Text>
+                    {selectedMatchResult.winner_team_id === selectedMatchResult.away_team_id && (
+                      <View style={styles.matchResultsWinnerBadge}>
+                        <MaterialCommunityIcons name="trophy" size={12} color={COLORS.warning} />
+                        <Text style={styles.matchResultsWinnerBadgeText}>Winner</Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+
+                {/* Status Badge */}
+                <View style={[
+                  styles.matchResultsStatusBadge,
+                  selectedMatchResult.score_confirmed ? styles.matchResultsStatusConfirmed : styles.matchResultsStatusPending
+                ]}>
+                  <MaterialCommunityIcons 
+                    name={selectedMatchResult.score_confirmed ? "check-circle" : "clock-outline"} 
+                    size={16} 
+                    color={selectedMatchResult.score_confirmed ? COLORS.success : COLORS.warning} 
+                  />
+                  <Text style={[
+                    styles.matchResultsStatusText,
+                    { color: selectedMatchResult.score_confirmed ? COLORS.success : COLORS.warning }
+                  ]}>
+                    {selectedMatchResult.score_confirmed ? 'Score Confirmed' : 'Awaiting Confirmation'}
+                  </Text>
+                </View>
+
+                {/* Games Breakdown */}
+                {selectedMatchResult.games && selectedMatchResult.games.length > 0 ? (
+                  <View style={styles.matchResultsGamesSection}>
+                    <Text style={styles.matchResultsGamesSectionTitle}>Games Breakdown</Text>
+                    {selectedMatchResult.games.map((game: MatchResultGame, index: number) => (
+                      <View key={game.game_id || index} style={styles.matchResultsGameCard}>
+                        <View style={styles.matchResultsGameHeader}>
+                          <View style={styles.matchResultsGameTypeBadge}>
+                            <MaterialCommunityIcons 
+                              name={game.game_type === 'doubles' ? 'account-group' : 'account'} 
+                              size={14} 
+                              color={COLORS.accent} 
+                            />
+                            <Text style={styles.matchResultsGameTypeText}>
+                              {game.game_type === 'doubles' ? 'Doubles' : 'Singles'} #{index + 1}
+                            </Text>
+                          </View>
+                          <View style={styles.matchResultsGameScoreBadge}>
+                            <Text style={[
+                              styles.matchResultsGameScoreText,
+                              game.home_score > game.away_score && styles.matchResultsGameScoreWinner
+                            ]}>
+                              {game.home_score}
+                            </Text>
+                            <Text style={styles.matchResultsGameScoreDivider}>-</Text>
+                            <Text style={[
+                              styles.matchResultsGameScoreText,
+                              game.away_score > game.home_score && styles.matchResultsGameScoreWinner
+                            ]}>
+                              {game.away_score}
+                            </Text>
+                          </View>
+                        </View>
+                        
+                        <View style={styles.matchResultsPlayersRow}>
+                          <View style={styles.matchResultsTeamPlayers}>
+                            <Text style={styles.matchResultsTeamLabel}>{selectedMatchResult.home_team_name}</Text>
+                            {game.home_players.map((player, pIdx) => (
+                              <View key={player.user_id || pIdx} style={styles.matchResultsPlayerRow}>
+                                {player.picture ? (
+                                  <Image source={{ uri: player.picture }} style={styles.matchResultsPlayerAvatar} />
+                                ) : (
+                                  <View style={styles.matchResultsPlayerAvatarPlaceholder}>
+                                    <Text style={styles.matchResultsPlayerAvatarText}>
+                                      {player.name.charAt(0).toUpperCase()}
+                                    </Text>
+                                  </View>
+                                )}
+                                <Text style={styles.matchResultsPlayerName} numberOfLines={1}>{player.name}</Text>
+                              </View>
+                            ))}
+                          </View>
+                          
+                          <View style={styles.matchResultsVsDivider}>
+                            <Text style={styles.matchResultsVsText}>VS</Text>
+                          </View>
+                          
+                          <View style={styles.matchResultsTeamPlayers}>
+                            <Text style={styles.matchResultsTeamLabel}>{selectedMatchResult.away_team_name}</Text>
+                            {game.away_players.map((player, pIdx) => (
+                              <View key={player.user_id || pIdx} style={styles.matchResultsPlayerRow}>
+                                {player.picture ? (
+                                  <Image source={{ uri: player.picture }} style={styles.matchResultsPlayerAvatar} />
+                                ) : (
+                                  <View style={styles.matchResultsPlayerAvatarPlaceholder}>
+                                    <Text style={styles.matchResultsPlayerAvatarText}>
+                                      {player.name.charAt(0).toUpperCase()}
+                                    </Text>
+                                  </View>
+                                )}
+                                <Text style={styles.matchResultsPlayerName} numberOfLines={1}>{player.name}</Text>
+                              </View>
+                            ))}
+                          </View>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <View style={styles.matchResultsNoGames}>
+                    <MaterialCommunityIcons name="information-outline" size={24} color={COLORS.textMuted} />
+                    <Text style={styles.matchResultsNoGamesText}>No detailed game scores available</Text>
+                  </View>
+                )}
+              </ScrollView>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </>
   );
 }
