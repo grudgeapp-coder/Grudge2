@@ -258,6 +258,12 @@ export default function RosterScreen() {
                 </View>
               )}
             </View>
+            {item.phone && (
+              <View style={styles.memberPhoneRow}>
+                <MaterialCommunityIcons name="phone" size={14} color={COLORS.textMuted} />
+                <Text style={styles.memberPhoneText}>{item.phone}</Text>
+              </View>
+            )}
           </View>
           
           {isAdmin && !isCurrentUser && (
