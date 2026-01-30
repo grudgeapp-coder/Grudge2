@@ -438,7 +438,11 @@ export default function NotificationBell() {
         <View style={styles.availabilityModalContainer}>
           <View style={styles.availabilityModalContent}>
             <View style={styles.availabilityModalHeader}>
-              <Text style={styles.availabilityModalTitle}>Set Your Availability</Text>
+              <Text style={styles.availabilityModalTitle}>
+                {selectedMatchForAvailability && isUserAssigned(selectedMatchForAvailability) 
+                  ? 'Confirm Attendance' 
+                  : 'Set Your Availability'}
+              </Text>
               <TouchableOpacity onPress={() => setShowMatchAvailabilityModal(false)}>
                 <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
               </TouchableOpacity>
@@ -460,36 +464,66 @@ export default function NotificationBell() {
                   </Text>
                 )}
                 
-                <Text style={styles.availabilityQuestion}>Are you available for this match?</Text>
-                
-                <View style={styles.availabilityOptions}>
-                  <TouchableOpacity
-                    style={[styles.availabilityOption, styles.availableYes]}
-                    onPress={() => handleSetMatchAvailability(selectedMatchForAvailability.match_id, 'available')}
-                    disabled={loading}
-                  >
-                    <MaterialCommunityIcons name="check-circle" size={28} color={COLORS.white} />
-                    <Text style={styles.availabilityOptionText}>Available</Text>
-                  </TouchableOpacity>
-                  
-                  <TouchableOpacity
-                    style={[styles.availabilityOption, styles.availableMaybe]}
-                    onPress={() => handleSetMatchAvailability(selectedMatchForAvailability.match_id, 'maybe')}
-                    disabled={loading}
-                  >
-                    <MaterialCommunityIcons name="help-circle" size={28} color={COLORS.white} />
-                    <Text style={styles.availabilityOptionText}>Maybe</Text>
-                  </TouchableOpacity>
-                  
-                  <TouchableOpacity
-                    style={[styles.availabilityOption, styles.availableNo]}
-                    onPress={() => handleSetMatchAvailability(selectedMatchForAvailability.match_id, 'unavailable')}
-                    disabled={loading}
-                  >
-                    <MaterialCommunityIcons name="close-circle" size={28} color={COLORS.white} />
-                    <Text style={styles.availabilityOptionText}>Can't Make It</Text>
-                  </TouchableOpacity>
-                </View>
+                {isUserAssigned(selectedMatchForAvailability) ? (
+                  <>
+                    <Text style={styles.availabilityQuestion}>
+                      You've been assigned to this match. Will you be there?
+                    </Text>
+                    
+                    <View style={styles.confirmOptions}>
+                      <TouchableOpacity
+                        style={[styles.confirmOption, styles.confirmYes]}
+                        onPress={() => handleConfirmAttendance(selectedMatchForAvailability.match_id)}
+                        disabled={loading}
+                      >
+                        <MaterialCommunityIcons name="check-circle" size={28} color={COLORS.white} />
+                        <Text style={styles.confirmOptionText}>I'll Be There</Text>
+                      </TouchableOpacity>
+                      
+                      <TouchableOpacity
+                        style={[styles.confirmOption, styles.confirmNo]}
+                        onPress={() => handleDeclineAttendance(selectedMatchForAvailability.match_id)}
+                        disabled={loading}
+                      >
+                        <MaterialCommunityIcons name="close-circle" size={28} color={COLORS.white} />
+                        <Text style={styles.confirmOptionText}>Can't Make It</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.availabilityQuestion}>Are you available for this match?</Text>
+                    
+                    <View style={styles.availabilityOptions}>
+                      <TouchableOpacity
+                        style={[styles.availabilityOption, styles.availableYes]}
+                        onPress={() => handleSetMatchAvailability(selectedMatchForAvailability.match_id, 'available')}
+                        disabled={loading}
+                      >
+                        <MaterialCommunityIcons name="check-circle" size={28} color={COLORS.white} />
+                        <Text style={styles.availabilityOptionText}>Available</Text>
+                      </TouchableOpacity>
+                      
+                      <TouchableOpacity
+                        style={[styles.availabilityOption, styles.availableMaybe]}
+                        onPress={() => handleSetMatchAvailability(selectedMatchForAvailability.match_id, 'maybe')}
+                        disabled={loading}
+                      >
+                        <MaterialCommunityIcons name="help-circle" size={28} color={COLORS.white} />
+                        <Text style={styles.availabilityOptionText}>Maybe</Text>
+                      </TouchableOpacity>
+                      
+                      <TouchableOpacity
+                        style={[styles.availabilityOption, styles.availableNo]}
+                        onPress={() => handleSetMatchAvailability(selectedMatchForAvailability.match_id, 'unavailable')}
+                        disabled={loading}
+                      >
+                        <MaterialCommunityIcons name="close-circle" size={28} color={COLORS.white} />
+                        <Text style={styles.availabilityOptionText}>Can't Make It</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </>
+                )}
               </View>
             )}
           </View>
