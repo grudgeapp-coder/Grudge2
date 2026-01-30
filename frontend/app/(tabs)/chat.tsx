@@ -359,33 +359,29 @@ export default function ChatScreen() {
   // Render message
   const renderMessage = ({ item, index }: { item: ChatMessage; index: number }) => {
     const isCurrentUser = item.sender_id === user?.user_id;
-    const messages = chat?.messages || [];
-    const prevMessage = index > 0 ? messages[index - 1] : null;
-    const showName = !prevMessage || prevMessage.sender_id !== item.sender_id;
     
     return (
       <View style={[
         styles.messageContainer,
         isCurrentUser ? styles.messageContainerRight : styles.messageContainerLeft,
       ]}>
-        {!isCurrentUser && showName && (
+        {!isCurrentUser && (
           <View style={styles.senderRow}>
             {item.sender_picture ? (
               <Image source={{ uri: item.sender_picture }} style={styles.senderAvatar} />
             ) : (
               <View style={styles.senderAvatarPlaceholder}>
                 <Text style={styles.senderAvatarText}>
-                  {item.sender_name.charAt(0).toUpperCase()}
+                  {item.sender_name?.charAt(0).toUpperCase() || '?'}
                 </Text>
               </View>
             )}
-            <Text style={styles.senderName}>{item.sender_name}</Text>
+            <Text style={styles.senderName}>{item.sender_name || 'Unknown'}</Text>
           </View>
         )}
         <View style={[
           styles.messageBubble,
           isCurrentUser ? styles.messageBubbleRight : styles.messageBubbleLeft,
-          !isCurrentUser && !showName && styles.messageBubbleLeftContinue,
         ]}>
           <Text style={[
             styles.messageText,
