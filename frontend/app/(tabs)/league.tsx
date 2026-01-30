@@ -1536,17 +1536,32 @@ export default function LeagueScreen() {
       </Modal>
 
       {/* Schedule Match Modal */}
-      <Modal visible={showScheduleModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <ScrollView>
-            <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>Schedule Match</Text>
-              {selectedMatch && (
-                <Text style={styles.scheduleMatchTeams}>
-                  {selectedMatch.home_team_name} vs {selectedMatch.away_team_name}
-                </Text>
-              )}
-              
+      {/* Schedule Match Modal */}
+      <Modal visible={showScheduleModal} transparent animationType="slide">
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.fullScreenModalOverlay}
+        >
+          <View style={styles.fullScreenModalContainer}>
+            <View style={styles.fullScreenModalHeader}>
+              <Text style={styles.fullScreenModalTitle}>Schedule Match</Text>
+              <TouchableOpacity onPress={() => { setShowScheduleModal(false); resetScheduleForm(); }}>
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.textMuted} />
+              </TouchableOpacity>
+            </View>
+            
+            {selectedMatch && (
+              <Text style={styles.scheduleMatchTeams}>
+                {selectedMatch.home_team_name} vs {selectedMatch.away_team_name}
+              </Text>
+            )}
+            
+            <ScrollView 
+              style={styles.fullScreenModalScrollView}
+              contentContainerStyle={styles.fullScreenModalScrollContent}
+              showsVerticalScrollIndicator={true}
+              keyboardShouldPersistTaps="handled"
+            >
               {/* Date Picker */}
               <Text style={styles.scheduleInputLabel}>Date</Text>
               <TouchableOpacity
@@ -1599,14 +1614,14 @@ export default function LeagueScreen() {
                 onChangeText={setScheduleLocation} 
                 leftIcon={<MaterialCommunityIcons name="information" size={20} color={COLORS.textMuted} />}
               />
-              
-              <View style={styles.modalButtons}>
-                <Button title="Cancel" onPress={() => { setShowScheduleModal(false); resetScheduleForm(); }} variant="secondary" style={{ flex: 1, marginRight: 8 }} />
-                <Button title="Save" onPress={handleScheduleMatch} loading={loading} style={{ flex: 1, marginLeft: 8 }} />
-              </View>
+            </ScrollView>
+            
+            <View style={styles.fullScreenModalFooter}>
+              <Button title="Cancel" onPress={() => { setShowScheduleModal(false); resetScheduleForm(); }} variant="secondary" style={{ flex: 1, marginRight: 8 }} />
+              <Button title="Save" onPress={handleScheduleMatch} loading={loading} style={{ flex: 1, marginLeft: 8 }} />
             </View>
-          </ScrollView>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Match Date Picker Modal */}
