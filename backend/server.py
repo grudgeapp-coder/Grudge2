@@ -1825,9 +1825,20 @@ async def archive_season(league_id: str, season_id: str, request: Request):
     
     # Clear active season from league if this was the active one
     if league.get("active_season_id") == season_id:
+        # Reset team standings when archiving the active season
+        reset_teams = []
+        for team in league.get("teams", []):
+            reset_teams.append({
+                **team,
+                "wins": 0,
+                "losses": 0,
+                "points_for": 0,
+                "points_against": 0
+            })
+        
         await db.leagues.update_one(
             {"league_id": league_id},
-            {"$set": {"active_season_id": None}}
+            {"$set": {"active_season_id": None, "teams": reset_teams}}
         )
     
     return {"message": "Season archived successfully"}
