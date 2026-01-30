@@ -633,7 +633,7 @@ export default function DashboardScreen() {
                   <View key={match.match_id} style={styles.matchCardContainer}>
                     <TouchableOpacity
                       style={styles.eventCard}
-                      onPress={() => router.push('/(tabs)/league')}
+                      onPress={() => handleViewMatchDetails(match)}
                     >
                       <LinearGradient
                         colors={[COLORS.surfaceLight, COLORS.surface]}
@@ -674,9 +674,7 @@ export default function DashboardScreen() {
                             </View>
                           )}
                         </View>
-                        <View style={styles.matchBadge}>
-                          <Text style={styles.matchBadgeText}>League</Text>
-                        </View>
+                        <MaterialCommunityIcons name="chevron-right" size={24} color={COLORS.textMuted} />
                       </LinearGradient>
                     </TouchableOpacity>
                     
