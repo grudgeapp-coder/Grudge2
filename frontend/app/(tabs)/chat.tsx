@@ -533,7 +533,7 @@ export default function ChatScreen() {
                   <Image source={{ uri: dm.other_user_picture }} style={styles.dmAvatar} />
                 ) : (
                   <View style={styles.dmAvatarPlaceholder}>
-                    <Text style={styles.dmAvatarText}>{dm.other_user_name.charAt(0).toUpperCase()}</Text>
+                    <Text style={styles.dmAvatarText}>{dm.other_user_name?.charAt(0)?.toUpperCase() || '?'}</Text>
                   </View>
                 )}
                 <View style={styles.conversationContent}>
