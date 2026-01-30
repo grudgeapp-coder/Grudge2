@@ -1041,7 +1041,7 @@ export default function DashboardScreen() {
                                 ) : (
                                   <View style={styles.playerAvatarPlaceholder}>
                                     <Text style={styles.playerAvatarText}>
-                                      {player.name.charAt(0).toUpperCase()}
+                                      {player.name?.charAt(0)?.toUpperCase() || '?'}
                                     </Text>
                                   </View>
                                 )}
@@ -1070,7 +1070,7 @@ export default function DashboardScreen() {
                                 ) : (
                                   <View style={styles.playerAvatarPlaceholder}>
                                     <Text style={styles.playerAvatarText}>
-                                      {player.name.charAt(0).toUpperCase()}
+                                      {player.name?.charAt(0)?.toUpperCase() || '?'}
                                     </Text>
                                   </View>
                                 )}
