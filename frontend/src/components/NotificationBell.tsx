@@ -126,9 +126,13 @@ export default function NotificationBell() {
     setLoading(true);
     try {
       await matchesAPI.updateAvailability(matchId, status);
-      Alert.alert('Success', `Availability set to ${status}`);
+      const statusText = status === 'available' ? 'Available' : status === 'maybe' ? 'Maybe' : 'Unavailable';
+      Alert.alert('Success', `Your availability has been set to "${statusText}". View the League tab to see updated availability.`);
       setShowMatchAvailabilityModal(false);
       setSelectedMatchForAvailability(null);
+      setModalVisible(false);
+      // Navigate to league tab to show updated availability
+      router.push('/(tabs)/league');
     } catch (error: any) {
       Alert.alert('Error', error.response?.data?.detail || 'Failed to set availability');
     } finally {
