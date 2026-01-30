@@ -208,9 +208,25 @@ export default function NotificationBell() {
         break;
         
       case 'match_result':
-        // Match result - navigate to league standings
-        setModalVisible(false);
-        router.push('/(tabs)/league');
+        // Match result - show match results modal
+        if (data.match_id) {
+          setLoadingMatchResult(true);
+          setShowMatchResultsModal(true);
+          try {
+            const result = await matchesAPI.getMatchResult(data.match_id);
+            setSelectedMatchResult(result);
+          } catch (error) {
+            console.error('Failed to fetch match result:', error);
+            Alert.alert('Error', 'Failed to load match results');
+            setShowMatchResultsModal(false);
+          } finally {
+            setLoadingMatchResult(false);
+          }
+        } else {
+          // Fallback to league page if no match_id
+          setModalVisible(false);
+          router.push('/(tabs)/league');
+        }
         break;
         
       case 'practice':
