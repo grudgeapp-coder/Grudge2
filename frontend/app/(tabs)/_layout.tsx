@@ -1,22 +1,53 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { View, StyleSheet, Platform, Text } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../../src/utils/constants';
 import TeamSelector from '../../src/components/TeamSelector';
 import NotificationBell from '../../src/components/NotificationBell';
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+  
+  // Calculate proper tab bar height based on device safe area
+  const tabBarHeight = Platform.select({
+    ios: 60 + Math.max(insets.bottom, 20), // Base height + safe area (minimum 20)
+    android: 65 + insets.bottom,
+    default: 70,
+  });
+  
+  const tabBarPaddingBottom = Platform.select({
+    ios: Math.max(insets.bottom, 20),
+    android: Math.max(insets.bottom, 10),
+    default: 10,
+  });
+
   return (
     <Tabs
       screenOptions={{
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: {
+          backgroundColor: COLORS.tabBarBackground,
+          borderTopColor: COLORS.tabBarBorder,
+          borderTopWidth: 1,
+          height: tabBarHeight,
+          paddingTop: 8,
+          paddingBottom: tabBarPaddingBottom,
+          paddingHorizontal: 8,
+        },
         tabBarActiveTintColor: COLORS.tabActive,
         tabBarInactiveTintColor: COLORS.tabInactive,
         tabBarLabelStyle: styles.tabBarLabel,
         tabBarIconStyle: styles.tabBarIcon,
         tabBarItemStyle: styles.tabBarItem,
-        headerStyle: styles.header,
+        headerStyle: {
+          backgroundColor: COLORS.primary,
+          elevation: 0,
+          shadowOpacity: 0,
+          borderBottomWidth: 1,
+          borderBottomColor: COLORS.border,
+          height: Platform.OS === 'ios' ? 100 : 70,
+        },
         headerTintColor: COLORS.text,
         headerTitleStyle: styles.headerTitle,
         headerLeft: () => (
@@ -92,19 +123,10 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  tabBar: {
-    backgroundColor: COLORS.tabBarBackground,
-    borderTopColor: COLORS.tabBarBorder,
-    borderTopWidth: 1,
-    height: Platform.OS === 'ios' ? 90 : 70,
-    paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 28 : 10,
-    paddingHorizontal: 8,
-  },
   tabBarLabel: {
     fontSize: 11,
     fontWeight: '600',
-    marginTop: 4,
+    marginTop: 2,
   },
   tabBarIcon: {
     marginBottom: 0,
@@ -121,14 +143,6 @@ const styles = StyleSheet.create({
   },
   iconWrapperActive: {
     backgroundColor: COLORS.accentGlow,
-  },
-  header: {
-    backgroundColor: COLORS.primary,
-    elevation: 0,
-    shadowOpacity: 0,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    height: Platform.OS === 'ios' ? 100 : 70,
   },
   headerTitle: {
     fontSize: 18,
