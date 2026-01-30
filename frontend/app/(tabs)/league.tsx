@@ -1168,7 +1168,7 @@ export default function LeagueScreen() {
         
         <View style={styles.matchStatusBadge}>
           <Text style={styles.matchStatusText}>
-            {match.status.charAt(0).toUpperCase() + match.status.slice(1)}
+            {match.status?.charAt(0)?.toUpperCase() + (match.status?.slice(1) || '') || 'Unknown'}
           </Text>
         </View>
       </TouchableOpacity>
@@ -2351,7 +2351,7 @@ export default function LeagueScreen() {
                   match.status === 'completed' && styles.seasonMatchStatusCompleted,
                 ]}>
                   <Text style={styles.seasonMatchStatusText}>
-                    {match.status.charAt(0).toUpperCase() + match.status.slice(1)}
+                    {match.status?.charAt(0)?.toUpperCase() + (match.status?.slice(1) || '') || 'Unknown'}
                   </Text>
                 </View>
               </View>
