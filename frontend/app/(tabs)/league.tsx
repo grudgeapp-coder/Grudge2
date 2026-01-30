@@ -1330,7 +1330,13 @@ export default function LeagueScreen() {
               </View>
             </View>
             <Text style={styles.seasonInfo}>
-              {activeSeason.doubles_per_match} doubles + {activeSeason.singles_per_match} singles per match
+              {activeSeason.doubles_per_match > 0 && activeSeason.singles_per_match > 0 
+                ? `${activeSeason.doubles_per_match} doubles + ${activeSeason.singles_per_match} singles per match`
+                : activeSeason.doubles_per_match > 0 
+                  ? `${activeSeason.doubles_per_match} doubles per match`
+                  : activeSeason.singles_per_match > 0
+                    ? `${activeSeason.singles_per_match} singles per match`
+                    : 'No games configured'}
               {' '}| Games to {activeSeason.points_to_win}
               {activeSeason.sets_to_win && activeSeason.sets_to_win > 1 
                 ? ` | Best of ${activeSeason.sets_to_win * 2 - 1} sets` 
