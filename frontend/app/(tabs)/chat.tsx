@@ -607,7 +607,7 @@ export default function ChatScreen() {
                         <Image source={{ uri: teamUser.picture }} style={styles.userAvatar} />
                       ) : (
                         <View style={styles.userAvatarPlaceholder}>
-                          <Text style={styles.userAvatarText}>{teamUser.name.charAt(0).toUpperCase()}</Text>
+                          <Text style={styles.userAvatarText}>{teamUser.name?.charAt(0)?.toUpperCase() || '?'}</Text>
                         </View>
                       )}
                       <Text style={styles.userName}>{teamUser.name}</Text>
@@ -629,7 +629,7 @@ export default function ChatScreen() {
                         <Image source={{ uri: teamUser.picture }} style={styles.userAvatar} />
                       ) : (
                         <View style={styles.userAvatarPlaceholder}>
-                          <Text style={styles.userAvatarText}>{teamUser.name.charAt(0).toUpperCase()}</Text>
+                          <Text style={styles.userAvatarText}>{teamUser.name?.charAt(0)?.toUpperCase() || '?'}</Text>
                         </View>
                       )}
                       <View style={styles.userNameContainer}>
