@@ -2503,8 +2503,8 @@ const styles = StyleSheet.create({
   seasonClickHint: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: COLORS.border, gap: 6 },
   seasonClickHintText: { fontSize: 13, color: COLORS.accent, fontWeight: '500' },
   // Season Matches Management Modal
-  seasonMatchesContainer: { flex: 1, backgroundColor: COLORS.primary, marginTop: 60, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
-  seasonMatchesHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  seasonMatchesContainer: { flex: 1, backgroundColor: COLORS.primary, marginTop: 40, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  seasonMatchesHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   seasonMatchesTitle: { fontSize: 20, fontWeight: '600', color: COLORS.text },
   seasonMatchesList: { padding: 16 },
   seasonMatchItem: { backgroundColor: COLORS.surface, borderRadius: 12, padding: 16, marginBottom: 12 },
