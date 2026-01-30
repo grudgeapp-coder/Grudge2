@@ -480,6 +480,21 @@ backend:
           agent: "testing"
           comment: "🎉 SEASON ARCHIVE AND DELETE TESTING COMPLETED SUCCESSFULLY! ✅ ALL 8 TESTS PASSED (100% SUCCESS RATE): SETUP WORKFLOW: (1) User Registration - Alice Manager and Bob Player registered successfully with unique timestamps (2) Team Creation - Team Alpha and Team Beta created successfully (3) League Creation and Join - Season Test League created, Team Beta joined after approval workflow (4) Season Creation - 'Test Season 2025' created and set as active season. ARCHIVE FUNCTIONALITY: (5) Season Archive - POST /api/seasons/{season_id}/archive successfully archived season, status changed to 'archived', league's active_season_id cleared to null (6) New Season Creation After Archive - Alice successfully created 'New Season After Archive' which became the new active season. DELETE FUNCTIONALITY: (7) Season Delete Setup - Created 'Season to Delete' after archiving current active season (8) Season Delete - DELETE /api/leagues/{league_id}/seasons/{season_id} permanently deleted season, season count decreased by 1, deleted season no longer appears in seasons list. COMPREHENSIVE VALIDATION: All endpoints require proper league manager authentication, handle active season management correctly, and maintain data integrity. Season archive preserves data while delete removes permanently. Both operations correctly manage league's active_season_id field."
 
+  - task: "Match Results Viewer API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "GET /api/matches/{match_id}/result - Returns detailed match results including team names, final scores, winner team ID, score confirmation status, and game-by-game breakdown with enriched player names from roster data."
+        - working: true
+          agent: "testing"
+          comment: "🎉 MATCH RESULTS VIEWER ENDPOINT TESTING COMPLETED SUCCESSFULLY! ✅ ALL 43 TESTS PASSED (100% SUCCESS RATE): COMPREHENSIVE E2E WORKFLOW TESTED: (1) User Registration - Alice and Bob registered with DUPR ratings (2) Team Creation - Team Alpha and Team Beta created successfully (3) League Setup - League created with Team Alpha, Team Beta joined after approval (4) Season Creation - Round-robin season created with 1 match (5) Match Score Submission - Complete match scores submitted with 3 games (2 doubles, 1 singles) including final scores and winner (6) Score Confirmation - Opposing team confirmed match scores (7) MATCH RESULTS ENDPOINT VALIDATION: GET /api/matches/{match_id}/result returns all required fields: match_id, home/away team IDs and names, final scores (2-1), winner team ID, score confirmation status, games array with enriched player data, season name, sets_to_win, points_to_win. PLAYER NAME ENRICHMENT VERIFIED: Games include complete player information with user_id, name, picture, and DUPR rating from team roster data. All data accuracy verified including correct final scores, winner determination, and game-by-game breakdown. Response format matches expected JSON structure perfectly."
+
 frontend:
   - task: "Splash Screen with Logo"
     implemented: true
