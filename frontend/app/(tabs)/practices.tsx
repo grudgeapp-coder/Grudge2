@@ -585,12 +585,25 @@ export default function PracticesScreen() {
       </Modal>
 
       {/* Create Practice Modal */}
-      <Modal visible={showCreateModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <ScrollView>
-            <View style={styles.modalContent}>
+      <Modal visible={showCreateModal} transparent animationType="slide">
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalOverlay}
+        >
+          <View style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Schedule Practice</Text>
-              
+              <TouchableOpacity onPress={() => { setShowCreateModal(false); resetForm(); }}>
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.textMuted} />
+              </TouchableOpacity>
+            </View>
+            
+            <ScrollView 
+              style={styles.modalScrollView}
+              contentContainerStyle={styles.modalScrollContent}
+              showsVerticalScrollIndicator={true}
+              keyboardShouldPersistTaps="handled"
+            >
               {/* Date Picker - Native */}
               <Text style={styles.inputLabel}>Date</Text>
               <TouchableOpacity
@@ -666,27 +679,27 @@ export default function PracticesScreen() {
                   />
                 </View>
               )}
-              
-              <View style={styles.modalButtons}>
-                <Button
-                  title="Cancel"
-                  onPress={() => {
-                    setShowCreateModal(false);
-                    resetForm();
-                  }}
-                  variant="secondary"
-                  style={{ flex: 1, marginRight: 8 }}
-                />
-                <Button
-                  title="Create"
-                  onPress={handleCreatePractice}
-                  loading={loading}
-                  style={{ flex: 1, marginLeft: 8 }}
-                />
-              </View>
+            </ScrollView>
+            
+            <View style={styles.modalFooter}>
+              <Button
+                title="Cancel"
+                onPress={() => {
+                  setShowCreateModal(false);
+                  resetForm();
+                }}
+                variant="secondary"
+                style={{ flex: 1, marginRight: 8 }}
+              />
+              <Button
+                title="Create"
+                onPress={handleCreatePractice}
+                loading={loading}
+                style={{ flex: 1, marginLeft: 8 }}
+              />
             </View>
-          </ScrollView>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Date Picker Modal - Works on all platforms including web */}
