@@ -1540,6 +1540,38 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginTop: 4,
   },
+  currentStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    gap: 8,
+  },
+  currentStatusLabel: {
+    fontSize: 13,
+    color: COLORS.textMuted,
+  },
+  currentStatusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    gap: 4,
+  },
+  statusBadgeAvailable: {
+    backgroundColor: COLORS.success,
+  },
+  statusBadgeMaybe: {
+    backgroundColor: COLORS.warning,
+  },
+  statusBadgeUnavailable: {
+    backgroundColor: COLORS.error,
+  },
+  currentStatusText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.white,
+  },
   availabilityPrompt: {
     fontSize: 13,
     color: COLORS.textMuted,
@@ -1558,6 +1590,15 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 8,
     gap: 6,
+  },
+  availabilityBtnSelected: {
+    borderWidth: 3,
+    borderColor: COLORS.white,
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
   },
   availableBtnYes: {
     backgroundColor: COLORS.success,
