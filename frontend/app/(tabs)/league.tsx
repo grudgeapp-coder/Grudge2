@@ -2402,7 +2402,8 @@ const styles = StyleSheet.create({
   inviteCodeContainer: { flexDirection: 'row', alignItems: 'center', marginTop: 12, backgroundColor: COLORS.surface, padding: 12, borderRadius: 8, gap: 8 },
   inviteCodeLabel: { fontSize: 14, color: COLORS.textSecondary },
   inviteCode: { fontSize: 16, fontWeight: 'bold', color: COLORS.accent, letterSpacing: 2, flex: 1 },
-  deleteSeasonButton: { padding: 6, backgroundColor: COLORS.error + '20', borderRadius: 8 },
+  deleteSeasonButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 10, backgroundColor: COLORS.error + '20', borderRadius: 8 },
+  deleteSeasonButtonText: { fontSize: 12, fontWeight: '600', color: COLORS.error },
   needMoreTeamsCard: { margin: 20, padding: 24, backgroundColor: COLORS.warning + '15', borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: COLORS.warning + '30' },
   needMoreTeamsText: { fontSize: 14, color: COLORS.warning, fontWeight: '600', textAlign: 'center', marginTop: 8 },
   needMoreTeamsSubtext: { fontSize: 12, color: COLORS.textMuted, textAlign: 'center', marginTop: 4 },
@@ -2571,7 +2572,8 @@ const styles = StyleSheet.create({
   managerRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 6 },
   managerText: { fontSize: 13, color: COLORS.accent },
   // Archive season button
-  archiveSeasonButton: { padding: 6, backgroundColor: COLORS.warning + '20', borderRadius: 8 },
+  archiveSeasonButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 10, backgroundColor: COLORS.warning + '20', borderRadius: 8 },
+  archiveSeasonButtonText: { fontSize: 12, fontWeight: '600', color: COLORS.warning },
   // Team row subtext
   teamRowSubtext: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
   // Schedule form styles
