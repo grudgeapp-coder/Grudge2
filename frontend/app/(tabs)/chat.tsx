@@ -43,6 +43,8 @@ interface TeamUser {
   user_id: string;
   name: string;
   picture?: string;
+  team_name?: string;  // For league members from other teams
+  isLeagueMember?: boolean;  // Flag to indicate this is from league, not team
 }
 
 export default function ChatScreen() {
