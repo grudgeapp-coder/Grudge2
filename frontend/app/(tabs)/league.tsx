@@ -2674,4 +2674,15 @@ const styles = StyleSheet.create({
   confirmArchiveText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
   confirmDeleteButton: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.error, alignItems: 'center' },
   confirmDeleteText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
+  // League Invite Modal styles
+  leagueInviteModalContent: { backgroundColor: COLORS.primaryLight, borderRadius: 20, padding: 24, width: '100%', maxWidth: 340, alignItems: 'center' },
+  leagueInviteHeader: { alignItems: 'center', marginBottom: 24 },
+  leagueInviteTitle: { fontSize: 22, fontWeight: '700', color: COLORS.text, marginTop: 12 },
+  leagueInviteSubtitle: { fontSize: 14, color: COLORS.textSecondary, textAlign: 'center', marginTop: 8, lineHeight: 20 },
+  leagueInviteCodeContainer: { backgroundColor: COLORS.surface, borderRadius: 12, padding: 16, width: '100%', marginBottom: 20 },
+  leagueInviteCodeLabel: { fontSize: 12, color: COLORS.textMuted, marginBottom: 8 },
+  leagueInviteCodeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  leagueInviteCode: { fontSize: 28, fontWeight: '700', color: COLORS.accent, letterSpacing: 2 },
+  leagueInviteCloseButton: { backgroundColor: COLORS.surface, paddingVertical: 14, paddingHorizontal: 40, borderRadius: 12 },
+  leagueInviteCloseText: { fontSize: 16, fontWeight: '600', color: COLORS.textSecondary },
 });
