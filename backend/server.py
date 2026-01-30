@@ -1126,48 +1126,47 @@ async def get_team_practices(team_id: str, request: Request):
     if not is_member:
         raise HTTPException(status_code=403, detail="Not a team member")
     
-    # Get today's date in ISO format for comparison
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    
-    # Delete past practices (cleanup)
-    await db.practices.delete_many({
+    # Cleanup expired team practices and their chats (3 hours after start time)
+    await cleanup_expired_practices_and_chats({
         "team_id": team_id,
-        "date": {"$lt": today},
         "$or": [{"is_league_wide": False}, {"is_league_wide": {"$exists": False}}]
     })
     
-    # Get team practices (non-league-wide) - only future/today
-    practices = await db.practices.find(
+    # Get team practices (non-league-wide) - filter out expired ones
+    all_practices = await db.practices.find(
         {
             "team_id": team_id, 
-            "date": {"$gte": today},
             "$or": [{"is_league_wide": False}, {"is_league_wide": {"$exists": False}}]
         },
         {"_id": 0}
     ).sort("date", 1).to_list(100)
     
+    # Filter to only non-expired practices
+    practices = [p for p in all_practices if not is_practice_expired(p)]
+    
     # Also get league-wide practices if team is in a league
     if team.get("league_id"):
-        # Delete past league-wide practices
-        await db.practices.delete_many({
+        # Cleanup expired league-wide practices and their chats
+        await cleanup_expired_practices_and_chats({
             "league_id": team["league_id"],
-            "is_league_wide": True,
-            "date": {"$lt": today}
+            "is_league_wide": True
         })
         
-        # Get future/today league-wide practices
-        league_practices = await db.practices.find(
+        # Get league-wide practices
+        league_all = await db.practices.find(
             {
                 "league_id": team["league_id"], 
-                "is_league_wide": True,
-                "date": {"$gte": today}
+                "is_league_wide": True
             },
             {"_id": 0}
         ).sort("date", 1).to_list(100)
+        
+        # Filter to only non-expired practices
+        league_practices = [p for p in league_all if not is_practice_expired(p)]
         practices.extend(league_practices)
         
-        # Sort combined list by date
-        practices.sort(key=lambda x: x.get("date", ""))
+        # Sort combined list by date and time
+        practices.sort(key=lambda x: (x.get("date", ""), x.get("time", "")))
     
     return practices
 
