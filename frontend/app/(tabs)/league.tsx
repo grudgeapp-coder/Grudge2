@@ -1262,7 +1262,7 @@ export default function LeagueScreen() {
           {isLeagueManager && (
             <TouchableOpacity 
               style={styles.inviteTeamButton}
-              onPress={() => copyToClipboard(selectedLeague?.invite_code || '', 'League invite code')}
+              onPress={() => setShowLeagueInviteModal(true)}
             >
               <MaterialCommunityIcons name="account-multiple-plus" size={20} color={COLORS.white} />
               <Text style={styles.inviteTeamButtonText}>Invite Team to League</Text>
