@@ -133,6 +133,7 @@ export default function LeagueScreen() {
     winner: 'home' | 'away' | null;
   }>>([]);
   const [opposingTeamMembers, setOpposingTeamMembers] = useState<TeamMember[]>([]);
+  const [isUserTeamHome, setIsUserTeamHome] = useState<boolean>(true);
   
   // Score entry dropdowns
   const [showScoreDropdown, setShowScoreDropdown] = useState<{gameIndex: number; setIndex: number; side: 'home' | 'away'} | null>(null);
