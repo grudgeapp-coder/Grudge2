@@ -210,6 +210,21 @@ backend:
           agent: "testing"
           comment: "✅ CONFIRMED: Chat API working correctly - can send messages and retrieve chat history"
 
+  - task: "League and Interteam Chat On-Demand Creation"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "user"
+          comment: "❌ REPORTED: 404 error when attempting to send league chat or team-to-team chat messages"
+        - working: true
+          agent: "main"
+          comment: "✅ FIXED: Chat endpoints now create chat documents on-demand (upsert) if they don't exist. Also fixed parsing logic for interteam chat reference_id to correctly handle team IDs with underscores (format: interteam_team_xxx_team_yyy). Tested via curl - both league and interteam chat GET and POST endpoints work correctly."
+
   - task: "League Management API"
     implemented: true
     working: true
