@@ -543,7 +543,7 @@ export default function RosterScreen() {
       <Modal visible={showInviteModal} transparent animationType="fade">
         <Pressable 
           style={styles.modalOverlay}
-          onPress={() => setShowLeagueModal(false)}
+          onPress={() => setShowInviteModal(false)}
         >
           <Pressable style={styles.teamInviteModalContent} onPress={(e) => e.stopPropagation()}>
             <View style={styles.teamInviteHeader}>
