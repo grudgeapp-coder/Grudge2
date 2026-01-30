@@ -30,6 +30,11 @@ export default function NotificationBell() {
   // Match availability modal
   const [showMatchAvailabilityModal, setShowMatchAvailabilityModal] = useState(false);
   const [selectedMatchForAvailability, setSelectedMatchForAvailability] = useState<any>(null);
+  
+  // Match results modal
+  const [showMatchResultsModal, setShowMatchResultsModal] = useState(false);
+  const [selectedMatchResult, setSelectedMatchResult] = useState<MatchResult | null>(null);
+  const [loadingMatchResult, setLoadingMatchResult] = useState(false);
 
   useEffect(() => {
     if (user) {
