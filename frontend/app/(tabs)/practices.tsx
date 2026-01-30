@@ -992,14 +992,14 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.overlay,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: 16,
   },
   modalContent: {
     backgroundColor: COLORS.primaryLight,
     borderRadius: 24,
-    padding: 24,
-    width: '100%',
-    maxWidth: 400,
+    padding: 20,
+    width: '95%',
+    maxWidth: 500,
     ...SHADOWS.large,
   },
   modalTitle: {
