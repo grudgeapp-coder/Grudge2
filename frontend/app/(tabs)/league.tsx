@@ -1405,7 +1405,13 @@ export default function LeagueScreen() {
                   </View>
                 </View>
                 <Text style={styles.archivedSeasonInfo}>
-                  {archivedSeason.doubles_per_match} doubles + {archivedSeason.singles_per_match} singles
+                  {archivedSeason.doubles_per_match > 0 && archivedSeason.singles_per_match > 0 
+                    ? `${archivedSeason.doubles_per_match} doubles + ${archivedSeason.singles_per_match} singles`
+                    : archivedSeason.doubles_per_match > 0 
+                      ? `${archivedSeason.doubles_per_match} doubles`
+                      : archivedSeason.singles_per_match > 0
+                        ? `${archivedSeason.singles_per_match} singles`
+                        : 'No games configured'}
                 </Text>
               </View>
             ))}
