@@ -1874,22 +1874,32 @@ async def send_chat_message(chat_type: str, reference_id: str, request: Request)
                             )
     elif chat_type == "interteam":
         # Notify users in both teams
-        parts = reference_id.split("_")
-        if len(parts) >= 3:
-            team_id_1 = parts[1]
-            team_id_2 = "_".join(parts[2:])
-            for tid in [team_id_1, team_id_2]:
-                team = await db.teams.find_one({"team_id": tid}, {"_id": 0})
-                if team:
-                    for member in team.get("members", []):
-                        if member["user_id"] != user.user_id:
-                            await create_notification(
-                                member["user_id"],
-                                "chat",
-                                f"New message from {user.name}",
-                                f"{content[:50]}...",
-                                {"chat_type": chat_type, "reference_id": reference_id}
-                            )
+        if reference_id.startswith("interteam_"):
+            # Remove "interteam_" prefix and split by "_team_" to handle team IDs with underscores
+            remaining = reference_id[len("interteam_"):]  # e.g., "team_xxx_team_yyy"
+            
+            # Split on "_team_" pattern (but keep "team_" prefix for second ID)
+            team_split = remaining.split("_team_")
+            if len(team_split) == 2:
+                team_id_1 = team_split[0]  # Already has format "team_xxx" if first
+                team_id_2 = "team_" + team_split[1]  # Add back "team_" prefix
+                
+                # Handle case where first part doesn't start with team_
+                if not team_id_1.startswith("team_"):
+                    team_id_1 = "team_" + team_id_1
+                
+                for tid in [team_id_1, team_id_2]:
+                    team = await db.teams.find_one({"team_id": tid}, {"_id": 0})
+                    if team:
+                        for member in team.get("members", []):
+                            if member["user_id"] != user.user_id:
+                                await create_notification(
+                                    member["user_id"],
+                                    "chat",
+                                    f"New message from {user.name}",
+                                    f"{content[:50]}...",
+                                    {"chat_type": chat_type, "reference_id": reference_id}
+                                )
     
     return message
 
