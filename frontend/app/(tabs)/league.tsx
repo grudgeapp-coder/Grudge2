@@ -2201,14 +2201,16 @@ export default function LeagueScreen() {
         >
           <View style={styles.dropdownContainer}>
             <View style={styles.dropdownHeader}>
-              <Text style={styles.dropdownTitle}>Select Player</Text>
+              <Text style={styles.dropdownTitle}>
+                Select {showPlayerDropdown?.side === 'home' ? 'Home' : 'Away'} Player
+              </Text>
               <TouchableOpacity onPress={() => setShowPlayerDropdown(null)}>
                 <MaterialCommunityIcons name="close" size={20} color={COLORS.text} />
               </TouchableOpacity>
             </View>
             <ScrollView style={styles.dropdownList}>
               {showPlayerDropdown && (
-                (showPlayerDropdown.side === 'home' ? teamMembers : opposingTeamMembers).map((member) => (
+                (showPlayerDropdown.side === 'home' ? homeTeamRoster : awayTeamRoster).map((member) => (
                   <TouchableOpacity
                     key={member.user_id}
                     style={styles.dropdownItem}
@@ -2225,6 +2227,11 @@ export default function LeagueScreen() {
                     )}
                   </TouchableOpacity>
                 ))
+              )}
+              {showPlayerDropdown && (showPlayerDropdown.side === 'home' ? homeTeamRoster : awayTeamRoster).length === 0 && (
+                <View style={styles.dropdownEmpty}>
+                  <Text style={styles.dropdownEmptyText}>No players found</Text>
+                </View>
               )}
             </ScrollView>
           </View>
