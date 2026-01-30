@@ -575,13 +575,11 @@ async def update_profile(request: Request):
             team_update["members.$.dupr_rating"] = update_data["dupr_rating"]
         
         if team_update:
-            # Update all teams where user is a member
-            user_teams = await db.teams.find({"members.user_id": user.user_id}).to_list(100)
-            for team in user_teams:
-                await db.teams.update_one(
-                    {"team_id": team["team_id"], "members.user_id": user.user_id},
-                    {"$set": team_update}
-                )
+            # Update all teams where user is a member using bulk update
+            await db.teams.update_many(
+                {"members.user_id": user.user_id},
+                {"$set": team_update}
+            )
     
     user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
     return {
