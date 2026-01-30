@@ -2367,15 +2367,25 @@ async def get_matches_pending_availability(request: Request):
         
         is_home = match["home_team_id"] in team_ids
         availabilities = match.get("home_availability" if is_home else "away_availability", [])
+        assignments = match.get("home_assignments" if is_home else "away_assignments", [])
         
         # Get user's current availability (if set)
         user_availability = next((a for a in availabilities if a["user_id"] == user.user_id), None)
         
-        # Include match with user's current availability status
+        # Check if user is assigned to this match
+        user_assignment = next((a for a in assignments if a["user_id"] == user.user_id), None)
+        
+        # Skip matches where user is assigned and has already confirmed
+        if user_assignment and user_assignment.get("confirmed"):
+            continue
+        
+        # Include match with user's current availability and assignment status
         pending_matches.append({
             **match,
             "user_team_side": "home" if is_home else "away",
-            "user_availability_status": user_availability.get("status") if user_availability else None
+            "user_availability_status": user_availability.get("status") if user_availability else None,
+            "user_is_assigned": user_assignment is not None,
+            "user_assignment_confirmed": user_assignment.get("confirmed") if user_assignment else None
         })
     
     return pending_matches
