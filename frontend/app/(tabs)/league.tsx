@@ -89,6 +89,7 @@ export default function LeagueScreen() {
   const [leagueJoinRequests, setLeagueJoinRequests] = useState<any[]>([]);
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showLeagueInviteModal, setShowLeagueInviteModal] = useState(false);
   
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
