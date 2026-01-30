@@ -244,8 +244,12 @@ export default function LeagueScreen() {
     if (selectedLeague) {
       fetchSeasons();
       fetchManagerNames();
+      // Also fetch join requests to know if button should be shown
+      if (isLeagueManager) {
+        fetchLeagueJoinRequests();
+      }
     }
-  }, [selectedLeague, fetchSeasons, fetchManagerNames]);
+  }, [selectedLeague, fetchSeasons, fetchManagerNames, isLeagueManager]);
 
   const onRefresh = async () => {
     setRefreshing(true);
