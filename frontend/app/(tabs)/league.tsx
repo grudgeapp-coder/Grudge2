@@ -2352,6 +2352,39 @@ export default function LeagueScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* League Invite Modal */}
+      <Modal visible={showLeagueInviteModal} transparent animationType="fade">
+        <View style={styles.confirmModalOverlay}>
+          <View style={styles.leagueInviteModalContent}>
+            <View style={styles.leagueInviteHeader}>
+              <MaterialCommunityIcons name="trophy" size={48} color={COLORS.accent} />
+              <Text style={styles.leagueInviteTitle}>Invite Team to League</Text>
+              <Text style={styles.leagueInviteSubtitle}>
+                Share this code with team admins to invite their teams to {selectedLeague?.name}
+              </Text>
+            </View>
+            
+            <TouchableOpacity 
+              style={styles.leagueInviteCodeContainer}
+              onPress={() => copyToClipboard(selectedLeague?.invite_code || '', 'League invite code')}
+            >
+              <Text style={styles.leagueInviteCodeLabel}>Invite Code (tap to copy)</Text>
+              <View style={styles.leagueInviteCodeRow}>
+                <Text style={styles.leagueInviteCode}>{selectedLeague?.invite_code}</Text>
+                <MaterialCommunityIcons name="content-copy" size={24} color={COLORS.accent} />
+              </View>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.leagueInviteCloseButton}
+              onPress={() => setShowLeagueInviteModal(false)}
+            >
+              <Text style={styles.leagueInviteCloseText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
