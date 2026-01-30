@@ -891,6 +891,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.accent,
   },
+  memberPhoneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+    gap: 6,
+  },
+  memberPhoneText: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+  },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
