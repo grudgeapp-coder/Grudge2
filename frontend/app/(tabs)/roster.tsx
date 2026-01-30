@@ -371,16 +371,18 @@ export default function RosterScreen() {
       {/* Admin Actions */}
       {isAdmin && (
         <View style={styles.adminActions}>
-          <TouchableOpacity style={styles.adminButton} onPress={() => setShowInviteModal(true)}>
-            <LinearGradient
-              colors={[COLORS.accent, COLORS.accentDark]}
-              style={styles.adminButtonGradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-            >
+          <TouchableOpacity 
+            style={styles.adminButton} 
+            onPress={() => {
+              console.log('Invite button pressed');
+              setShowInviteModal(true);
+            }}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.adminButtonGradient, { backgroundColor: COLORS.accent }]}>
               <MaterialCommunityIcons name="account-plus" size={18} color={COLORS.white} />
               <Text style={styles.adminButtonText}>Invite</Text>
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.adminButtonOutline}
