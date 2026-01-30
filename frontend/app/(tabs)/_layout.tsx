@@ -185,9 +185,36 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginLeft: 16,
+    gap: 10,
   },
   headerRight: {
     marginRight: 16,
+  },
+  profileAvatarContainer: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: COLORS.accent,
+  },
+  profileAvatar: {
+    width: '100%',
+    height: '100%',
+  },
+  profileAvatarPlaceholder: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: COLORS.accent + '30',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  profileAvatarInitials: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.accent,
   },
 });
