@@ -175,18 +175,22 @@ export default function DashboardScreen() {
 
   // Open player assignment modal
   const handleOpenAssignModal = async (match: Match) => {
-    setSelectedMatchForAssign(match);
     setShowAssignModal(true);
     setLoadingAssign(true);
     
     try {
+      // Fetch latest match data to get current availability
+      const latestMatch = await matchesAPI.get(match.match_id);
+      setSelectedMatchForAssign(latestMatch);
+      
       // Fetch team roster for assigning players
       if (selectedTeam) {
         const roster = await teamsAPI.getRoster(selectedTeam.team_id);
         setTeamMembers(roster);
       }
     } catch (error) {
-      console.error('Failed to fetch team roster:', error);
+      console.error('Failed to fetch match data or roster:', error);
+      setSelectedMatchForAssign(match); // Fallback to original match data
     } finally {
       setLoadingAssign(false);
     }
