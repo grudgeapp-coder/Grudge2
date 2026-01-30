@@ -2641,7 +2641,7 @@ const styles = StyleSheet.create({
   requestsBadgeText: { fontSize: 12, fontWeight: 'bold', color: COLORS.white },
   inviteTeamButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 12, backgroundColor: COLORS.accent, padding: 14, borderRadius: 10, gap: 8 },
   inviteTeamButtonText: { fontSize: 15, color: COLORS.white, fontWeight: '600' },
-  joinRequestsModalContent: { backgroundColor: COLORS.primary, borderRadius: 20, padding: 20, width: '100%', maxWidth: 400, maxHeight: '70%' },
+  joinRequestsModalContent: { backgroundColor: COLORS.primary, borderRadius: 20, padding: 20, width: '95%', maxWidth: 500, maxHeight: '70%' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
   joinRequestsList: { flex: 1 },
   joinRequestCard: { backgroundColor: COLORS.surface, borderRadius: 12, padding: 16, marginBottom: 12 },
