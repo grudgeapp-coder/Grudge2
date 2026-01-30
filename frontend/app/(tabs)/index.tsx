@@ -1061,7 +1061,7 @@ export default function DashboardScreen() {
                 <Text style={styles.assignSectionSubtitle}>
                   Players who marked themselves as available
                 </Text>
-                {getAvailablePlayers(selectedMatchForAssign).length > 0 ? (
+                {!loadingAssign && getAvailablePlayers(selectedMatchForAssign).length > 0 ? (
                   getAvailablePlayers(selectedMatchForAssign).map((player: any) => (
                     <TouchableOpacity
                       key={player.user_id}
