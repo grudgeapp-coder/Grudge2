@@ -1492,6 +1492,16 @@ async def get_practice_attendee_chat(practice_id: str, request: Request):
     if not practice:
         raise HTTPException(status_code=404, detail="Practice not found")
     
+    # Check if practice has expired (3 hours after start time)
+    if is_practice_expired(practice):
+        # Delete the practice and its chat
+        await db.chats.delete_many({
+            "chat_type": "practice_attendees",
+            "reference_id": f"practice_attendees_{practice_id}"
+        })
+        await db.practices.delete_one({"practice_id": practice_id})
+        raise HTTPException(status_code=404, detail="This practice has ended and its chat is no longer available")
+    
     is_attending = any(
         a["user_id"] == user.user_id and a["status"] == "going"
         for a in practice.get("attendees", [])
