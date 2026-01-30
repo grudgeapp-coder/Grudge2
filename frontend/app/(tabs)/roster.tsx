@@ -537,9 +537,17 @@ export default function RosterScreen() {
             <Text style={styles.modalTitle}>Invite to Team</Text>
             <TouchableOpacity 
               style={styles.inviteCodeContainer}
-              onPress={() => {
-                Clipboard.setString(selectedTeam.invite_code);
-                Alert.alert('Copied!', `Invite code copied to clipboard: ${selectedTeam.invite_code}`);
+              onPress={async () => {
+                try {
+                  if (Platform.OS === 'web') {
+                    await navigator.clipboard.writeText(selectedTeam.invite_code);
+                  } else {
+                    Clipboard.setString(selectedTeam.invite_code);
+                  }
+                  Alert.alert('Copied!', `Invite code copied to clipboard`);
+                } catch (error) {
+                  Alert.alert('Invite Code', selectedTeam.invite_code);
+                }
               }}
             >
               <Text style={styles.inviteCodeLabel}>Your Invite Code (tap to copy)</Text>
