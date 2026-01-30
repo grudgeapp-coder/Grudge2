@@ -870,7 +870,7 @@ export default function NotificationBell() {
                                 ) : (
                                   <View style={styles.matchResultsPlayerAvatarPlaceholder}>
                                     <Text style={styles.matchResultsPlayerAvatarText}>
-                                      {player.name.charAt(0).toUpperCase()}
+                                      {player.name?.charAt(0)?.toUpperCase() || '?'}
                                     </Text>
                                   </View>
                                 )}
@@ -892,7 +892,7 @@ export default function NotificationBell() {
                                 ) : (
                                   <View style={styles.matchResultsPlayerAvatarPlaceholder}>
                                     <Text style={styles.matchResultsPlayerAvatarText}>
-                                      {player.name.charAt(0).toUpperCase()}
+                                      {player.name?.charAt(0)?.toUpperCase() || '?'}
                                     </Text>
                                   </View>
                                 )}
