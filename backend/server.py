@@ -2325,14 +2325,17 @@ async def get_season_matches(season_id: str, request: Request):
 
 @api_router.get("/matches/pending-availability")
 async def get_matches_pending_availability(request: Request):
-    """Get all scheduled matches where user hasn't set availability yet"""
+    """Get all scheduled matches where user can set/update availability (up until event time)"""
     user = await require_auth(request)
     
     # Get all teams user is a member of
     user_teams = await db.teams.find({"members.user_id": user.user_id}).to_list(20)
     team_ids = [t["team_id"] for t in user_teams]
     
-    # Find matches where user's team is involved and match has a date scheduled
+    # Get current time for filtering
+    now = datetime.now(timezone.utc)
+    
+    # Find matches where user's team is involved and match is scheduled (not yet completed/confirmed)
     pending_matches = []
     
     all_matches = await db.matches.find({
@@ -2345,17 +2348,35 @@ async def get_matches_pending_availability(request: Request):
     }, {"_id": 0}).to_list(50)
     
     for match in all_matches:
+        # Check if match date/time has passed
+        match_date_str = match.get("date")
+        match_time_str = match.get("time", "23:59")  # Default to end of day if no time
+        
+        if match_date_str:
+            try:
+                # Parse date and time
+                match_datetime_str = f"{match_date_str} {match_time_str}"
+                match_datetime = datetime.strptime(match_datetime_str, "%Y-%m-%d %H:%M")
+                match_datetime = match_datetime.replace(tzinfo=timezone.utc)
+                
+                # Skip matches that have already started
+                if match_datetime < now:
+                    continue
+            except:
+                pass  # If parsing fails, include the match
+        
         is_home = match["home_team_id"] in team_ids
         availabilities = match.get("home_availability" if is_home else "away_availability", [])
         
-        # Check if user has already set availability
+        # Get user's current availability (if set)
         user_availability = next((a for a in availabilities if a["user_id"] == user.user_id), None)
         
-        if not user_availability:
-            pending_matches.append({
-                **match,
-                "user_team_side": "home" if is_home else "away"
-            })
+        # Include match with user's current availability status
+        pending_matches.append({
+            **match,
+            "user_team_side": "home" if is_home else "away",
+            "user_availability_status": user_availability.get("status") if user_availability else None
+        })
     
     return pending_matches
 
