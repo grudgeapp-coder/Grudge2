@@ -152,6 +152,20 @@ export default function DashboardScreen() {
     }
   };
 
+  const handleViewMatchResult = async (matchId: string) => {
+    setLoadingResult(true);
+    setShowResultsModal(true);
+    try {
+      const result = await matchesAPI.getMatchResult(matchId);
+      setSelectedMatchResult(result);
+    } catch (error) {
+      console.error('Failed to fetch match result:', error);
+      setShowResultsModal(false);
+    } finally {
+      setLoadingResult(false);
+    }
+  };
+
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
     const today = new Date();
