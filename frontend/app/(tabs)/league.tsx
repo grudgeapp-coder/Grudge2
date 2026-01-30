@@ -1246,26 +1246,23 @@ export default function LeagueScreen() {
           </View>
           {isLeagueManager && (
             <TouchableOpacity 
-              style={styles.inviteCodeContainer}
+              style={styles.inviteTeamButton}
               onPress={() => copyToClipboard(selectedLeague?.invite_code || '', 'League invite code')}
             >
-              <Text style={styles.inviteCodeLabel}>Invite Code:</Text>
-              <Text style={styles.inviteCode}>{selectedLeague?.invite_code}</Text>
-              <MaterialCommunityIcons name="content-copy" size={18} color={COLORS.accent} />
+              <MaterialCommunityIcons name="account-multiple-plus" size={20} color={COLORS.white} />
+              <Text style={styles.inviteTeamButtonText}>Invite Team to League</Text>
             </TouchableOpacity>
           )}
-          {isLeagueManager && (
+          {isLeagueManager && leagueJoinRequests.length > 0 && (
             <TouchableOpacity 
               style={styles.joinRequestsButton}
               onPress={openLeagueJoinRequestsModal}
             >
-              <MaterialCommunityIcons name="account-plus" size={20} color={COLORS.accent} />
+              <MaterialCommunityIcons name="account-clock" size={20} color={COLORS.warning} />
               <Text style={styles.joinRequestsButtonText}>Pending Join Requests</Text>
-              {leagueJoinRequests.length > 0 && (
-                <View style={styles.requestsBadge}>
-                  <Text style={styles.requestsBadgeText}>{leagueJoinRequests.length}</Text>
-                </View>
-              )}
+              <View style={styles.requestsBadge}>
+                <Text style={styles.requestsBadgeText}>{leagueJoinRequests.length}</Text>
+              </View>
             </TouchableOpacity>
           )}
         </View>
