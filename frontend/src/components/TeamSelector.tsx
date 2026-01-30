@@ -218,14 +218,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
-    flexShrink: 1,
+    minWidth: 120,
+    maxWidth: 250,
   },
   teamName: {
     color: COLORS.text,
     fontSize: 14,
     fontWeight: '500',
     marginHorizontal: 8,
-    flex: 1,
+    flexShrink: 1,
   },
   modalOverlay: {
     flex: 1,
