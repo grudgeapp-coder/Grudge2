@@ -354,6 +354,11 @@ export const matchesAPI = {
     return response.data;
   },
   
+  declineAssignment: async (matchId: string) => {
+    const response = await api.post(`/matches/${matchId}/decline-assignment`);
+    return response.data;
+  },
+  
   submitScore: async (matchId: string, data: { games: any[]; home_final_score: number; away_final_score: number; winner_team_id: string }) => {
     const response = await api.post(`/matches/${matchId}/score`, data);
     return response.data;
