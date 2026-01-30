@@ -232,14 +232,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: 16,
   },
   modalContent: {
     backgroundColor: COLORS.primary,
     borderRadius: 16,
     padding: 20,
-    width: '100%',
-    maxWidth: 400,
+    width: '95%',
+    maxWidth: 500,
     maxHeight: '70%',
   },
   modalTitle: {
