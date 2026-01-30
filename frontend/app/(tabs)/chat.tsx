@@ -537,11 +537,15 @@ export default function ChatScreen() {
               
               {loadingUsers ? (
                 <View style={styles.loadingContainer}>
-                  <Text style={styles.loadingText}>Loading team members...</Text>
+                  <Text style={styles.loadingText}>Loading members...</Text>
                 </View>
               ) : teamUsers.length > 0 ? (
                 <ScrollView style={styles.usersList}>
-                  {teamUsers.map(teamUser => (
+                  {/* Team Members Section */}
+                  {teamUsers.filter(u => !u.isLeagueMember).length > 0 && (
+                    <Text style={styles.dmSectionTitle}>Team Members</Text>
+                  )}
+                  {teamUsers.filter(u => !u.isLeagueMember).map(teamUser => (
                     <TouchableOpacity
                       key={teamUser.user_id}
                       style={styles.userItem}
@@ -558,11 +562,38 @@ export default function ChatScreen() {
                       <MaterialCommunityIcons name="message-outline" size={22} color={COLORS.accent} />
                     </TouchableOpacity>
                   ))}
+                  
+                  {/* League Members Section */}
+                  {teamUsers.filter(u => u.isLeagueMember).length > 0 && (
+                    <Text style={styles.dmSectionTitle}>League Members</Text>
+                  )}
+                  {teamUsers.filter(u => u.isLeagueMember).map(teamUser => (
+                    <TouchableOpacity
+                      key={teamUser.user_id}
+                      style={styles.userItem}
+                      onPress={() => startNewDm(teamUser)}
+                    >
+                      {teamUser.picture ? (
+                        <Image source={{ uri: teamUser.picture }} style={styles.userAvatar} />
+                      ) : (
+                        <View style={styles.userAvatarPlaceholder}>
+                          <Text style={styles.userAvatarText}>{teamUser.name.charAt(0).toUpperCase()}</Text>
+                        </View>
+                      )}
+                      <View style={styles.userNameContainer}>
+                        <Text style={styles.userName}>{teamUser.name}</Text>
+                        {teamUser.team_name && (
+                          <Text style={styles.userTeamName}>{teamUser.team_name}</Text>
+                        )}
+                      </View>
+                      <MaterialCommunityIcons name="message-outline" size={22} color={COLORS.accent} />
+                    </TouchableOpacity>
+                  ))}
                 </ScrollView>
               ) : (
                 <View style={styles.emptyUsersContainer}>
                   <MaterialCommunityIcons name="account-off" size={48} color={COLORS.textMuted} />
-                  <Text style={styles.emptyUsersText}>No team members found</Text>
+                  <Text style={styles.emptyUsersText}>No members found</Text>
                 </View>
               )}
             </View>
