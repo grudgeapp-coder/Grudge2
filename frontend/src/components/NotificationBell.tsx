@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { TouchableOpacity, View, Text, StyleSheet, Modal, FlatList, Platform, Alert, ScrollView, Image } from 'react-native';
+import { TouchableOpacity, View, Text, StyleSheet, Modal, FlatList, Platform, Alert, ScrollView, Image, ActivityIndicator } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../utils/constants';
 import { notificationsAPI, teamsAPI, leaguesAPI, matchesAPI } from '../services/api';
-import { Notification, JoinRequest, LeagueJoinRequest } from '../types';
+import { Notification, JoinRequest, LeagueJoinRequest, MatchResult, MatchResultGame } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { useTeam } from '../contexts/TeamContext';
 
