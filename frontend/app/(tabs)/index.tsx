@@ -2248,4 +2248,55 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.accent,
   },
+  // Roster view styles for assignment modal
+  rosterPlayerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.surface,
+    padding: 14,
+    borderRadius: 12,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  rosterPlayerAssigned: {
+    backgroundColor: COLORS.success + '10',
+    borderColor: COLORS.success + '30',
+  },
+  rosterPlayerInfo: {
+    flex: 1,
+  },
+  rosterStatusRow: {
+    flexDirection: 'row',
+    marginTop: 4,
+  },
+  rosterStatusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    gap: 4,
+  },
+  rosterStatusAvailable: {
+    backgroundColor: COLORS.success,
+  },
+  rosterStatusMaybe: {
+    backgroundColor: COLORS.warning,
+  },
+  rosterStatusUnavailable: {
+    backgroundColor: COLORS.error,
+  },
+  rosterStatusAssigned: {
+    backgroundColor: COLORS.accent,
+  },
+  rosterStatusPending: {
+    backgroundColor: COLORS.textMuted,
+  },
+  rosterStatusText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.white,
+  },
 });
