@@ -188,9 +188,10 @@ export default function DashboardScreen() {
       
       // Fetch team roster for assigning players
       if (selectedTeam) {
-        const roster = await teamsAPI.getRoster(selectedTeam.team_id);
-        console.log('Team roster:', roster);
-        setTeamMembers(roster);
+        const rosterData = await teamsAPI.getRoster(selectedTeam.team_id);
+        console.log('Roster data:', rosterData);
+        // The roster endpoint returns { team_id, name, members: [...] }
+        setTeamMembers(rosterData.members || []);
       }
     } catch (error) {
       console.error('Failed to fetch match data or roster:', error);
