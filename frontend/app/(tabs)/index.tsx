@@ -1713,7 +1713,52 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.error,
   },
   availabilityBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.white,
+  },
+  availabilityBtnTextSmall: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: COLORS.white,
+  },
+  // Assigned player styles
+  assignedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.accent + '15',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginBottom: 12,
+    gap: 8,
+  },
+  assignedBadgeText: {
     fontSize: 13,
+    fontWeight: '500',
+    color: COLORS.accent,
+  },
+  confirmButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  confirmBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    borderRadius: 10,
+    gap: 8,
+  },
+  confirmBtnYes: {
+    backgroundColor: COLORS.success,
+  },
+  confirmBtnNo: {
+    backgroundColor: COLORS.error,
+  },
+  confirmBtnText: {
+    fontSize: 14,
     fontWeight: '600',
     color: COLORS.white,
   },
