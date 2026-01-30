@@ -1547,7 +1547,47 @@ export default function LeagueScreen() {
               <Input label="Doubles matches per game" placeholder="3" value={doublesPerMatch} onChangeText={setDoublesPerMatch} keyboardType="number-pad" />
               <Input label="Singles matches per game" placeholder="2" value={singlesPerMatch} onChangeText={setSinglesPerMatch} keyboardType="number-pad" />
               <Input label="Points to win" placeholder="11" value={pointsToWin} onChangeText={setPointsToWin} keyboardType="number-pad" />
-              <Input label="Sets to win (1=single, 2=best of 3)" placeholder="1" value={setsToWin} onChangeText={setSetsToWin} keyboardType="number-pad" />
+              
+              {/* Sets Format Toggle */}
+              <View style={styles.setsFormatContainer}>
+                <Text style={styles.setsFormatLabel}>Match Format</Text>
+                <View style={styles.setsFormatButtons}>
+                  <TouchableOpacity
+                    style={[
+                      styles.setsFormatButton,
+                      setsToWin === '1' && styles.setsFormatButtonActive
+                    ]}
+                    onPress={() => setSetsToWin('1')}
+                  >
+                    <MaterialCommunityIcons 
+                      name="numeric-1-circle" 
+                      size={24} 
+                      color={setsToWin === '1' ? COLORS.white : COLORS.textSecondary} 
+                    />
+                    <Text style={[
+                      styles.setsFormatButtonText,
+                      setsToWin === '1' && styles.setsFormatButtonTextActive
+                    ]}>Single Set</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.setsFormatButton,
+                      setsToWin === '2' && styles.setsFormatButtonActive
+                    ]}
+                    onPress={() => setSetsToWin('2')}
+                  >
+                    <MaterialCommunityIcons 
+                      name="numeric-3-circle" 
+                      size={24} 
+                      color={setsToWin === '2' ? COLORS.white : COLORS.textSecondary} 
+                    />
+                    <Text style={[
+                      styles.setsFormatButtonText,
+                      setsToWin === '2' && styles.setsFormatButtonTextActive
+                    ]}>Best of 3</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
             </ScrollView>
             
             <View style={styles.fullScreenModalFooter}>
