@@ -1,11 +1,44 @@
 import React from 'react';
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { View, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet, Platform, TouchableOpacity, Image, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../../src/utils/constants';
 import TeamSelector from '../../src/components/TeamSelector';
 import NotificationBell from '../../src/components/NotificationBell';
+import { useAuth } from '../../src/contexts/AuthContext';
+
+function ProfileAvatar() {
+  const router = useRouter();
+  const { user } = useAuth();
+  
+  const getInitials = (name: string) => {
+    if (!name) return '?';
+    const parts = name.trim().split(' ');
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  };
+
+  return (
+    <TouchableOpacity 
+      style={styles.profileAvatarContainer}
+      onPress={() => router.push('/profile')}
+      activeOpacity={0.7}
+    >
+      {user?.picture ? (
+        <Image source={{ uri: user.picture }} style={styles.profileAvatar} />
+      ) : (
+        <View style={styles.profileAvatarPlaceholder}>
+          <Text style={styles.profileAvatarInitials}>
+            {getInitials(user?.name || '')}
+          </Text>
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+}
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
