@@ -7,7 +7,7 @@ import requests
 import json
 import time
 
-BASE_URL = "https://grudgematch-app.preview.emergentagent.com/api"
+BASE_URL = "https://pickleplay-15.preview.emergentagent.com/api"
 
 # Register a test user with unique email
 timestamp = str(int(time.time()))
