@@ -493,15 +493,32 @@ export default function LeagueScreen() {
   const initializeScoreEntry = async (match: Match) => {
     if (!selectedLeague) return;
     
-    // Get opposing team members
+    // Determine if user's team is home or away
     const isHome = selectedTeam?.team_id === match.home_team_id;
-    const opposingTeamId = isHome ? match.away_team_id : match.home_team_id;
+    setIsUserTeamHome(isHome);
+    
+    // Get both teams' rosters for the match
+    const homeTeamId = match.home_team_id;
+    const awayTeamId = match.away_team_id;
     
     try {
-      const team = await teamsAPI.get(opposingTeamId);
-      setOpposingTeamMembers(team.members);
+      // Fetch both team rosters (roster endpoint allows same-league access)
+      const [homeRoster, awayRoster] = await Promise.all([
+        teamsAPI.getRoster(homeTeamId),
+        teamsAPI.getRoster(awayTeamId)
+      ]);
+      
+      // Set team members based on match sides, not user's team
+      if (isHome) {
+        // User's team is home, so teamMembers = home, opposingTeamMembers = away
+        // But we need HOME and AWAY to be correct regardless of which team user is on
+        setOpposingTeamMembers(awayRoster.members);
+      } else {
+        // User's team is away
+        setOpposingTeamMembers(homeRoster.members);
+      }
     } catch (error) {
-      console.error('Failed to fetch opposing team:', error);
+      console.error('Failed to fetch team rosters:', error);
     }
     
     // Get active season for game counts
