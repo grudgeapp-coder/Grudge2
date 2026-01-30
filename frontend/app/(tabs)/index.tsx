@@ -975,6 +975,131 @@ export default function DashboardScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Player Assignment Modal */}
+      <Modal
+        visible={showAssignModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => {
+          setShowAssignModal(false);
+          setSelectedMatchForAssign(null);
+        }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.assignModalContainer}>
+            {/* Modal Header */}
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Assign Players</Text>
+              <TouchableOpacity 
+                onPress={() => {
+                  setShowAssignModal(false);
+                  setSelectedMatchForAssign(null);
+                }}
+                style={styles.modalCloseButton}
+              >
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+
+            {loadingAssign ? (
+              <View style={styles.modalLoadingContainer}>
+                <ActivityIndicator size="large" color={COLORS.accent} />
+                <Text style={styles.modalLoadingText}>Loading roster...</Text>
+              </View>
+            ) : selectedMatchForAssign ? (
+              <ScrollView 
+                style={styles.modalContent}
+                contentContainerStyle={styles.assignModalContentContainer}
+                showsVerticalScrollIndicator={false}
+              >
+                {/* Match Info */}
+                <View style={styles.assignMatchInfo}>
+                  <Text style={styles.assignMatchTitle}>
+                    {selectedMatchForAssign.home_team_name} vs {selectedMatchForAssign.away_team_name}
+                  </Text>
+                  <Text style={styles.assignMatchDate}>
+                    {selectedMatchForAssign.date ? formatDate(selectedMatchForAssign.date) : 'Date TBD'}
+                    {selectedMatchForAssign.time ? ` at ${selectedMatchForAssign.time}` : ''}
+                  </Text>
+                </View>
+
+                {/* Currently Assigned */}
+                <Text style={styles.assignSectionTitle}>Assigned Players</Text>
+                {getCurrentAssignments(selectedMatchForAssign).length > 0 ? (
+                  getCurrentAssignments(selectedMatchForAssign).map((assignment: any) => (
+                    <View key={assignment.user_id} style={styles.assignedPlayerRow}>
+                      <View style={styles.assignedPlayerInfo}>
+                        <MaterialCommunityIcons 
+                          name={assignment.confirmed ? "check-circle" : "clock-outline"} 
+                          size={20} 
+                          color={assignment.confirmed ? COLORS.success : COLORS.warning} 
+                        />
+                        <Text style={styles.assignedPlayerName}>{assignment.name}</Text>
+                      </View>
+                      <View style={[
+                        styles.assignedPlayerStatus,
+                        { backgroundColor: assignment.confirmed ? COLORS.success + '20' : COLORS.warning + '20' }
+                      ]}>
+                        <Text style={[
+                          styles.assignedPlayerStatusText,
+                          { color: assignment.confirmed ? COLORS.success : COLORS.warning }
+                        ]}>
+                          {assignment.confirmed ? 'Confirmed' : 'Pending'}
+                        </Text>
+                      </View>
+                    </View>
+                  ))
+                ) : (
+                  <View style={styles.noPlayersCard}>
+                    <Text style={styles.noPlayersText}>No players assigned yet</Text>
+                  </View>
+                )}
+                
+                {/* Available to Assign */}
+                <Text style={[styles.assignSectionTitle, { marginTop: 24 }]}>Available Players</Text>
+                <Text style={styles.assignSectionSubtitle}>
+                  Players who marked themselves as available
+                </Text>
+                {getAvailablePlayers(selectedMatchForAssign).length > 0 ? (
+                  getAvailablePlayers(selectedMatchForAssign).map((player: any) => (
+                    <TouchableOpacity
+                      key={player.user_id}
+                      style={styles.availablePlayerRow}
+                      onPress={() => handleAssignPlayer(player.user_id)}
+                    >
+                      <View style={styles.availablePlayerInfo}>
+                        {player.picture ? (
+                          <Image source={{ uri: player.picture }} style={styles.availablePlayerAvatar} />
+                        ) : (
+                          <View style={styles.availablePlayerAvatarPlaceholder}>
+                            <Text style={styles.availablePlayerAvatarText}>
+                              {player.name?.charAt(0).toUpperCase() || '?'}
+                            </Text>
+                          </View>
+                        )}
+                        <Text style={styles.availablePlayerName}>{player.name}</Text>
+                      </View>
+                      <View style={styles.assignButton}>
+                        <MaterialCommunityIcons name="plus-circle" size={24} color={COLORS.accent} />
+                        <Text style={styles.assignButtonText}>Assign</Text>
+                      </View>
+                    </TouchableOpacity>
+                  ))
+                ) : (
+                  <View style={styles.noPlayersCard}>
+                    <MaterialCommunityIcons name="account-question" size={32} color={COLORS.textMuted} />
+                    <Text style={styles.noPlayersText}>No available players to assign</Text>
+                    <Text style={styles.noPlayersSubtext}>
+                      Players need to set their availability first
+                    </Text>
+                  </View>
+                )}
+              </ScrollView>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
