@@ -261,7 +261,7 @@ def test_match_results_viewer():
         ]
     }
     
-    response = make_request("POST", f"/matches/{match_id}/submit-score", score_data, auth_token=user1_token)
+    response = make_request("POST", f"/matches/{match_id}/score", score_data, auth_token=user1_token)
     if response and response.status_code == 200:
         results.success("Match scores submitted successfully")
     else:
