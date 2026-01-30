@@ -3180,18 +3180,6 @@ async def mark_all_read(request: Request):
     
     return {"message": "All marked as read"}
 
-@api_router.delete("/notifications/{notification_id}")
-async def delete_notification(notification_id: str, request: Request):
-    """Delete a single notification"""
-    user = await require_auth(request)
-    
-    await db.notifications.delete_one({
-        "notification_id": notification_id,
-        "user_id": user.user_id
-    })
-    
-    return {"message": "Notification deleted"}
-
 @api_router.delete("/notifications/clear-read")
 async def clear_read_notifications(request: Request):
     """Delete all read notifications for the current user"""
@@ -3203,6 +3191,18 @@ async def clear_read_notifications(request: Request):
     })
     
     return {"message": f"Cleared {result.deleted_count} notifications"}
+
+@api_router.delete("/notifications/{notification_id}")
+async def delete_notification(notification_id: str, request: Request):
+    """Delete a single notification"""
+    user = await require_auth(request)
+    
+    await db.notifications.delete_one({
+        "notification_id": notification_id,
+        "user_id": user.user_id
+    })
+    
+    return {"message": "Notification deleted"}
 
 # ==================== HEALTH CHECK ====================
 
