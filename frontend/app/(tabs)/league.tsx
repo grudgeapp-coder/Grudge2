@@ -622,9 +622,19 @@ export default function LeagueScreen() {
     }
   };
 
-  const copyToClipboard = (text: string, label: string) => {
-    Clipboard.setString(text);
-    Alert.alert('Copied!', `${label} copied to clipboard: ${text}`);
+  const copyToClipboard = async (text: string, label: string) => {
+    try {
+      // Use web API for web platform, React Native Clipboard for native
+      if (Platform.OS === 'web') {
+        await navigator.clipboard.writeText(text);
+      } else {
+        Clipboard.setString(text);
+      }
+      Alert.alert('Copied!', `${label} copied to clipboard: ${text}`);
+    } catch (error) {
+      // Fallback: show the code in an alert so user can manually copy
+      Alert.alert(label, `${text}\n\n(Long press to copy)`);
+    }
   };
 
   const handleArchiveSeason = async () => {
