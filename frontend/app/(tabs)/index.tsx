@@ -173,6 +173,73 @@ export default function DashboardScreen() {
     }
   };
 
+  // Open player assignment modal
+  const handleOpenAssignModal = async (match: Match) => {
+    setSelectedMatchForAssign(match);
+    setShowAssignModal(true);
+    setLoadingAssign(true);
+    
+    try {
+      // Fetch team roster for assigning players
+      if (selectedTeam) {
+        const roster = await teamsAPI.getRoster(selectedTeam.team_id);
+        setTeamMembers(roster);
+      }
+    } catch (error) {
+      console.error('Failed to fetch team roster:', error);
+    } finally {
+      setLoadingAssign(false);
+    }
+  };
+
+  // Assign a player to the match
+  const handleAssignPlayer = async (playerId: string) => {
+    if (!selectedMatchForAssign) return;
+    
+    try {
+      await matchesAPI.assignPlayer(selectedMatchForAssign.match_id, playerId);
+      
+      // Refresh match data
+      const updatedMatch = await matchesAPI.get(selectedMatchForAssign.match_id);
+      setSelectedMatchForAssign(updatedMatch);
+      
+      // Refresh dashboard data
+      await fetchData();
+      
+      Alert.alert('Success', 'Player assigned! They will be notified to confirm.');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to assign player');
+    }
+  };
+
+  // Get players available to assign (those who set availability to 'available' and not yet assigned)
+  const getAvailablePlayers = (match: Match) => {
+    if (!selectedTeam) return [];
+    
+    const isHome = selectedTeam.team_id === match.home_team_id;
+    const availabilities = isHome ? match.home_availability : match.away_availability;
+    const assignments = isHome ? match.home_assignments : match.away_assignments;
+    
+    // Get players who are available and not already assigned
+    const assignedIds = (assignments || []).map((a: any) => a.user_id);
+    const availablePlayers = (availabilities || [])
+      .filter((a: any) => a.status === 'available' && !assignedIds.includes(a.user_id))
+      .map((a: any) => {
+        const member = teamMembers.find(m => m.user_id === a.user_id);
+        return member ? { ...a, name: member.name, picture: member.picture } : { ...a, name: 'Unknown' };
+      });
+    
+    return availablePlayers;
+  };
+
+  // Get current assignments for the match
+  const getCurrentAssignments = (match: Match) => {
+    if (!selectedTeam) return [];
+    
+    const isHome = selectedTeam.team_id === match.home_team_id;
+    return isHome ? (match.home_assignments || []) : (match.away_assignments || []);
+  };
+
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
     const today = new Date();
