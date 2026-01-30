@@ -116,6 +116,7 @@ export default function DashboardScreen() {
     // Reset all state when team changes
     setPractices([]);
     setMatches([]);
+    setCompletedMatches([]);
     setPendingAvailabilityMatches([]);
     setLeague(null);
     
