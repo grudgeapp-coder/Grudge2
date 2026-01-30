@@ -444,7 +444,7 @@ export default function NotificationBell() {
                     disabled={loading}
                   >
                     <MaterialCommunityIcons name="check-circle" size={28} color={COLORS.white} />
-                    <Text style={styles.availabilityOptionText}>Yes, I'm In</Text>
+                    <Text style={styles.availabilityOptionText}>Available</Text>
                   </TouchableOpacity>
                   
                   <TouchableOpacity
