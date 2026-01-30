@@ -289,6 +289,59 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode(), hashed.encode())
 
+def is_practice_expired(practice: dict, hours_after: int = 3) -> bool:
+    """Check if a practice has expired (3 hours after start time by default)"""
+    try:
+        date_str = practice.get("date", "")
+        time_str = practice.get("time", "00:00")
+        
+        # Parse date and time
+        practice_datetime = datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M")
+        practice_datetime = practice_datetime.replace(tzinfo=timezone.utc)
+        
+        # Add the grace period (3 hours after start)
+        expiry_time = practice_datetime + timedelta(hours=hours_after)
+        
+        return datetime.now(timezone.utc) > expiry_time
+    except (ValueError, TypeError):
+        # If we can't parse, check if date is in the past
+        try:
+            practice_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+            return practice_date < datetime.now(timezone.utc).date()
+        except:
+            return False
+
+async def cleanup_expired_practices_and_chats(query_filter: dict):
+    """Delete expired practices and their associated chats"""
+    # Find all practices matching the filter
+    practices = await db.practices.find(query_filter, {"practice_id": 1, "date": 1, "time": 1}).to_list(1000)
+    
+    expired_practice_ids = []
+    for practice in practices:
+        if is_practice_expired(practice):
+            expired_practice_ids.append(practice["practice_id"])
+    
+    if expired_practice_ids:
+        # Delete the associated chats
+        for practice_id in expired_practice_ids:
+            # Delete practice attendee chats
+            await db.chats.delete_many({
+                "chat_type": "practice_attendees",
+                "reference_id": f"practice_attendees_{practice_id}"
+            })
+            # Delete any other practice-related chats
+            await db.chats.delete_many({
+                "chat_type": "practice",
+                "reference_id": practice_id
+            })
+        
+        # Delete the practices themselves
+        await db.practices.delete_many({
+            "practice_id": {"$in": expired_practice_ids}
+        })
+    
+    return len(expired_practice_ids)
+
 def create_jwt_token(user_id: str) -> str:
     expire = datetime.now(timezone.utc) + timedelta(days=JWT_EXPIRATION_DAYS)
     payload = {
