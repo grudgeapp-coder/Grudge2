@@ -145,6 +145,48 @@ export default function NotificationBell() {
     }
   };
 
+  // Check if current user is assigned to this match
+  const isUserAssigned = (match: any) => {
+    if (!user) return false;
+    const homeAssigned = (match.home_assignments || []).some((a: any) => a.user_id === user.user_id);
+    const awayAssigned = (match.away_assignments || []).some((a: any) => a.user_id === user.user_id);
+    return homeAssigned || awayAssigned;
+  };
+
+  // Confirm attendance for assigned match
+  const handleConfirmAttendance = async (matchId: string) => {
+    setLoading(true);
+    try {
+      await matchesAPI.confirmAssignment(matchId);
+      Alert.alert('Success', "You've confirmed your attendance for this match!");
+      setShowMatchAvailabilityModal(false);
+      setSelectedMatchForAvailability(null);
+      setModalVisible(false);
+      router.push('/(tabs)/league');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to confirm attendance');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Decline attendance for assigned match
+  const handleDeclineAttendance = async (matchId: string) => {
+    setLoading(true);
+    try {
+      await matchesAPI.declineAssignment(matchId);
+      Alert.alert('Attendance Declined', "You've been removed from this match assignment.");
+      setShowMatchAvailabilityModal(false);
+      setSelectedMatchForAvailability(null);
+      setModalVisible(false);
+      router.push('/(tabs)/league');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to decline attendance');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleNotificationPress = async (notification: Notification) => {
     // Mark as read first
     if (!notification.read) {
