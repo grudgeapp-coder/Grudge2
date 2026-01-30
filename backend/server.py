@@ -776,7 +776,8 @@ async def get_team_roster(team_id: str, request: Request):
                 "picture": m.get("picture"),
                 "role": m.get("role", "Player"),
                 "is_admin": m.get("is_admin", False),
-                "dupr_rating": m.get("dupr_rating")
+                "dupr_rating": m.get("dupr_rating"),
+                "phone": m.get("phone")
             }
             for m in team.get("members", [])
         ]
