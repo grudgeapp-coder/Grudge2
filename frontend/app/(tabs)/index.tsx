@@ -1233,7 +1233,7 @@ export default function DashboardScreen() {
                           ) : (
                             <View style={styles.availablePlayerAvatarPlaceholder}>
                               <Text style={styles.availablePlayerAvatarText}>
-                                {member.name?.charAt(0).toUpperCase() || '?'}
+                                {member.name?.charAt(0)?.toUpperCase() || '?'}
                               </Text>
                             </View>
                           )}
