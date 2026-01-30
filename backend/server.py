@@ -1636,8 +1636,90 @@ async def send_chat_message(chat_type: str, reference_id: str, request: Request)
         {"_id": 0}
     )
     
+    # Create chat if it doesn't exist (for league, interteam, etc.)
     if not chat:
-        raise HTTPException(status_code=404, detail="Chat not found")
+        # Validate user has access to create this chat type
+        if chat_type == "league":
+            # Verify user is in a team that's in this league
+            league = await db.leagues.find_one({"league_id": reference_id}, {"_id": 0})
+            if not league:
+                raise HTTPException(status_code=404, detail="League not found")
+            
+            user_teams = await db.teams.find({"members.user_id": user.user_id}).to_list(20)
+            user_team_ids = [t["team_id"] for t in user_teams]
+            league_team_ids = [t["team_id"] for t in league.get("teams", [])]
+            
+            if not any(tid in league_team_ids for tid in user_team_ids):
+                raise HTTPException(status_code=403, detail="You must be in a team within this league to chat")
+            
+            # Create the league chat
+            chat = {
+                "chat_id": generate_id("chat_"),
+                "chat_type": "league",
+                "reference_id": reference_id,
+                "messages": []
+            }
+            await db.chats.insert_one(chat)
+            chat.pop("_id", None)
+            
+        elif chat_type == "interteam":
+            # Inter-team chat: reference_id format is "interteam_teamId1_teamId2"
+            parts = reference_id.split("_")
+            if len(parts) < 3:
+                raise HTTPException(status_code=400, detail="Invalid inter-team chat reference")
+            
+            team_id_1 = parts[1]
+            team_id_2 = "_".join(parts[2:])  # Handle team IDs with underscores
+            
+            # Verify both teams exist and are in the same league
+            team1 = await db.teams.find_one({"team_id": team_id_1}, {"_id": 0})
+            team2 = await db.teams.find_one({"team_id": team_id_2}, {"_id": 0})
+            
+            if not team1 or not team2:
+                raise HTTPException(status_code=404, detail="One or both teams not found")
+            
+            if team1.get("league_id") != team2.get("league_id") or not team1.get("league_id"):
+                raise HTTPException(status_code=403, detail="Teams must be in the same league")
+            
+            # Verify user is in one of these teams
+            user_teams = await db.teams.find({"members.user_id": user.user_id}).to_list(20)
+            user_team_ids = [t["team_id"] for t in user_teams]
+            
+            if team_id_1 not in user_team_ids and team_id_2 not in user_team_ids:
+                raise HTTPException(status_code=403, detail="You must be in one of these teams to chat")
+            
+            # Create the inter-team chat
+            chat = {
+                "chat_id": generate_id("chat_"),
+                "chat_type": "interteam",
+                "reference_id": reference_id,
+                "team_ids": [team_id_1, team_id_2],
+                "messages": []
+            }
+            await db.chats.insert_one(chat)
+            chat.pop("_id", None)
+            
+        elif chat_type == "team":
+            # Team chat should exist (created with team), but create if missing
+            team = await db.teams.find_one({"team_id": reference_id}, {"_id": 0})
+            if not team:
+                raise HTTPException(status_code=404, detail="Team not found")
+            
+            # Verify user is a member
+            is_member = any(m["user_id"] == user.user_id for m in team.get("members", []))
+            if not is_member:
+                raise HTTPException(status_code=403, detail="You must be a team member to chat")
+            
+            chat = {
+                "chat_id": generate_id("chat_"),
+                "chat_type": "team",
+                "reference_id": reference_id,
+                "messages": []
+            }
+            await db.chats.insert_one(chat)
+            chat.pop("_id", None)
+        else:
+            raise HTTPException(status_code=404, detail="Chat not found")
     
     # Get user's picture
     user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
@@ -1671,6 +1753,40 @@ async def send_chat_message(chat_type: str, reference_id: str, request: Request)
                         f"{user.name}: {content[:50]}...",
                         {"chat_type": chat_type, "reference_id": reference_id}
                     )
+    elif chat_type == "league":
+        # Notify all users in the league
+        league = await db.leagues.find_one({"league_id": reference_id}, {"_id": 0})
+        if league:
+            for team_info in league.get("teams", []):
+                team = await db.teams.find_one({"team_id": team_info["team_id"]}, {"_id": 0})
+                if team:
+                    for member in team.get("members", []):
+                        if member["user_id"] != user.user_id:
+                            await create_notification(
+                                member["user_id"],
+                                "chat",
+                                f"New message in {league['name']} league",
+                                f"{user.name}: {content[:50]}...",
+                                {"chat_type": chat_type, "reference_id": reference_id}
+                            )
+    elif chat_type == "interteam":
+        # Notify users in both teams
+        parts = reference_id.split("_")
+        if len(parts) >= 3:
+            team_id_1 = parts[1]
+            team_id_2 = "_".join(parts[2:])
+            for tid in [team_id_1, team_id_2]:
+                team = await db.teams.find_one({"team_id": tid}, {"_id": 0})
+                if team:
+                    for member in team.get("members", []):
+                        if member["user_id"] != user.user_id:
+                            await create_notification(
+                                member["user_id"],
+                                "chat",
+                                f"New message from {user.name}",
+                                f"{content[:50]}...",
+                                {"chat_type": chat_type, "reference_id": reference_id}
+                            )
     
     return message
 
