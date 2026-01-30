@@ -2679,7 +2679,7 @@ const styles = StyleSheet.create({
   confirmDeleteButton: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.error, alignItems: 'center' },
   confirmDeleteText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
   // League Invite Modal styles
-  leagueInviteModalContent: { backgroundColor: COLORS.primaryLight, borderRadius: 20, padding: 24, width: '100%', maxWidth: 340, alignItems: 'center' },
+  leagueInviteModalContent: { backgroundColor: COLORS.primaryLight, borderRadius: 20, padding: 24, width: '90%', maxWidth: 440, alignItems: 'center' },
   leagueInviteHeader: { alignItems: 'center', marginBottom: 24 },
   leagueInviteTitle: { fontSize: 22, fontWeight: '700', color: COLORS.text, marginTop: 12 },
   leagueInviteSubtitle: { fontSize: 14, color: COLORS.textSecondary, textAlign: 'center', marginTop: 8, lineHeight: 20 },
