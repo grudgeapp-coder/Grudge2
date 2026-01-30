@@ -258,7 +258,10 @@ def test_match_results_viewer():
                 "away_score": 11,
                 "sets": [{"home": 7, "away": 11}]
             }
-        ]
+        ],
+        "home_final_score": 2,  # Team Alpha won 2 games
+        "away_final_score": 1,  # Team Beta won 1 game
+        "winner_team_id": team1_id  # Team Alpha wins
     }
     
     response = make_request("POST", f"/matches/{match_id}/score", score_data, auth_token=user1_token)
