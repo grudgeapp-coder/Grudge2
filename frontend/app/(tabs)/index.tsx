@@ -29,9 +29,15 @@ export default function DashboardScreen() {
   const { selectedTeam, teams, refreshTeams } = useTeam();
   const [practices, setPractices] = useState<Practice[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
+  const [completedMatches, setCompletedMatches] = useState<Match[]>([]);
   const [pendingAvailabilityMatches, setPendingAvailabilityMatches] = useState<Match[]>([]);
   const [league, setLeague] = useState<League | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  
+  // Match Results Modal state
+  const [showResultsModal, setShowResultsModal] = useState(false);
+  const [selectedMatchResult, setSelectedMatchResult] = useState<MatchResult | null>(null);
+  const [loadingResult, setLoadingResult] = useState(false);
 
   const fetchData = useCallback(async () => {
     if (!selectedTeam) {
