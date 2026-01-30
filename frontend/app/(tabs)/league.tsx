@@ -1699,17 +1699,36 @@ export default function LeagueScreen() {
       </Modal>
 
       {/* Reschedule Match Modal */}
-      <Modal visible={showRescheduleModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <ScrollView>
-            <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>Reschedule Match</Text>
-              {selectedMatch && (
-                <Text style={styles.scheduleMatchTeams}>
-                  {selectedMatch.home_team_name} vs {selectedMatch.away_team_name}
-                </Text>
-              )}
-              
+      <Modal visible={showRescheduleModal} transparent animationType="slide">
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.fullScreenModalOverlay}
+        >
+          <View style={styles.fullScreenModalContainer}>
+            <View style={styles.fullScreenModalHeader}>
+              <Text style={styles.fullScreenModalTitle}>Reschedule Match</Text>
+              <TouchableOpacity onPress={() => { 
+                setShowRescheduleModal(false); 
+                setRescheduleDate('');
+                setRescheduleTime('');
+                setRescheduleReason('');
+              }}>
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.textMuted} />
+              </TouchableOpacity>
+            </View>
+            
+            {selectedMatch && (
+              <Text style={styles.scheduleMatchTeams}>
+                {selectedMatch.home_team_name} vs {selectedMatch.away_team_name}
+              </Text>
+            )}
+            
+            <ScrollView 
+              style={styles.fullScreenModalScrollView}
+              contentContainerStyle={styles.fullScreenModalScrollContent}
+              showsVerticalScrollIndicator={true}
+              keyboardShouldPersistTaps="handled"
+            >
               <Text style={styles.rescheduleWarning}>
                 ⚠️ Rescheduling will reset all player availabilities and assignments. All players will be notified to update their availability.
               </Text>
@@ -1748,29 +1767,29 @@ export default function LeagueScreen() {
                 multiline
                 leftIcon={<MaterialCommunityIcons name="information" size={20} color={COLORS.textMuted} />}
               />
-              
-              <View style={styles.modalButtons}>
-                <Button 
-                  title="Cancel" 
-                  onPress={() => { 
-                    setShowRescheduleModal(false); 
-                    setRescheduleDate('');
-                    setRescheduleTime('');
-                    setRescheduleReason('');
-                  }} 
-                  variant="secondary" 
-                  style={{ flex: 1, marginRight: 8 }} 
-                />
-                <Button 
-                  title="Reschedule" 
-                  onPress={handleRescheduleMatch} 
-                  loading={loading} 
-                  style={{ flex: 1, marginLeft: 8 }} 
-                />
-              </View>
+            </ScrollView>
+            
+            <View style={styles.fullScreenModalFooter}>
+              <Button 
+                title="Cancel" 
+                onPress={() => { 
+                  setShowRescheduleModal(false); 
+                  setRescheduleDate('');
+                  setRescheduleTime('');
+                  setRescheduleReason('');
+                }} 
+                variant="secondary" 
+                style={{ flex: 1, marginRight: 8 }} 
+              />
+              <Button 
+                title="Reschedule" 
+                onPress={handleRescheduleMatch} 
+                loading={loading} 
+                style={{ flex: 1, marginLeft: 8 }} 
+              />
             </View>
-          </ScrollView>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Reschedule Date Picker Modal */}
