@@ -535,43 +535,66 @@ export default function RosterScreen() {
 
       {/* Invite Modal */}
       <Modal visible={showInviteModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Invite to Team</Text>
-            <TouchableOpacity 
-              style={styles.inviteCodeContainer}
+        <Pressable 
+          style={styles.modalOverlay}
+          onPress={() => setShowLeagueModal(false)}
+        >
+          <Pressable style={styles.teamInviteModalContent} onPress={(e) => e.stopPropagation()}>
+            <View style={styles.teamInviteHeader}>
+              <MaterialCommunityIcons name="account-group" size={48} color={COLORS.accent} />
+              <Text style={styles.teamInviteTitle}>Invite to Team</Text>
+              <Text style={styles.teamInviteSubtitle}>
+                Share this code to invite new members to {selectedTeam?.name}
+              </Text>
+            </View>
+            
+            <Pressable 
+              style={({ pressed }) => [
+                styles.teamInviteCodeContainer,
+                pressed && { opacity: 0.7 }
+              ]}
               onPress={async () => {
                 try {
                   if (Platform.OS === 'web') {
-                    await navigator.clipboard.writeText(selectedTeam.invite_code);
+                    await navigator.clipboard.writeText(selectedTeam?.invite_code || '');
                   } else {
-                    Clipboard.setString(selectedTeam.invite_code);
+                    Clipboard.setString(selectedTeam?.invite_code || '');
                   }
-                  Alert.alert('Copied!', `Invite code copied to clipboard`);
+                  Alert.alert('Copied!', 'Invite code copied to clipboard');
                 } catch (error) {
-                  Alert.alert('Invite Code', selectedTeam.invite_code);
+                  Alert.alert('Invite Code', selectedTeam?.invite_code || '');
                 }
               }}
             >
-              <Text style={styles.inviteCodeLabel}>Your Invite Code (tap to copy)</Text>
-              <View style={styles.inviteCodeRow}>
-                <Text style={styles.inviteCode}>{selectedTeam.invite_code}</Text>
-                <MaterialCommunityIcons name="content-copy" size={20} color={COLORS.accent} />
+              <Text style={styles.teamInviteCodeLabel}>Invite Code (tap to copy)</Text>
+              <View style={styles.teamInviteCodeRow}>
+                <Text style={styles.teamInviteCode}>{selectedTeam?.invite_code}</Text>
+                <MaterialCommunityIcons name="content-copy" size={24} color={COLORS.accent} />
               </View>
-            </TouchableOpacity>
-            <Button
-              title="Share Invite"
+            </Pressable>
+            
+            <Pressable 
+              style={({ pressed }) => [
+                styles.teamInviteShareButton,
+                pressed && { opacity: 0.7 }
+              ]}
               onPress={handleShareInvite}
-              icon={<MaterialCommunityIcons name="share-variant" size={20} color={COLORS.white} style={{ marginRight: 8 }} />}
-            />
-            <Button
-              title="Close"
+            >
+              <MaterialCommunityIcons name="share-variant" size={20} color={COLORS.white} />
+              <Text style={styles.teamInviteShareText}>Share Invite</Text>
+            </Pressable>
+            
+            <Pressable 
+              style={({ pressed }) => [
+                styles.teamInviteCloseButton,
+                pressed && { opacity: 0.7 }
+              ]}
               onPress={() => setShowInviteModal(false)}
-              variant="secondary"
-              style={{ marginTop: 12 }}
-            />
-          </View>
-        </View>
+            >
+              <Text style={styles.teamInviteCloseText}>Close</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
       </Modal>
 
       {/* Join Requests Modal */}
