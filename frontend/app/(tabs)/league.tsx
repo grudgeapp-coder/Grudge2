@@ -2667,8 +2667,8 @@ const styles = StyleSheet.create({
   archivedBadgeText: { fontSize: 12, color: COLORS.textMuted, fontWeight: '500' },
   archivedSeasonInfo: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4 },
   // Confirmation modal styles
-  confirmModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 20 },
-  confirmModalContent: { backgroundColor: COLORS.primaryLight, borderRadius: 20, padding: 24, alignItems: 'center', width: '100%', maxWidth: 320 },
+  confirmModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 16 },
+  confirmModalContent: { backgroundColor: COLORS.primaryLight, borderRadius: 20, padding: 24, alignItems: 'center', width: '90%', maxWidth: 400 },
   confirmModalTitle: { fontSize: 20, fontWeight: '600', color: COLORS.text, marginTop: 16 },
   confirmModalText: { fontSize: 14, color: COLORS.textSecondary, textAlign: 'center', marginTop: 8, lineHeight: 20 },
   confirmModalButtons: { flexDirection: 'row', marginTop: 24, gap: 12, width: '100%' },
