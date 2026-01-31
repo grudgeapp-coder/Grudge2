@@ -86,6 +86,22 @@ export default function PracticesScreen() {
   const [maxParticipants, setMaxParticipants] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
+  const [savedVenues, setSavedVenues] = useState<Array<{ venue_id: string; name: string; address: string }>>([]);
+
+  // Fetch saved venues for the league
+  const fetchSavedVenues = useCallback(async () => {
+    if (!selectedTeam?.league_id) {
+      setSavedVenues([]);
+      return;
+    }
+    try {
+      const venues = await leaguesAPI.getVenues(selectedTeam.league_id);
+      setSavedVenues(venues);
+    } catch (error) {
+      console.error('Failed to fetch saved venues:', error);
+      setSavedVenues([]);
+    }
+  }, [selectedTeam?.league_id]);
 
   // Fetch leagues to check if team is in a league
   const fetchLeagues = useCallback(async () => {
