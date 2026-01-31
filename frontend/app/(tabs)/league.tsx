@@ -778,6 +778,7 @@ export default function LeagueScreen() {
 
   const resetSeasonForm = () => {
     setSeasonName('');
+    setScoringType('set_based');
     setRoundsRobin('1');
     setDoublesPerMatch('3');
     setSinglesPerMatch('2');
