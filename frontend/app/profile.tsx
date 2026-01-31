@@ -122,12 +122,19 @@ export default function ProfileScreen() {
 
     setLoading(true);
     try {
-      const duprValue = duprRating ? parseFloat(duprRating) : null;
+      // Convert skill level to a value the backend can store
+      // For numeric values, parse as float; for text values, store as string
+      let skillValue: number | string | null = null;
+      if (skillLevel) {
+        const numValue = parseFloat(skillLevel);
+        skillValue = isNaN(numValue) ? skillLevel : numValue;
+      }
+      
       await api.put('/auth/profile', {
         name: name.trim(),
         phone: phone.trim() || null,
         picture: profileImage,
-        dupr_rating: duprValue,
+        dupr_rating: skillValue,
       });
       
       await refreshUser();
