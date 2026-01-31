@@ -101,6 +101,7 @@ export default function LeagueScreen() {
   const [leagueName, setLeagueName] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [seasonName, setSeasonName] = useState('');
+  const [scoringType, setScoringType] = useState<'set_based' | 'head_to_head'>('set_based');
   const [roundsRobin, setRoundsRobin] = useState('1');
   const [doublesPerMatch, setDoublesPerMatch] = useState('3');
   const [singlesPerMatch, setSinglesPerMatch] = useState('2');
