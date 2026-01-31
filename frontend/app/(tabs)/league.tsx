@@ -133,6 +133,7 @@ export default function LeagueScreen() {
     sets: Array<{ home_score: number; away_score: number }>;
     winner: 'home' | 'away' | null;
   }>>([]);
+  const [headToHeadScore, setHeadToHeadScore] = useState<{ home: number; away: number }>({ home: 0, away: 0 });
   const [opposingTeamMembers, setOpposingTeamMembers] = useState<TeamMember[]>([]);
   const [homeTeamRoster, setHomeTeamRoster] = useState<TeamMember[]>([]);
   const [awayTeamRoster, setAwayTeamRoster] = useState<TeamMember[]>([]);
