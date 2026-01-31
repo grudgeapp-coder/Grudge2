@@ -645,6 +645,40 @@ export default function PracticesScreen() {
                 <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
               </TouchableOpacity>
               
+              {/* Saved Venues Quick Select */}
+              {savedVenues.length > 0 && (
+                <View style={styles.savedVenuesSection}>
+                  <Text style={styles.savedVenuesLabel}>Quick Select Saved Venue</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.savedVenuesScroll}>
+                    {savedVenues.map((venue) => (
+                      <TouchableOpacity
+                        key={venue.venue_id}
+                        style={[
+                          styles.savedVenueChip,
+                          locationName === venue.name && styles.savedVenueChipActive
+                        ]}
+                        onPress={() => {
+                          setLocationName(venue.name);
+                          setLocationAddress(venue.address || '');
+                        }}
+                      >
+                        <MaterialCommunityIcons 
+                          name="map-marker" 
+                          size={16} 
+                          color={locationName === venue.name ? COLORS.white : COLORS.accent} 
+                        />
+                        <Text style={[
+                          styles.savedVenueChipText,
+                          locationName === venue.name && styles.savedVenueChipTextActive
+                        ]}>
+                          {venue.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+              
               <Input
                 label="Venue/Location Name *"
                 placeholder="e.g., Central Park Courts"
