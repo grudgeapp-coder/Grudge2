@@ -3068,6 +3068,13 @@ const styles = StyleSheet.create({
   setsFormatButtonTextActive: { color: COLORS.white },
   scoringTypeSubtext: { fontSize: 11, color: COLORS.textMuted, textAlign: 'center' },
   scoringTypeSubtextActive: { color: 'rgba(255,255,255,0.8)' },
+  // Saved Venues Styles
+  savedVenuesSection: { marginTop: 16, marginBottom: 8 },
+  savedVenuesLabel: { fontSize: 14, fontWeight: '500', color: COLORS.textSecondary, marginBottom: 8 },
+  savedVenueChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 14, backgroundColor: COLORS.surface, borderRadius: 20, marginRight: 10, borderWidth: 1, borderColor: COLORS.border },
+  savedVenueChipActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
+  savedVenueChipText: { fontSize: 14, color: COLORS.text },
+  savedVenueChipTextActive: { color: COLORS.white },
   // Schedule form styles
   scheduleInputLabel: { fontSize: 14, fontWeight: '500', color: COLORS.textSecondary, marginBottom: 8, marginTop: 12 },
   schedulePickerButton: { flexDirection: 'row', alignItems: 'center', padding: 14, backgroundColor: COLORS.surface, borderRadius: 10, gap: 12 },
