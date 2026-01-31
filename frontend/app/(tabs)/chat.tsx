@@ -549,7 +549,7 @@ export default function ChatScreen() {
                 <View style={styles.conversationContent}>
                   <Text style={styles.conversationTitle}>{dm.other_user_name}</Text>
                   <Text style={styles.conversationSubtitle} numberOfLines={1}>
-                    {dm.last_message || 'Start a conversation'}
+                    {typeof dm.last_message === 'object' ? dm.last_message?.content : (dm.last_message || 'Start a conversation')}
                   </Text>
                 </View>
                 <MaterialCommunityIcons name="chevron-right" size={24} color={COLORS.textMuted} />
