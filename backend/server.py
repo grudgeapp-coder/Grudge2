@@ -635,6 +635,28 @@ async def update_profile(request: Request):
                 {"members.user_id": user.user_id},
                 {"$set": team_update}
             )
+        
+        # Propagate name changes to match assignments
+        if "name" in update_data:
+            new_name = update_data["name"]
+            
+            # Update home_assignments in all matches
+            await db.matches.update_many(
+                {"home_assignments.user_id": user.user_id},
+                {"$set": {"home_assignments.$.name": new_name}}
+            )
+            
+            # Update away_assignments in all matches
+            await db.matches.update_many(
+                {"away_assignments.user_id": user.user_id},
+                {"$set": {"away_assignments.$.name": new_name}}
+            )
+            
+            # Update practice attendees
+            await db.practices.update_many(
+                {"attendees.user_id": user.user_id},
+                {"$set": {"attendees.$.name": new_name}}
+            )
     
     user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
     return {
