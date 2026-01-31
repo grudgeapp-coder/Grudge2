@@ -108,9 +108,9 @@ export default function SplashScreen() {
             />
           </View>
           <Text style={styles.appName}>GRUDGE</Text>
-          <Text style={styles.tagline}>Pickleball Team Management</Text>
+          <Text style={styles.tagline}>Sports Team Management</Text>
           <Text style={styles.subtitle}>
-            Organize your team, schedule practices, manage leagues, and dominate the court
+            Organize your team, schedule practices, manage leagues, and dominate the competition
           </Text>
         </View>
 
