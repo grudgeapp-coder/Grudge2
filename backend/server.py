@@ -3245,6 +3245,79 @@ async def delete_notification(notification_id: str, request: Request):
     
     return {"message": "Notification deleted"}
 
+# ==================== VENUES ====================
+
+@api_router.get("/leagues/{league_id}/venues")
+async def get_league_venues(league_id: str, request: Request):
+    """Get saved venues for a league"""
+    user = await require_auth(request)
+    
+    # Verify user has access to this league (is in a team in the league)
+    user_teams = await db.teams.find({"members.user_id": user.user_id, "league_id": league_id}).to_list(10)
+    if not user_teams:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    venues = await db.venues.find({"league_id": league_id}, {"_id": 0}).to_list(100)
+    return venues
+
+@api_router.post("/leagues/{league_id}/venues")
+async def save_league_venue(league_id: str, request: Request):
+    """Save a venue to a league for quick selection"""
+    user = await require_auth(request)
+    body = await request.json()
+    
+    venue_name = body.get("name", "").strip()
+    venue_address = body.get("address", "").strip()
+    
+    if not venue_name:
+        raise HTTPException(status_code=400, detail="Venue name is required")
+    
+    # Verify user has access to this league
+    user_teams = await db.teams.find({"members.user_id": user.user_id, "league_id": league_id}).to_list(10)
+    if not user_teams:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Check if venue already exists (by name)
+    existing = await db.venues.find_one({
+        "league_id": league_id,
+        "name": {"$regex": f"^{venue_name}$", "$options": "i"}
+    })
+    
+    if existing:
+        # Update existing venue
+        await db.venues.update_one(
+            {"venue_id": existing["venue_id"]},
+            {"$set": {"address": venue_address, "updated_at": datetime.now(timezone.utc).isoformat()}}
+        )
+        return {"message": "Venue updated", "venue_id": existing["venue_id"]}
+    
+    # Create new venue
+    venue_id = generate_id("venue")
+    venue = {
+        "venue_id": venue_id,
+        "league_id": league_id,
+        "name": venue_name,
+        "address": venue_address,
+        "created_by": user.user_id,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.venues.insert_one(venue)
+    return {"message": "Venue saved", "venue_id": venue_id}
+
+@api_router.delete("/leagues/{league_id}/venues/{venue_id}")
+async def delete_league_venue(league_id: str, venue_id: str, request: Request):
+    """Delete a venue from a league"""
+    user = await require_auth(request)
+    
+    # Verify user is a league manager
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league or user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Manager access required")
+    
+    await db.venues.delete_one({"venue_id": venue_id, "league_id": league_id})
+    return {"message": "Venue deleted"}
+
 # ==================== HEALTH CHECK ====================
 
 @api_router.get("/")
