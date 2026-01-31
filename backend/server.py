@@ -324,18 +324,19 @@ async def cleanup_expired_practices_and_chats(query_filter: dict):
             expired_practice_ids.append(practice["practice_id"])
     
     if expired_practice_ids:
-        # Delete the associated chats
-        for practice_id in expired_practice_ids:
-            # Delete practice attendee chats
-            await db.chats.delete_many({
-                "chat_type": "practice_attendees",
-                "reference_id": f"practice_attendees_{practice_id}"
-            })
-            # Delete any other practice-related chats
-            await db.chats.delete_many({
-                "chat_type": "practice",
-                "reference_id": practice_id
-            })
+        # Batch delete the associated chats using $in operator for better performance
+        # Delete practice attendee chats
+        attendee_chat_refs = [f"practice_attendees_{pid}" for pid in expired_practice_ids]
+        await db.chats.delete_many({
+            "chat_type": "practice_attendees",
+            "reference_id": {"$in": attendee_chat_refs}
+        })
+        
+        # Delete any other practice-related chats
+        await db.chats.delete_many({
+            "chat_type": "practice",
+            "reference_id": {"$in": expired_practice_ids}
+        })
         
         # Delete the practices themselves
         await db.practices.delete_many({
