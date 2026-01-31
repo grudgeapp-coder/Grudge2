@@ -87,7 +87,17 @@ export default function ChatScreen() {
     
     try {
       // Fetch DM conversations
-      const dms = await chatAPI.getDmConversations();
+      const dmsRaw = await chatAPI.getDmConversations();
+      // Transform backend format to frontend format
+      const dms = dmsRaw.map((dm: any) => ({
+        chat_id: dm.chat_id,
+        reference_id: dm.reference_id,
+        other_user_id: dm.other_user?.user_id || dm.other_user_id,
+        other_user_name: dm.other_user?.name || dm.other_user_name,
+        other_user_picture: dm.other_user?.picture || dm.other_user_picture,
+        last_message: typeof dm.last_message === 'object' ? dm.last_message?.content : dm.last_message,
+        last_message_time: dm.last_message_time,
+      }));
       setDmConversations(dms);
       
       // Fetch practices user is attending (for practice chats)
