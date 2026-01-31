@@ -205,7 +205,7 @@ export default function ProfileScreen() {
               }}
               keyboardType="decimal-pad"
               leftIcon={<MaterialCommunityIcons name="star" size={20} color={COLORS.textMuted} />}
-              helperText="Your official pickleball DUPR rating (optional)"
+              helperText="Your skill/rating level (optional)"
             />
 
             {hasChanges && (
