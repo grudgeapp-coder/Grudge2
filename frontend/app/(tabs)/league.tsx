@@ -366,11 +366,12 @@ export default function LeagueScreen() {
       
       await leaguesAPI.createSeason(selectedLeague.league_id, {
         name: seasonName.trim(),
+        scoring_type: scoringType,
         rounds_robin: parseInt(roundsRobin) || 1,
-        doubles_per_match: isNaN(doublesValue) ? 3 : doublesValue,
-        singles_per_match: isNaN(singlesValue) ? 2 : singlesValue,
-        points_to_win: parseInt(pointsToWin) || 11,
-        sets_to_win: parseInt(setsToWin) || 1,
+        doubles_per_match: scoringType === 'set_based' ? (isNaN(doublesValue) ? 3 : doublesValue) : 0,
+        singles_per_match: scoringType === 'set_based' ? (isNaN(singlesValue) ? 2 : singlesValue) : 0,
+        points_to_win: scoringType === 'set_based' ? (parseInt(pointsToWin) || 11) : 0,
+        sets_to_win: scoringType === 'set_based' ? (parseInt(setsToWin) || 1) : 1,
       });
       
       await Promise.all([fetchLeagues(), fetchSeasons()]);
