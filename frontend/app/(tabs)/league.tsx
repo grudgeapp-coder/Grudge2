@@ -1870,6 +1870,40 @@ export default function LeagueScreen() {
                 <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
               </TouchableOpacity>
               
+              {/* Saved Venues Quick Select */}
+              {savedVenues.length > 0 && (
+                <View style={styles.savedVenuesSection}>
+                  <Text style={styles.savedVenuesLabel}>Quick Select Saved Venue</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    {savedVenues.map((venue) => (
+                      <TouchableOpacity
+                        key={venue.venue_id}
+                        style={[
+                          styles.savedVenueChip,
+                          scheduleLocationName === venue.name && styles.savedVenueChipActive
+                        ]}
+                        onPress={() => {
+                          setScheduleLocationName(venue.name);
+                          setScheduleLocationAddress(venue.address || '');
+                        }}
+                      >
+                        <MaterialCommunityIcons 
+                          name="map-marker" 
+                          size={16} 
+                          color={scheduleLocationName === venue.name ? COLORS.white : COLORS.accent} 
+                        />
+                        <Text style={[
+                          styles.savedVenueChipText,
+                          scheduleLocationName === venue.name && styles.savedVenueChipTextActive
+                        ]}>
+                          {venue.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+              
               <Input 
                 label="Venue Name" 
                 placeholder="e.g., Central Park Courts" 
