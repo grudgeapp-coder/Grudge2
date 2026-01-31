@@ -1600,51 +1600,107 @@ export default function LeagueScreen() {
               keyboardShouldPersistTaps="handled"
             >
               <Input label="Season Name" placeholder="e.g., Spring 2025" value={seasonName} onChangeText={setSeasonName} />
-              <Input label="Rounds (times each team plays each other)" placeholder="1" value={roundsRobin} onChangeText={setRoundsRobin} keyboardType="number-pad" />
-              <Input label="Doubles matches per game" placeholder="3" value={doublesPerMatch} onChangeText={setDoublesPerMatch} keyboardType="number-pad" />
-              <Input label="Singles matches per game" placeholder="2" value={singlesPerMatch} onChangeText={setSinglesPerMatch} keyboardType="number-pad" />
-              <Input label="Points to win" placeholder="11" value={pointsToWin} onChangeText={setPointsToWin} keyboardType="number-pad" />
               
-              {/* Sets Format Toggle */}
+              {/* Scoring Type Selection */}
               <View style={styles.setsFormatContainer}>
-                <Text style={styles.setsFormatLabel}>Match Format</Text>
+                <Text style={styles.setsFormatLabel}>Scoring Type</Text>
                 <View style={styles.setsFormatButtons}>
                   <TouchableOpacity
                     style={[
                       styles.setsFormatButton,
-                      setsToWin === '1' && styles.setsFormatButtonActive
+                      scoringType === 'set_based' && styles.setsFormatButtonActive
                     ]}
-                    onPress={() => setSetsToWin('1')}
+                    onPress={() => setScoringType('set_based')}
                   >
                     <MaterialCommunityIcons 
-                      name="numeric-1-circle" 
+                      name="tennis" 
                       size={24} 
-                      color={setsToWin === '1' ? COLORS.white : COLORS.textSecondary} 
+                      color={scoringType === 'set_based' ? COLORS.white : COLORS.textSecondary} 
                     />
                     <Text style={[
                       styles.setsFormatButtonText,
-                      setsToWin === '1' && styles.setsFormatButtonTextActive
-                    ]}>Single Set</Text>
+                      scoringType === 'set_based' && styles.setsFormatButtonTextActive
+                    ]}>Games & Sets</Text>
+                    <Text style={[
+                      styles.scoringTypeSubtext,
+                      scoringType === 'set_based' && styles.scoringTypeSubtextActive
+                    ]}>Tennis, Pickleball, Volleyball</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[
                       styles.setsFormatButton,
-                      setsToWin === '2' && styles.setsFormatButtonActive
+                      scoringType === 'head_to_head' && styles.setsFormatButtonActive
                     ]}
-                    onPress={() => setSetsToWin('2')}
+                    onPress={() => setScoringType('head_to_head')}
                   >
                     <MaterialCommunityIcons 
-                      name="numeric-3-circle" 
+                      name="basketball" 
                       size={24} 
-                      color={setsToWin === '2' ? COLORS.white : COLORS.textSecondary} 
+                      color={scoringType === 'head_to_head' ? COLORS.white : COLORS.textSecondary} 
                     />
                     <Text style={[
                       styles.setsFormatButtonText,
-                      setsToWin === '2' && styles.setsFormatButtonTextActive
-                    ]}>Best of 3</Text>
+                      scoringType === 'head_to_head' && styles.setsFormatButtonTextActive
+                    ]}>Final Score</Text>
+                    <Text style={[
+                      styles.scoringTypeSubtext,
+                      scoringType === 'head_to_head' && styles.scoringTypeSubtextActive
+                    ]}>Basketball, Soccer, Hockey</Text>
                   </TouchableOpacity>
                 </View>
               </View>
+              
+              <Input label="Rounds (times each team plays each other)" placeholder="1" value={roundsRobin} onChangeText={setRoundsRobin} keyboardType="number-pad" />
+              
+              {/* Set-based scoring options - only show when set_based is selected */}
+              {scoringType === 'set_based' && (
+                <>
+                  <Input label="Doubles matches per game" placeholder="3" value={doublesPerMatch} onChangeText={setDoublesPerMatch} keyboardType="number-pad" />
+                  <Input label="Singles matches per game" placeholder="2" value={singlesPerMatch} onChangeText={setSinglesPerMatch} keyboardType="number-pad" />
+                  <Input label="Points to win" placeholder="11" value={pointsToWin} onChangeText={setPointsToWin} keyboardType="number-pad" />
+                  
+                  {/* Sets Format Toggle */}
+                  <View style={styles.setsFormatContainer}>
+                    <Text style={styles.setsFormatLabel}>Match Format</Text>
+                    <View style={styles.setsFormatButtons}>
+                      <TouchableOpacity
+                        style={[
+                          styles.setsFormatButton,
+                          setsToWin === '1' && styles.setsFormatButtonActive
+                        ]}
+                        onPress={() => setSetsToWin('1')}
+                      >
+                        <MaterialCommunityIcons 
+                          name="numeric-1-circle" 
+                          size={24} 
+                          color={setsToWin === '1' ? COLORS.white : COLORS.textSecondary} 
+                        />
+                        <Text style={[
+                          styles.setsFormatButtonText,
+                          setsToWin === '1' && styles.setsFormatButtonTextActive
+                        ]}>Single Set</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[
+                          styles.setsFormatButton,
+                          setsToWin === '2' && styles.setsFormatButtonActive
+                        ]}
+                        onPress={() => setSetsToWin('2')}
+                      >
+                        <MaterialCommunityIcons 
+                          name="numeric-3-circle" 
+                          size={24} 
+                          color={setsToWin === '2' ? COLORS.white : COLORS.textSecondary} 
+                        />
+                        <Text style={[
+                          styles.setsFormatButtonText,
+                          setsToWin === '2' && styles.setsFormatButtonTextActive
+                        ]}>Best of 3</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </>
+              )}
             </ScrollView>
             
             <View style={styles.fullScreenModalFooter}>
