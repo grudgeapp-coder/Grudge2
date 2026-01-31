@@ -2833,10 +2833,12 @@ const styles = StyleSheet.create({
   setsFormatContainer: { marginTop: 16, marginBottom: 8 },
   setsFormatLabel: { fontSize: 14, fontWeight: '500', color: COLORS.textSecondary, marginBottom: 12 },
   setsFormatButtons: { flexDirection: 'row', gap: 12 },
-  setsFormatButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 12, backgroundColor: COLORS.surface, borderRadius: 12, borderWidth: 2, borderColor: COLORS.border },
+  setsFormatButton: { flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 12, backgroundColor: COLORS.surface, borderRadius: 12, borderWidth: 2, borderColor: COLORS.border },
   setsFormatButtonActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
   setsFormatButtonText: { fontSize: 14, fontWeight: '600', color: COLORS.textSecondary },
   setsFormatButtonTextActive: { color: COLORS.white },
+  scoringTypeSubtext: { fontSize: 11, color: COLORS.textMuted, textAlign: 'center' },
+  scoringTypeSubtextActive: { color: 'rgba(255,255,255,0.8)' },
   // Schedule form styles
   scheduleInputLabel: { fontSize: 14, fontWeight: '500', color: COLORS.textSecondary, marginBottom: 8, marginTop: 12 },
   schedulePickerButton: { flexDirection: 'row', alignItems: 'center', padding: 14, backgroundColor: COLORS.surface, borderRadius: 10, gap: 12 },
