@@ -115,6 +115,7 @@ export interface Season {
   season_id: string;
   league_id: string;
   name: string;
+  scoring_type: 'set_based' | 'head_to_head';  // set_based = games/sets scoring, head_to_head = single final score
   doubles_per_match: number;
   singles_per_match: number;
   points_to_win: number;
