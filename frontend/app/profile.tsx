@@ -247,18 +247,24 @@ export default function ProfileScreen() {
               leftIcon={<MaterialCommunityIcons name="phone" size={20} color={COLORS.textMuted} />}
             />
 
-            <Input
-              label="DUPR Rating"
-              placeholder="e.g., 3.5"
-              value={duprRating}
-              onChangeText={(text) => {
-                setDuprRating(text);
-                setHasChanges(true);
-              }}
-              keyboardType="decimal-pad"
-              leftIcon={<MaterialCommunityIcons name="star" size={20} color={COLORS.textMuted} />}
-              helperText="Your skill/rating level (optional)"
-            />
+            {/* Skill Level Picker */}
+            <View style={styles.skillLevelSection}>
+              <Text style={styles.skillLevelLabel}>Skill Level</Text>
+              <TouchableOpacity 
+                style={styles.skillLevelButton}
+                onPress={() => setShowSkillPicker(true)}
+              >
+                <MaterialCommunityIcons name="star" size={20} color={COLORS.textMuted} />
+                <Text style={[
+                  styles.skillLevelButtonText,
+                  !skillLevel && styles.skillLevelPlaceholder
+                ]}>
+                  {getSkillLevelDisplay()}
+                </Text>
+                <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.textMuted} />
+              </TouchableOpacity>
+              <Text style={styles.skillLevelHelper}>Select your skill/rating level (optional)</Text>
+            </View>
 
             {hasChanges && (
               <Button
