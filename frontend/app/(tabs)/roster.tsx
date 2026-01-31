@@ -193,7 +193,7 @@ export default function RosterScreen() {
     
     try {
       await Share.share({
-        message: `Join my pickleball team "${selectedTeam.name}" on Grudge!\n\nInvite Code: ${selectedTeam.invite_code}`,
+        message: `Join my sports team "${selectedTeam.name}" on Grudge!\n\nInvite Code: ${selectedTeam.invite_code}`,
       });
     } catch (error) {
       console.error('Share error:', error);
