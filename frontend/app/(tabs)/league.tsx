@@ -1477,16 +1477,14 @@ export default function LeagueScreen() {
               Matches
             </Text>
           </TouchableOpacity>
-          {isLeagueManager && (
-            <TouchableOpacity
-              style={[styles.tab, activeTab === 'teams' && styles.tabActive]}
-              onPress={() => setActiveTab('teams')}
-            >
-              <Text style={[styles.tabText, activeTab === 'teams' && styles.tabTextActive]}>
-                Teams
-              </Text>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            style={[styles.tab, activeTab === 'teams' && styles.tabActive]}
+            onPress={() => setActiveTab('teams')}
+          >
+            <Text style={[styles.tabText, activeTab === 'teams' && styles.tabTextActive]}>
+              Teams
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* Content */}
