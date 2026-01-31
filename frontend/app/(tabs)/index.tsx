@@ -1048,7 +1048,7 @@ export default function DashboardScreen() {
                                 <View style={styles.playerInfo}>
                                   <Text style={styles.playerName} numberOfLines={1}>{player.name}</Text>
                                   {player.dupr_rating && (
-                                    <Text style={styles.playerDupr}>DUPR: {player.dupr_rating}</Text>
+                                    <Text style={styles.playerDupr}>Skill: {player.dupr_rating}</Text>
                                   )}
                                 </View>
                               </View>
@@ -1077,7 +1077,7 @@ export default function DashboardScreen() {
                                 <View style={styles.playerInfo}>
                                   <Text style={styles.playerName} numberOfLines={1}>{player.name}</Text>
                                   {player.dupr_rating && (
-                                    <Text style={styles.playerDupr}>DUPR: {player.dupr_rating}</Text>
+                                    <Text style={styles.playerDupr}>Skill: {player.dupr_rating}</Text>
                                   )}
                                 </View>
                               </View>
