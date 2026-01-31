@@ -391,11 +391,44 @@ export default function LeagueScreen() {
     
     setLoading(true);
     try {
+      // Combine location fields into a readable format
+      let locationDisplay = '';
+      if (scheduleLocationName) {
+        locationDisplay = scheduleLocationName;
+        if (scheduleLocationAddress) {
+          locationDisplay += ` - ${scheduleLocationAddress}`;
+        }
+        if (scheduleLocation) {
+          locationDisplay += ` (${scheduleLocation})`;
+        }
+      } else if (scheduleLocationAddress) {
+        locationDisplay = scheduleLocationAddress;
+        if (scheduleLocation) {
+          locationDisplay += ` (${scheduleLocation})`;
+        }
+      } else {
+        locationDisplay = scheduleLocation;
+      }
+      
       await matchesAPI.updateSchedule(selectedMatch.match_id, {
         date: scheduleDate || undefined,
         time: scheduleTime || undefined,
-        location: scheduleLocation || undefined,
+        location: locationDisplay || undefined,
+        location_name: scheduleLocationName || undefined,
+        location_address: scheduleLocationAddress || undefined,
       });
+      
+      // Save venue to league's saved venues if it has a name
+      if (scheduleLocationName && selectedMatch.league_id) {
+        try {
+          await leaguesAPI.saveVenue(selectedMatch.league_id, {
+            name: scheduleLocationName,
+            address: scheduleLocationAddress || '',
+          });
+        } catch (e) {
+          // Silently fail venue save - it's not critical
+        }
+      }
       
       await fetchSeasons();
       setShowScheduleModal(false);
