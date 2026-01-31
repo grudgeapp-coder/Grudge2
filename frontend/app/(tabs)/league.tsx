@@ -618,6 +618,38 @@ export default function LeagueScreen() {
   const handleSubmitScore = async () => {
     if (!selectedMatch) return;
     
+    const activeSeason = seasons.find(s => s.status === 'active');
+    const isHeadToHead = activeSeason?.scoring_type === 'head_to_head';
+    
+    if (isHeadToHead) {
+      // Head-to-head scoring - just submit final scores
+      if (headToHeadScore.home === headToHeadScore.away) {
+        Alert.alert('Error', 'Scores cannot be tied. Please enter the final score.');
+        return;
+      }
+      
+      setLoading(true);
+      try {
+        await matchesAPI.submitScore(selectedMatch.match_id, {
+          games: [],
+          home_final_score: headToHeadScore.home,
+          away_final_score: headToHeadScore.away,
+          winner_team_id: headToHeadScore.home > headToHeadScore.away ? selectedMatch.home_team_id : selectedMatch.away_team_id,
+        });
+        
+        await fetchSeasons();
+        setShowMatchScoreModal(false);
+        setHeadToHeadScore({ home: 0, away: 0 });
+        Alert.alert('Success', 'Score submitted! The opposing team will be notified to confirm.');
+      } catch (error: any) {
+        Alert.alert('Error', error.response?.data?.detail || 'Failed to submit score');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+    
+    // Set-based scoring
     const { homeWins, awayWins } = calculateMatchScore();
     
     // Validate all games have winners
