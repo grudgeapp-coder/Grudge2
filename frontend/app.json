@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.grudge.pickleball",
+      "bundleIdentifier": "com.grudge.sports",
       "infoPlist": {
         "NSCameraUsageDescription": "Capture profile photos",
         "NSPhotoLibraryUsageDescription": "Select profile photos",
@@ -24,7 +24,7 @@
         "backgroundColor": "#0A1929"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.grudge.pickleball",
+      "package": "com.grudge.sports",
       "permissions": [
         "RECEIVE_BOOT_COMPLETED",
         "CAMERA",
