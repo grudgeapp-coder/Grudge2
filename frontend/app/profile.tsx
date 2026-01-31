@@ -9,6 +9,8 @@ import {
   Alert,
   Platform,
   KeyboardAvoidingView,
+  Modal,
+  FlatList,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -21,11 +23,42 @@ import Button from '../src/components/Button';
 import Input from '../src/components/Input';
 import api from '../src/services/api';
 
+// Skill level options
+const SKILL_LEVELS = [
+  { value: '', label: 'Not Set' },
+  { value: 'Beginner', label: 'Beginner' },
+  { value: 'Intermediate', label: 'Intermediate' },
+  { value: 'Advanced', label: 'Advanced' },
+  { value: 'Pro', label: 'Pro' },
+  { value: '0', label: '0.0' },
+  { value: '0.5', label: '0.5' },
+  { value: '1', label: '1.0' },
+  { value: '1.5', label: '1.5' },
+  { value: '2', label: '2.0' },
+  { value: '2.5', label: '2.5' },
+  { value: '3', label: '3.0' },
+  { value: '3.5', label: '3.5' },
+  { value: '4', label: '4.0' },
+  { value: '4.5', label: '4.5' },
+  { value: '5', label: '5.0' },
+  { value: '5.5', label: '5.5' },
+  { value: '6', label: '6.0' },
+  { value: '6.5', label: '6.5' },
+  { value: '7', label: '7.0' },
+  { value: '7.5', label: '7.5' },
+  { value: '8', label: '8.0' },
+  { value: '8.5', label: '8.5' },
+  { value: '9', label: '9.0' },
+  { value: '9.5', label: '9.5' },
+  { value: '10', label: '10.0' },
+];
+
 export default function ProfileScreen() {
   const { user, logout, refreshUser } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState('');
-  const [duprRating, setDuprRating] = useState('');
+  const [skillLevel, setSkillLevel] = useState('');
+  const [showSkillPicker, setShowSkillPicker] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(user?.picture || null);
   const [loading, setLoading] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
@@ -39,11 +72,23 @@ export default function ProfileScreen() {
       const response = await api.get('/auth/me');
       setName(response.data.name || '');
       setPhone(response.data.phone || '');
-      setDuprRating(response.data.dupr_rating?.toString() || '');
+      // Handle both numeric and string skill levels
+      const rating = response.data.dupr_rating;
+      if (rating !== null && rating !== undefined) {
+        setSkillLevel(rating.toString());
+      } else {
+        setSkillLevel('');
+      }
       setProfileImage(response.data.picture || null);
     } catch (error) {
       console.error('Failed to fetch profile:', error);
     }
+  };
+
+  const getSkillLevelDisplay = () => {
+    if (!skillLevel) return 'Not Set';
+    const found = SKILL_LEVELS.find(s => s.value === skillLevel);
+    return found ? found.label : skillLevel;
   };
 
   const handlePickImage = async () => {
