@@ -2144,7 +2144,7 @@ export default function LeagueScreen() {
         <View style={styles.scoreModalContainer}>
           <View style={styles.scoreModalHeader}>
             <Text style={styles.scoreModalTitle}>Enter Match Score</Text>
-            <TouchableOpacity onPress={() => { setShowMatchScoreModal(false); setGames([]); }}>
+            <TouchableOpacity onPress={() => { setShowMatchScoreModal(false); setGames([]); setHeadToHeadScore({ home: 0, away: 0 }); }}>
               <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
             </TouchableOpacity>
           </View>
@@ -2157,133 +2157,210 @@ export default function LeagueScreen() {
                 <Text style={styles.scoreTeamName}>{selectedMatch.away_team_name}</Text>
               </View>
               
-              {/* Overall Score Preview */}
-              <View style={styles.overallScorePreview}>
-                <Text style={styles.overallScoreLabel}>Current Match Score</Text>
-                <View style={styles.overallScoreRow}>
-                  <Text style={styles.overallScoreNum}>{calculateMatchScore().homeWins}</Text>
-                  <Text style={styles.overallScoreDash}>-</Text>
-                  <Text style={styles.overallScoreNum}>{calculateMatchScore().awayWins}</Text>
-                </View>
-              </View>
-              
-              {/* Show message if no games configured */}
-              {games.length === 0 && (
-                <View style={styles.noGamesMessage}>
-                  <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.warning} />
-                  <Text style={styles.noGamesText}>No games configured for this season</Text>
-                  <Text style={styles.noGamesSubtext}>The season was created with 0 doubles and 0 singles matches</Text>
-                </View>
-              )}
-              
-              {/* Games */}
-              {games.map((game, gameIndex) => {
-                // Calculate sets to win for this game based on active season
-                const setsNeeded = activeSeason?.sets_to_win || 1;
-                const homeWins = game.sets.filter(s => s.home_score > s.away_score && (s.home_score > 0 || s.away_score > 0)).length;
-                const awayWins = game.sets.filter(s => s.away_score > s.home_score && (s.home_score > 0 || s.away_score > 0)).length;
-                const gameDecided = homeWins >= setsNeeded || awayWins >= setsNeeded;
-                
-                return (
-                  <View key={gameIndex} style={styles.gameCard}>
-                    <View style={styles.gameHeader}>
-                      <Text style={styles.gameTitle}>
-                        {game.game_type === 'doubles' ? 'Doubles' : 'Singles'} Game {game.game_number}
-                      </Text>
-                      {game.winner && (
-                        <View style={[styles.gameWinnerBadge, { backgroundColor: game.winner === 'home' ? COLORS.accent + '30' : COLORS.warning + '30' }]}>
-                          <Text style={[styles.gameWinnerText, { color: game.winner === 'home' ? COLORS.accent : COLORS.warning }]}>
-                            {game.winner === 'home' ? selectedMatch.home_team_name : selectedMatch.away_team_name} wins
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                    
-                    {/* Best of X info */}
-                    {setsNeeded > 1 && (
-                      <Text style={styles.bestOfInfo}>
-                        Best of {setsNeeded * 2 - 1} sets (first to {setsNeeded})
-                      </Text>
-                    )}
-                    
-                    {/* Player Selection with Dropdowns */}
-                    <View style={styles.playerSelectionRow}>
-                      <View style={styles.playerSelectionSide}>
-                        <Text style={styles.playerSelectionLabel}>{selectedMatch.home_team_name}</Text>
-                        {[0, ...(game.game_type === 'doubles' ? [1] : [])].map((idx) => (
-                          <TouchableOpacity
-                            key={idx}
-                            style={styles.playerDropdown}
-                            onPress={() => setShowPlayerDropdown({ gameIndex, side: 'home', playerIndex: idx })}
-                          >
-                            <Text style={game.home_players[idx] ? styles.playerDropdownText : styles.playerDropdownPlaceholder}>
-                              {game.home_players[idx] || `Select Player ${idx + 1}`}
-                            </Text>
-                            <MaterialCommunityIcons name="chevron-down" size={18} color={COLORS.textMuted} />
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                      <View style={styles.playerSelectionSide}>
-                        <Text style={styles.playerSelectionLabel}>{selectedMatch.away_team_name}</Text>
-                        {[0, ...(game.game_type === 'doubles' ? [1] : [])].map((idx) => (
-                          <TouchableOpacity
-                            key={idx}
-                            style={styles.playerDropdown}
-                            onPress={() => setShowPlayerDropdown({ gameIndex, side: 'away', playerIndex: idx })}
-                          >
-                            <Text style={game.away_players[idx] ? styles.playerDropdownText : styles.playerDropdownPlaceholder}>
-                              {game.away_players[idx] || `Select Player ${idx + 1}`}
-                            </Text>
-                            <MaterialCommunityIcons name="chevron-down" size={18} color={COLORS.textMuted} />
-                          </TouchableOpacity>
-                        ))}
+              {/* Head-to-Head Scoring UI */}
+              {activeSeason?.scoring_type === 'head_to_head' ? (
+                <>
+                  <Text style={styles.headToHeadLabel}>Enter Final Score</Text>
+                  <View style={styles.headToHeadContainer}>
+                    <View style={styles.headToHeadTeam}>
+                      <Text style={styles.headToHeadTeamName}>{selectedMatch.home_team_name}</Text>
+                      <View style={styles.headToHeadScoreRow}>
+                        <TouchableOpacity 
+                          style={styles.headToHeadBtn}
+                          onPress={() => setHeadToHeadScore(prev => ({ ...prev, home: Math.max(0, prev.home - 1) }))}
+                        >
+                          <MaterialCommunityIcons name="minus" size={24} color={COLORS.text} />
+                        </TouchableOpacity>
+                        <TextInput
+                          style={styles.headToHeadInput}
+                          value={headToHeadScore.home.toString()}
+                          onChangeText={(text) => {
+                            const num = parseInt(text) || 0;
+                            setHeadToHeadScore(prev => ({ ...prev, home: Math.max(0, num) }));
+                          }}
+                          keyboardType="number-pad"
+                          textAlign="center"
+                        />
+                        <TouchableOpacity 
+                          style={styles.headToHeadBtn}
+                          onPress={() => setHeadToHeadScore(prev => ({ ...prev, home: prev.home + 1 }))}
+                        >
+                          <MaterialCommunityIcons name="plus" size={24} color={COLORS.text} />
+                        </TouchableOpacity>
                       </View>
                     </View>
                     
-                    {/* Set Scores with smart visibility */}
-                    <Text style={styles.setsLabel}>Set Scores</Text>
-                    {game.sets.map((set, setIndex) => {
-                      // Determine if this set is needed
-                      const setsPlayedBefore = game.sets.slice(0, setIndex);
-                      const homeWinsBefore = setsPlayedBefore.filter(s => s.home_score > s.away_score && (s.home_score > 0 || s.away_score > 0)).length;
-                      const awayWinsBefore = setsPlayedBefore.filter(s => s.away_score > s.home_score && (s.home_score > 0 || s.away_score > 0)).length;
-                      const gameAlreadyDecided = homeWinsBefore >= setsNeeded || awayWinsBefore >= setsNeeded;
-                      
-                      if (gameAlreadyDecided) {
-                        return (
-                          <View key={setIndex} style={[styles.setRow, styles.setRowDisabled]}>
-                            <Text style={styles.setNumber}>Set {setIndex + 1}</Text>
-                            <Text style={styles.setNotNeeded}>Not needed - game already decided</Text>
-                          </View>
-                        );
-                      }
-                      
-                      return (
-                        <View key={setIndex} style={styles.setRow}>
-                          <Text style={styles.setNumber}>Set {setIndex + 1}</Text>
-                          <View style={styles.setScoreInputs}>
-                            <TouchableOpacity
-                              style={[styles.scoreDropdown, set.home_score > set.away_score && styles.scoreDropdownWinner]}
-                              onPress={() => setShowScoreDropdown({ gameIndex, setIndex, side: 'home' })}
-                            >
-                              <Text style={styles.scoreDropdownText}>{set.home_score}</Text>
-                              <MaterialCommunityIcons name="chevron-down" size={14} color={COLORS.textMuted} />
-                            </TouchableOpacity>
-                            <Text style={styles.setScoreDash}>-</Text>
-                            <TouchableOpacity
-                              style={[styles.scoreDropdown, set.away_score > set.home_score && styles.scoreDropdownWinner]}
-                              onPress={() => setShowScoreDropdown({ gameIndex, setIndex, side: 'away' })}
-                            >
-                              <Text style={styles.scoreDropdownText}>{set.away_score}</Text>
-                              <MaterialCommunityIcons name="chevron-down" size={14} color={COLORS.textMuted} />
-                            </TouchableOpacity>
-                          </View>
-                        </View>
-                      );
-                    })}
+                    <Text style={styles.headToHeadDash}>-</Text>
+                    
+                    <View style={styles.headToHeadTeam}>
+                      <Text style={styles.headToHeadTeamName}>{selectedMatch.away_team_name}</Text>
+                      <View style={styles.headToHeadScoreRow}>
+                        <TouchableOpacity 
+                          style={styles.headToHeadBtn}
+                          onPress={() => setHeadToHeadScore(prev => ({ ...prev, away: Math.max(0, prev.away - 1) }))}
+                        >
+                          <MaterialCommunityIcons name="minus" size={24} color={COLORS.text} />
+                        </TouchableOpacity>
+                        <TextInput
+                          style={styles.headToHeadInput}
+                          value={headToHeadScore.away.toString()}
+                          onChangeText={(text) => {
+                            const num = parseInt(text) || 0;
+                            setHeadToHeadScore(prev => ({ ...prev, away: Math.max(0, num) }));
+                          }}
+                          keyboardType="number-pad"
+                          textAlign="center"
+                        />
+                        <TouchableOpacity 
+                          style={styles.headToHeadBtn}
+                          onPress={() => setHeadToHeadScore(prev => ({ ...prev, away: prev.away + 1 }))}
+                        >
+                          <MaterialCommunityIcons name="plus" size={24} color={COLORS.text} />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
                   </View>
-                );
-              })}
+                  
+                  {headToHeadScore.home !== headToHeadScore.away && (
+                    <View style={styles.headToHeadWinner}>
+                      <MaterialCommunityIcons name="trophy" size={20} color={COLORS.accent} />
+                      <Text style={styles.headToHeadWinnerText}>
+                        {headToHeadScore.home > headToHeadScore.away ? selectedMatch.home_team_name : selectedMatch.away_team_name} wins!
+                      </Text>
+                    </View>
+                  )}
+                </>
+              ) : (
+                <>
+                  {/* Overall Score Preview - for set-based scoring */}
+                  <View style={styles.overallScorePreview}>
+                    <Text style={styles.overallScoreLabel}>Current Match Score</Text>
+                    <View style={styles.overallScoreRow}>
+                      <Text style={styles.overallScoreNum}>{calculateMatchScore().homeWins}</Text>
+                      <Text style={styles.overallScoreDash}>-</Text>
+                      <Text style={styles.overallScoreNum}>{calculateMatchScore().awayWins}</Text>
+                    </View>
+                  </View>
+                  
+                  {/* Show message if no games configured */}
+                  {games.length === 0 && (
+                    <View style={styles.noGamesMessage}>
+                      <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.warning} />
+                      <Text style={styles.noGamesText}>No games configured for this season</Text>
+                      <Text style={styles.noGamesSubtext}>The season was created with 0 doubles and 0 singles matches</Text>
+                    </View>
+                  )}
+                  
+                  {/* Games */}
+                  {games.map((game, gameIndex) => {
+                    // Calculate sets to win for this game based on active season
+                    const setsNeeded = activeSeason?.sets_to_win || 1;
+                    const homeWins = game.sets.filter(s => s.home_score > s.away_score && (s.home_score > 0 || s.away_score > 0)).length;
+                    const awayWins = game.sets.filter(s => s.away_score > s.home_score && (s.home_score > 0 || s.away_score > 0)).length;
+                    const gameDecided = homeWins >= setsNeeded || awayWins >= setsNeeded;
+                    
+                    return (
+                      <View key={gameIndex} style={styles.gameCard}>
+                        <View style={styles.gameHeader}>
+                          <Text style={styles.gameTitle}>
+                            {game.game_type === 'doubles' ? 'Doubles' : 'Singles'} Game {game.game_number}
+                          </Text>
+                          {game.winner && (
+                            <View style={[styles.gameWinnerBadge, { backgroundColor: game.winner === 'home' ? COLORS.accent + '30' : COLORS.warning + '30' }]}>
+                              <Text style={[styles.gameWinnerText, { color: game.winner === 'home' ? COLORS.accent : COLORS.warning }]}>
+                                {game.winner === 'home' ? selectedMatch.home_team_name : selectedMatch.away_team_name} wins
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                        
+                        {/* Best of X info */}
+                        {setsNeeded > 1 && (
+                          <Text style={styles.bestOfInfo}>
+                            Best of {setsNeeded * 2 - 1} sets (first to {setsNeeded})
+                          </Text>
+                        )}
+                        
+                        {/* Player Selection with Dropdowns */}
+                        <View style={styles.playerSelectionRow}>
+                          <View style={styles.playerSelectionSide}>
+                            <Text style={styles.playerSelectionLabel}>{selectedMatch.home_team_name}</Text>
+                            {[0, ...(game.game_type === 'doubles' ? [1] : [])].map((idx) => (
+                              <TouchableOpacity
+                                key={idx}
+                                style={styles.playerDropdown}
+                                onPress={() => setShowPlayerDropdown({ gameIndex, side: 'home', playerIndex: idx })}
+                              >
+                                <Text style={game.home_players[idx] ? styles.playerDropdownText : styles.playerDropdownPlaceholder}>
+                                  {game.home_players[idx] || `Select Player ${idx + 1}`}
+                                </Text>
+                                <MaterialCommunityIcons name="chevron-down" size={18} color={COLORS.textMuted} />
+                              </TouchableOpacity>
+                            ))}
+                          </View>
+                          <View style={styles.playerSelectionSide}>
+                            <Text style={styles.playerSelectionLabel}>{selectedMatch.away_team_name}</Text>
+                            {[0, ...(game.game_type === 'doubles' ? [1] : [])].map((idx) => (
+                              <TouchableOpacity
+                                key={idx}
+                                style={styles.playerDropdown}
+                                onPress={() => setShowPlayerDropdown({ gameIndex, side: 'away', playerIndex: idx })}
+                              >
+                                <Text style={game.away_players[idx] ? styles.playerDropdownText : styles.playerDropdownPlaceholder}>
+                                  {game.away_players[idx] || `Select Player ${idx + 1}`}
+                                </Text>
+                                <MaterialCommunityIcons name="chevron-down" size={18} color={COLORS.textMuted} />
+                              </TouchableOpacity>
+                            ))}
+                          </View>
+                        </View>
+                        
+                        {/* Set Scores with smart visibility */}
+                        <Text style={styles.setsLabel}>Set Scores</Text>
+                        {game.sets.map((set, setIndex) => {
+                          // Determine if this set is needed
+                          const setsPlayedBefore = game.sets.slice(0, setIndex);
+                          const homeWinsBefore = setsPlayedBefore.filter(s => s.home_score > s.away_score && (s.home_score > 0 || s.away_score > 0)).length;
+                          const awayWinsBefore = setsPlayedBefore.filter(s => s.away_score > s.home_score && (s.home_score > 0 || s.away_score > 0)).length;
+                          const gameAlreadyDecided = homeWinsBefore >= setsNeeded || awayWinsBefore >= setsNeeded;
+                          
+                          if (gameAlreadyDecided) {
+                            return (
+                              <View key={setIndex} style={[styles.setRow, styles.setRowDisabled]}>
+                                <Text style={styles.setNumber}>Set {setIndex + 1}</Text>
+                                <Text style={styles.setNotNeeded}>Not needed - game already decided</Text>
+                              </View>
+                            );
+                          }
+                          
+                          return (
+                            <View key={setIndex} style={styles.setRow}>
+                              <Text style={styles.setNumber}>Set {setIndex + 1}</Text>
+                              <View style={styles.setScoreInputs}>
+                                <TouchableOpacity
+                                  style={[styles.scoreDropdown, set.home_score > set.away_score && styles.scoreDropdownWinner]}
+                                  onPress={() => setShowScoreDropdown({ gameIndex, setIndex, side: 'home' })}
+                                >
+                                  <Text style={styles.scoreDropdownText}>{set.home_score}</Text>
+                                  <MaterialCommunityIcons name="chevron-down" size={14} color={COLORS.textMuted} />
+                                </TouchableOpacity>
+                                <Text style={styles.setScoreDash}>-</Text>
+                                <TouchableOpacity
+                                  style={[styles.scoreDropdown, set.away_score > set.home_score && styles.scoreDropdownWinner]}
+                                  onPress={() => setShowScoreDropdown({ gameIndex, setIndex, side: 'away' })}
+                                >
+                                  <Text style={styles.scoreDropdownText}>{set.away_score}</Text>
+                                  <MaterialCommunityIcons name="chevron-down" size={14} color={COLORS.textMuted} />
+                                </TouchableOpacity>
+                              </View>
+                            </View>
+                          );
+                        })}
+                      </View>
+                    );
+                  })}
+                </>
+              )}
               
               {/* Submit Button */}
               <TouchableOpacity
