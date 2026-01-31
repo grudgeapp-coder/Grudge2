@@ -288,8 +288,9 @@ export default function LeagueScreen() {
     useCallback(() => {
       if (selectedLeague) {
         fetchSeasons();
+        fetchSavedVenues();
       }
-    }, [selectedLeague, fetchSeasons])
+    }, [selectedLeague, fetchSeasons, fetchSavedVenues])
   );
 
   // Fetch league join requests (for league managers)
