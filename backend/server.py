@@ -1418,7 +1418,8 @@ async def get_dm_conversations(request: Request):
                         "name": other_user["name"],
                         "picture": other_user.get("picture")
                     },
-                    "last_message": last_message,
+                    "last_message": last_message.get("content") if last_message else None,
+                    "last_message_time": last_message.get("created_at") if last_message else None,
                     "unread_count": 0  # Would need to implement read receipts for accurate count
                 })
     
