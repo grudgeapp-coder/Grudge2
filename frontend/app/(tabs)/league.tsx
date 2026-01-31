@@ -2410,7 +2410,7 @@ export default function LeagueScreen() {
                   >
                     <Text style={styles.dropdownItemText}>{member.name}</Text>
                     {member.dupr_rating && (
-                      <Text style={styles.dropdownItemDupr}>DUPR: {member.dupr_rating}</Text>
+                      <Text style={styles.dropdownItemDupr}>Skill: {member.dupr_rating}</Text>
                     )}
                   </TouchableOpacity>
                 ))
