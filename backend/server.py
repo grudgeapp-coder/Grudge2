@@ -2776,6 +2776,10 @@ async def update_match_schedule(match_id: str, request: Request):
         update_data["time"] = body["time"]
     if "location" in body:
         update_data["location"] = body["location"]
+    if "location_name" in body:
+        update_data["location_name"] = body["location_name"]
+    if "location_address" in body:
+        update_data["location_address"] = body["location_address"]
     
     if update_data:
         await db.matches.update_one(
