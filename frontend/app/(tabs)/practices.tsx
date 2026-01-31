@@ -138,11 +138,13 @@ export default function PracticesScreen() {
     // Then fetch new data
     fetchPractices();
     fetchLeagues();
-  }, [selectedTeam?.team_id]); // Only trigger on team_id change
+    fetchSavedVenues();
+  }, [selectedTeam?.team_id, selectedTeam?.league_id]); // Only trigger on team_id or league_id change
 
   const onRefresh = async () => {
     setRefreshing(true);
     await fetchPractices();
+    await fetchSavedVenues();
     setRefreshing(false);
   };
 
