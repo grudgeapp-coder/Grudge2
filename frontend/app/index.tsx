@@ -150,7 +150,7 @@ export default function SplashScreen() {
                 size="large"
                 style={styles.ctaButton}
               />
-              <Text style={styles.ctaSubtext}>Join thousands of pickleball players</Text>
+              <Text style={styles.ctaSubtext}>Join thousands of sports teams worldwide</Text>
             </View>
           </>
         ) : (
