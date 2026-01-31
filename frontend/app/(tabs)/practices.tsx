@@ -264,6 +264,21 @@ export default function PracticesScreen() {
         league_id: isLeagueWide && teamLeague ? teamLeague.league_id : undefined,
       });
       
+      // Save venue to league for future quick selection
+      const leagueIdToSave = isLeagueWide && teamLeague ? teamLeague.league_id : selectedTeam?.league_id;
+      if (leagueIdToSave && locationName.trim()) {
+        try {
+          await leaguesAPI.saveVenue(leagueIdToSave, {
+            name: locationName.trim(),
+            address: locationAddress.trim() || '',
+          });
+          // Refresh saved venues
+          await fetchSavedVenues();
+        } catch (e) {
+          // Silently fail - venue saving is not critical
+        }
+      }
+      
       await fetchPractices();
       setShowCreateModal(false);
       resetForm();
