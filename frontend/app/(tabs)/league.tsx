@@ -2931,6 +2931,17 @@ const styles = StyleSheet.create({
   setScoreDash: { fontSize: 16, color: COLORS.textMuted },
   submitScoreButton: { backgroundColor: COLORS.accent, borderRadius: 12, padding: 16, alignItems: 'center', marginTop: 20 },
   submitScoreText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
+  // Head-to-head scoring styles
+  headToHeadLabel: { fontSize: 16, fontWeight: '600', color: COLORS.text, textAlign: 'center', marginTop: 20, marginBottom: 16 },
+  headToHeadContainer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, paddingVertical: 20 },
+  headToHeadTeam: { alignItems: 'center', flex: 1 },
+  headToHeadTeamName: { fontSize: 14, fontWeight: '600', color: COLORS.textSecondary, marginBottom: 12, textAlign: 'center' },
+  headToHeadScoreRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headToHeadBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: COLORS.border },
+  headToHeadInput: { width: 70, height: 60, backgroundColor: COLORS.surface, borderRadius: 12, fontSize: 28, fontWeight: '700', color: COLORS.text, borderWidth: 2, borderColor: COLORS.border },
+  headToHeadDash: { fontSize: 32, fontWeight: '300', color: COLORS.textMuted },
+  headToHeadWinner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 20, paddingVertical: 12, paddingHorizontal: 20, backgroundColor: COLORS.accent + '20', borderRadius: 12 },
+  headToHeadWinnerText: { fontSize: 16, fontWeight: '600', color: COLORS.accent },
   // Manager names
   managerRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 6 },
   managerText: { fontSize: 13, color: COLORS.accent },
