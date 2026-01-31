@@ -2468,6 +2468,7 @@ async def create_season(league_id: str, season_data: SeasonCreate, request: Requ
         "season_id": season_id,
         "league_id": league_id,
         "name": season_data.name,
+        "scoring_type": season_data.scoring_type,  # "set_based" or "head_to_head"
         "doubles_per_match": season_data.doubles_per_match,
         "singles_per_match": season_data.singles_per_match,
         "points_to_win": season_data.points_to_win,
