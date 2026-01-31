@@ -294,6 +294,65 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
+      
+      {/* Skill Level Picker Modal */}
+      <Modal visible={showSkillPicker} transparent animationType="slide">
+        <TouchableOpacity 
+          style={styles.pickerOverlay}
+          activeOpacity={1}
+          onPress={() => setShowSkillPicker(false)}
+        >
+          <View style={styles.pickerContainer}>
+            <View style={styles.pickerHeader}>
+              <Text style={styles.pickerTitle}>Select Skill Level</Text>
+              <TouchableOpacity onPress={() => setShowSkillPicker(false)}>
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+            
+            {/* Category Headers */}
+            <View style={styles.pickerCategories}>
+              <Text style={styles.pickerCategoryTitle}>Experience Level</Text>
+            </View>
+            
+            <FlatList
+              data={SKILL_LEVELS}
+              keyExtractor={(item) => item.value}
+              renderItem={({ item, index }) => (
+                <>
+                  {index === 5 && (
+                    <View style={styles.pickerCategories}>
+                      <Text style={styles.pickerCategoryTitle}>Numeric Rating (0-10)</Text>
+                    </View>
+                  )}
+                  <TouchableOpacity
+                    style={[
+                      styles.pickerOption,
+                      skillLevel === item.value && styles.pickerOptionSelected
+                    ]}
+                    onPress={() => {
+                      setSkillLevel(item.value);
+                      setHasChanges(true);
+                      setShowSkillPicker(false);
+                    }}
+                  >
+                    <Text style={[
+                      styles.pickerOptionText,
+                      skillLevel === item.value && styles.pickerOptionTextSelected
+                    ]}>
+                      {item.label}
+                    </Text>
+                    {skillLevel === item.value && (
+                      <MaterialCommunityIcons name="check" size={20} color={COLORS.accent} />
+                    )}
+                  </TouchableOpacity>
+                </>
+              )}
+              style={styles.pickerList}
+            />
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 }
