@@ -315,6 +315,22 @@ export const leaguesAPI = {
     const response = await api.post(`/leagues/${leagueId}/withdraw`, { team_id: teamId });
     return response.data;
   },
+  
+  // Venues
+  getVenues: async (leagueId: string) => {
+    const response = await api.get(`/leagues/${leagueId}/venues`);
+    return response.data;
+  },
+  
+  saveVenue: async (leagueId: string, data: { name: string; address: string }) => {
+    const response = await api.post(`/leagues/${leagueId}/venues`, data);
+    return response.data;
+  },
+  
+  deleteVenue: async (leagueId: string, venueId: string) => {
+    const response = await api.delete(`/leagues/${leagueId}/venues/${venueId}`);
+    return response.data;
+  },
 };
 
 // Match API
