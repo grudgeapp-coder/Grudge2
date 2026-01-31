@@ -196,6 +196,7 @@ class LeagueJoinRequest(BaseModel):
 # Season Models
 class SeasonCreate(BaseModel):
     name: str
+    scoring_type: str = "set_based"  # "set_based" (pickleball/tennis) or "head_to_head" (basketball/soccer)
     num_matches: Optional[int] = None
     rounds_robin: Optional[int] = None  # Times each team plays each other
     doubles_per_match: int = 3
@@ -207,6 +208,7 @@ class Season(BaseModel):
     season_id: str
     league_id: str
     name: str
+    scoring_type: str = "set_based"  # "set_based" or "head_to_head"
     doubles_per_match: int
     singles_per_match: int
     points_to_win: int
