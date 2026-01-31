@@ -891,22 +891,44 @@ export default function LeagueScreen() {
 
   // Check if match date/time has passed
   const hasMatchTimePassed = (match: Match) => {
-    if (!match.date || !match.time) return false;
+    if (!match.date) return false;
     
-    const [datePart] = match.date.split('T');
-    const [year, month, day] = datePart.split('-').map(Number);
-    
-    const timeMatch = match.time.match(/(\d+):(\d+)\s*(AM|PM)/i);
-    let hours = 0, minutes = 0;
-    if (timeMatch) {
-      hours = parseInt(timeMatch[1]);
-      minutes = parseInt(timeMatch[2]);
-      if (timeMatch[3].toUpperCase() === 'PM' && hours !== 12) hours += 12;
-      if (timeMatch[3].toUpperCase() === 'AM' && hours === 12) hours = 0;
+    try {
+      // Handle both ISO and simple date formats
+      const datePart = match.date.includes('T') ? match.date.split('T')[0] : match.date;
+      const [year, month, day] = datePart.split('-').map(Number);
+      
+      // Default time to start of day if not set
+      let hours = 0, minutes = 0;
+      
+      if (match.time) {
+        const timeMatch = match.time.match(/(\d+):(\d+)\s*(AM|PM)?/i);
+        if (timeMatch) {
+          hours = parseInt(timeMatch[1]);
+          minutes = parseInt(timeMatch[2]);
+          const period = timeMatch[3];
+          if (period) {
+            if (period.toUpperCase() === 'PM' && hours !== 12) hours += 12;
+            if (period.toUpperCase() === 'AM' && hours === 12) hours = 0;
+          }
+        }
+      }
+      
+      const matchDateTime = new Date(year, month - 1, day, hours, minutes);
+      const now = new Date();
+      
+      // Debug logging
+      console.log(`[hasMatchTimePassed] Match: ${match.match_id}, Date: ${match.date}, Time: ${match.time}`);
+      console.log(`[hasMatchTimePassed] Parsed matchDateTime: ${matchDateTime.toISOString()}`);
+      console.log(`[hasMatchTimePassed] Now: ${now.toISOString()}`);
+      console.log(`[hasMatchTimePassed] Result: ${now > matchDateTime}`);
+      
+      return now > matchDateTime;
+    } catch (error) {
+      console.error('[hasMatchTimePassed] Error parsing date/time:', error);
+      // If there's an error parsing, allow score entry for matches with a date set
+      return !!match.date;
     }
-    
-    const matchDateTime = new Date(year, month - 1, day, hours, minutes);
-    return new Date() > matchDateTime;
   };
 
   // Handle reschedule match
