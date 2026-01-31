@@ -327,7 +327,7 @@ export default function DashboardScreen() {
           </View>
           <Text style={styles.welcomeTitle}>Welcome to Grudge</Text>
           <Text style={styles.welcomeSubtitle}>
-            Create or join a team to get started with your pickleball journey
+            Create or join a team to get started with your sports journey
           </Text>
           <View style={styles.emptyActions}>
             <TouchableOpacity
