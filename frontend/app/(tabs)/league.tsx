@@ -142,9 +142,27 @@ export default function LeagueScreen() {
   // Score entry dropdowns
   const [showScoreDropdown, setShowScoreDropdown] = useState<{gameIndex: number; setIndex: number; side: 'home' | 'away'} | null>(null);
   const [showPlayerDropdown, setShowPlayerDropdown] = useState<{gameIndex: number; side: 'home' | 'away'; playerIndex: number} | null>(null);
+  
+  // Saved venues
+  const [savedVenues, setSavedVenues] = useState<Array<{ venue_id: string; name: string; address: string }>>([]);
 
   const isAdmin = selectedTeam?.members.find(m => m.user_id === user?.user_id)?.is_admin ?? false;
   const isLeagueManager = selectedLeague?.manager_user_ids.includes(user?.user_id || '') ?? false;
+
+  // Fetch saved venues
+  const fetchSavedVenues = useCallback(async () => {
+    if (!selectedLeague?.league_id) {
+      setSavedVenues([]);
+      return;
+    }
+    try {
+      const venues = await leaguesAPI.getVenues(selectedLeague.league_id);
+      setSavedVenues(venues);
+    } catch (error) {
+      console.error('Failed to fetch saved venues:', error);
+      setSavedVenues([]);
+    }
+  }, [selectedLeague?.league_id]);
 
   const fetchLeagues = useCallback(async () => {
     if (!selectedTeam) {
