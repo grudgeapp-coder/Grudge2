@@ -885,6 +885,42 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  // Saved Venues Styles
+  savedVenuesSection: {
+    marginBottom: 16,
+  },
+  savedVenuesLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: COLORS.textSecondary,
+    marginBottom: 8,
+  },
+  savedVenuesScroll: {
+    flexDirection: 'row',
+  },
+  savedVenueChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    marginRight: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  savedVenueChipActive: {
+    backgroundColor: COLORS.accent,
+    borderColor: COLORS.accent,
+  },
+  savedVenueChipText: {
+    fontSize: 14,
+    color: COLORS.text,
+  },
+  savedVenueChipTextActive: {
+    color: COLORS.white,
+  },
   listContent: {
     paddingHorizontal: 20,
     paddingBottom: 20,
