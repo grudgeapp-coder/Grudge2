@@ -481,4 +481,93 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.error,
   },
+  // Skill Level Picker Styles
+  skillLevelSection: {
+    marginTop: 8,
+  },
+  skillLevelLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: COLORS.textSecondary,
+    marginBottom: 8,
+  },
+  skillLevelButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    padding: 16,
+    gap: 12,
+  },
+  skillLevelButtonText: {
+    flex: 1,
+    fontSize: 16,
+    color: COLORS.text,
+  },
+  skillLevelPlaceholder: {
+    color: COLORS.textMuted,
+  },
+  skillLevelHelper: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 6,
+  },
+  pickerOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    justifyContent: 'flex-end',
+  },
+  pickerContainer: {
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '70%',
+  },
+  pickerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  pickerTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  pickerCategories: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: COLORS.background,
+  },
+  pickerCategoryTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  pickerList: {
+    maxHeight: 400,
+  },
+  pickerOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  pickerOptionSelected: {
+    backgroundColor: COLORS.accent + '15',
+  },
+  pickerOptionText: {
+    fontSize: 16,
+    color: COLORS.text,
+  },
+  pickerOptionTextSelected: {
+    color: COLORS.accent,
+    fontWeight: '600',
+  },
 });
