@@ -3097,7 +3097,7 @@ async def assign_player_to_match(match_id: str, request: Request):
     )
     
     # Notify player
-    await create_notification(
+    await notify_user(
         player_user_id,
         "match_assignment",
         "Match Assignment",
