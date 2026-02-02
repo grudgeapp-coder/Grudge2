@@ -78,6 +78,45 @@ export default function ChatScreen() {
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [teamUsers, setTeamUsers] = useState<TeamUser[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  
+  // Unread counts
+  const [unreadCounts, setUnreadCounts] = useState<{[key: string]: number}>({});
+  const [totalUnread, setTotalUnread] = useState(0);
+
+  // Fetch unread counts
+  const fetchUnreadCounts = useCallback(async () => {
+    try {
+      const data = await chatAPI.getUnreadCounts();
+      setUnreadCounts(data.counts || {});
+      setTotalUnread(data.total_unread || 0);
+    } catch (error) {
+      console.error('Failed to fetch unread counts:', error);
+    }
+  }, []);
+
+  // Mark chat as read when opening
+  const markChatAsRead = useCallback(async (type: string, referenceId: string) => {
+    try {
+      await chatAPI.markAsRead(type, referenceId);
+      // Update local counts
+      const chatKey = `${type}:${referenceId}`;
+      setUnreadCounts(prev => {
+        const newCounts = { ...prev };
+        delete newCounts[chatKey];
+        return newCounts;
+      });
+      // Recalculate total
+      setTotalUnread(prev => Math.max(0, prev - (unreadCounts[chatKey] || 0)));
+    } catch (error) {
+      console.error('Failed to mark chat as read:', error);
+    }
+  }, [unreadCounts]);
+
+  // Get unread count for a specific chat
+  const getUnreadCount = useCallback((type: string, referenceId: string) => {
+    const chatKey = `${type}:${referenceId}`;
+    return unreadCounts[chatKey] || 0;
+  }, [unreadCounts]);
 
   // Fetch all conversations data for a specific team
   const fetchConversationsForTeam = async (teamId: string, teamLeagueId: string | null | undefined) => {
