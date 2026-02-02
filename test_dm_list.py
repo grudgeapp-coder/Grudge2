@@ -7,7 +7,7 @@ import requests
 import json
 import time
 
-BASE_URL = "https://grudgeball.preview.emergentagent.com/api"
+BASE_URL = "https://grudgesports.preview.emergentagent.com/api"
 
 # Register a test user
 timestamp = str(int(time.time()))

@@ -14,7 +14,7 @@ import time
 from datetime import datetime
 
 # Get backend URL from frontend .env
-BACKEND_URL = "https://grudgeball.preview.emergentagent.com/api"
+BACKEND_URL = "https://grudgesports.preview.emergentagent.com/api"
 
 class TestResults:
     def __init__(self):
