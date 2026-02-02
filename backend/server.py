@@ -2015,6 +2015,125 @@ async def clear_chat_messages(chat_type: str, reference_id: str, request: Reques
     # In a production app, you'd want a separate collection for user-specific chat states
     return {"message": "Chat cleared"}
 
+@api_router.post("/chats/{chat_type}/{reference_id}/mark-read")
+async def mark_chat_read(chat_type: str, reference_id: str, request: Request):
+    """Mark a chat as read for the current user"""
+    user = await require_auth(request)
+    
+    chat_key = f"{chat_type}:{reference_id}"
+    
+    await db.chat_reads.update_one(
+        {"user_id": user.user_id, "chat_key": chat_key},
+        {"$set": {
+            "user_id": user.user_id,
+            "chat_key": chat_key,
+            "chat_type": chat_type,
+            "reference_id": reference_id,
+            "last_read_at": datetime.now(timezone.utc)
+        }},
+        upsert=True
+    )
+    
+    return {"message": "Chat marked as read"}
+
+@api_router.get("/chats/unread-counts")
+async def get_unread_chat_counts(request: Request):
+    """Get unread message counts for all user's chats"""
+    user = await require_auth(request)
+    
+    # Get user's teams to determine which chats they have access to
+    teams = await db.teams.find(
+        {"members.user_id": user.user_id},
+        {"_id": 0, "team_id": 1, "league_id": 1}
+    ).to_list(50)
+    
+    team_ids = [t["team_id"] for t in teams]
+    league_ids = [t["league_id"] for t in teams if t.get("league_id")]
+    
+    # Get user's last read times
+    read_records = await db.chat_reads.find(
+        {"user_id": user.user_id},
+        {"_id": 0, "chat_key": 1, "last_read_at": 1}
+    ).to_list(500)
+    
+    last_read_map = {r["chat_key"]: r["last_read_at"] for r in read_records}
+    
+    unread_counts = {}
+    total_unread = 0
+    
+    # Check team chats
+    for team_id in team_ids:
+        chat_key = f"team:{team_id}"
+        last_read = last_read_map.get(chat_key)
+        
+        query = {"chat_type": "team", "reference_id": team_id, "sender_id": {"$ne": user.user_id}}
+        if last_read:
+            query["timestamp"] = {"$gt": last_read}
+        
+        count = await db.chat_messages.count_documents(query)
+        if count > 0:
+            unread_counts[chat_key] = count
+            total_unread += count
+    
+    # Check league chats
+    for league_id in league_ids:
+        chat_key = f"league:{league_id}"
+        last_read = last_read_map.get(chat_key)
+        
+        query = {"chat_type": "league", "reference_id": league_id, "sender_id": {"$ne": user.user_id}}
+        if last_read:
+            query["timestamp"] = {"$gt": last_read}
+        
+        count = await db.chat_messages.count_documents(query)
+        if count > 0:
+            unread_counts[chat_key] = count
+            total_unread += count
+    
+    # Check DM chats
+    dm_chats = await db.chats.find(
+        {"chat_type": "dm", "participants": user.user_id},
+        {"_id": 0, "reference_id": 1}
+    ).to_list(100)
+    
+    for dm in dm_chats:
+        ref_id = dm["reference_id"]
+        chat_key = f"dm:{ref_id}"
+        last_read = last_read_map.get(chat_key)
+        
+        query = {"chat_type": "dm", "reference_id": ref_id, "sender_id": {"$ne": user.user_id}}
+        if last_read:
+            query["timestamp"] = {"$gt": last_read}
+        
+        count = await db.chat_messages.count_documents(query)
+        if count > 0:
+            unread_counts[chat_key] = count
+            total_unread += count
+    
+    # Check practice chats
+    practices = await db.practices.find(
+        {"attendees.user_id": user.user_id},
+        {"_id": 0, "practice_id": 1}
+    ).to_list(100)
+    
+    for practice in practices:
+        prac_id = practice["practice_id"]
+        chat_key = f"practice:{prac_id}"
+        last_read = last_read_map.get(chat_key)
+        
+        query = {"chat_type": "practice", "reference_id": prac_id, "sender_id": {"$ne": user.user_id}}
+        if last_read:
+            query["timestamp"] = {"$gt": last_read}
+        
+        count = await db.chat_messages.count_documents(query)
+        if count > 0:
+            unread_counts[chat_key] = count
+            total_unread += count
+    
+    return {
+        "total_unread": total_unread,
+        "counts": unread_counts
+    }
+
 # ==================== LEAGUE ROUTES ====================
 
 @api_router.post("/leagues")
