@@ -255,4 +255,23 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.accent,
   },
+  chatBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: COLORS.error,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 2,
+    borderColor: COLORS.tabBarBackground,
+  },
+  chatBadgeText: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
 });
