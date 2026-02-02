@@ -364,7 +364,7 @@ class GrudgeAPITester:
             
             # Get matches created by season
             time.sleep(1)  # Brief delay for matches to be created
-            matches = self.get_season_matches(league["league_id"], season["season_id"], alice["session_token"])
+            matches = self.get_season_matches(season["season_id"], alice["session_token"])
             
             if not matches:
                 self.log("❌ No matches found in season", "ERROR")
