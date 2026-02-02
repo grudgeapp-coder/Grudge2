@@ -954,14 +954,20 @@ export default function LeagueScreen() {
       let hours = 0, minutes = 0;
       
       if (match.time) {
-        const timeMatch = match.time.match(/(\d+):(\d+)\s*(AM|PM)?/i);
-        if (timeMatch) {
-          hours = parseInt(timeMatch[1]);
-          minutes = parseInt(timeMatch[2]);
-          const period = timeMatch[3];
-          if (period) {
-            if (period.toUpperCase() === 'PM' && hours !== 12) hours += 12;
-            if (period.toUpperCase() === 'AM' && hours === 12) hours = 0;
+        // Try AM/PM format first: "2:30 PM"
+        const ampmMatch = match.time.match(/(\d+):(\d+)\s*(AM|PM)/i);
+        if (ampmMatch) {
+          hours = parseInt(ampmMatch[1]);
+          minutes = parseInt(ampmMatch[2]);
+          const period = ampmMatch[3];
+          if (period.toUpperCase() === 'PM' && hours !== 12) hours += 12;
+          if (period.toUpperCase() === 'AM' && hours === 12) hours = 0;
+        } else {
+          // Try 24-hour format: "14:30" or "2:30"
+          const time24Match = match.time.match(/(\d+):(\d+)/);
+          if (time24Match) {
+            hours = parseInt(time24Match[1]);
+            minutes = parseInt(time24Match[2]);
           }
         }
       }
@@ -971,8 +977,9 @@ export default function LeagueScreen() {
       
       // Debug logging
       console.log(`[hasMatchTimePassed] Match: ${match.match_id}, Date: ${match.date}, Time: ${match.time}`);
-      console.log(`[hasMatchTimePassed] Parsed matchDateTime: ${matchDateTime.toISOString()}`);
-      console.log(`[hasMatchTimePassed] Now: ${now.toISOString()}`);
+      console.log(`[hasMatchTimePassed] Parsed: year=${year}, month=${month}, day=${day}, hours=${hours}, minutes=${minutes}`);
+      console.log(`[hasMatchTimePassed] matchDateTime: ${matchDateTime.toString()}`);
+      console.log(`[hasMatchTimePassed] now: ${now.toString()}`);
       console.log(`[hasMatchTimePassed] Result: ${now > matchDateTime}`);
       
       return now > matchDateTime;
