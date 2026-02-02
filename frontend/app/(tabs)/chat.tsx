@@ -249,7 +249,7 @@ export default function ChatScreen() {
         const interteamRef = `interteam_${ids[0]}_${ids[1]}`;
         data = await chatAPI.get('interteam', interteamRef);
         chatRef = interteamRef;
-        type = 'interteam';
+        type = 'interteam' as any; // Backend uses 'interteam', frontend uses 'inter-team'
       }
       
       // Mark chat as read when opening
@@ -257,10 +257,10 @@ export default function ChatScreen() {
         markChatAsRead(type, chatRef);
       }
       
-      setChat(data || { chat_id: '', chat_type: chatType, reference_id: '', messages: [], team_ids: [] });
+      setChat(data || { chat_id: '', chat_type: chatType as any, reference_id: '', messages: [], team_ids: [] });
     } catch (error: any) {
       if (error.response?.status === 404) {
-        setChat({ chat_id: '', chat_type: chatType, reference_id: '', messages: [], team_ids: [] });
+        setChat({ chat_id: '', chat_type: chatType as any, reference_id: '', messages: [], team_ids: [] });
       } else {
         console.error('Failed to fetch chat:', error);
       }
