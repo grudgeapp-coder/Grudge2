@@ -862,6 +862,24 @@ export default function LeagueScreen() {
     }
   };
 
+  const handleViewTeamHistory = async (teamId: string, teamName: string) => {
+    try {
+      setLoadingHistory(true);
+      setHistoryTeamName(teamName);
+      setShowTeamHistoryModal(true);
+      
+      // Get the active season ID if available
+      const seasonId = selectedLeague?.active_season_id;
+      const history = await teamsAPI.getMatchHistory(teamId, seasonId || undefined);
+      setTeamMatchHistory(history);
+    } catch (error: any) {
+      console.error('Error fetching team history:', error);
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to load match history');
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
   const canCreateSeason = () => {
     if (!selectedLeague) return false;
     if (selectedLeague.active_season_id) return false;
