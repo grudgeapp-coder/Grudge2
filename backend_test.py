@@ -244,7 +244,9 @@ def test_delete_team_non_admin_failure():
     # User2 joins the team
     join_response = join_team_request(invite_code, user2_token)
     if not join_response or join_response.status_code != 200:
-        print("❌ User2 failed to send join request")
+        print(f"❌ User2 failed to send join request: {join_response.status_code if join_response else 'No response'}")
+        if join_response:
+            print(f"Response: {join_response.text}")
         return False
     
     # User1 approves the join request
@@ -256,7 +258,9 @@ def test_delete_team_non_admin_failure():
     request_id = requests_list[0]['request_id']
     approve_response = approve_join_request(team_id, request_id, user1_token)
     if not approve_response or approve_response.status_code != 200:
-        print("❌ Failed to approve join request")
+        print(f"❌ Failed to approve join request: {approve_response.status_code if approve_response else 'No response'}")
+        if approve_response:
+            print(f"Response: {approve_response.text}")
         return False
     
     print(f"✅ User2 successfully joined team as non-admin member")
@@ -265,8 +269,11 @@ def test_delete_team_non_admin_failure():
     delete_response = delete_team(team_id, user2_token)
     
     if not delete_response:
-        print("❌ Delete request failed")
+        print("❌ Delete request failed - no response received")
         return False
+    
+    print(f"🔍 Delete response status: {delete_response.status_code}")
+    print(f"🔍 Delete response body: {delete_response.text}")
     
     if delete_response.status_code != 403:
         print(f"❌ Expected 403 Forbidden, got {delete_response.status_code}: {delete_response.text}")
