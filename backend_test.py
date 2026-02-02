@@ -496,6 +496,10 @@ class DeleteAccountTester:
             if practice_id:
                 verification_results.append(await self.verify_user_removed_from_practice(admin_token, team_id, user_id))
             
+            # Verify user removed from matches
+            if match_id:
+                verification_results.append(await self.verify_user_removed_from_matches(admin_token, match_id, user_id))
+            
             # Verify notifications cleanup
             verification_results.append(await self.verify_notifications_deleted(admin_token, user_id))
         
