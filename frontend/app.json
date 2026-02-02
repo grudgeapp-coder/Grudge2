@@ -30,8 +30,10 @@
         "CAMERA",
         "READ_EXTERNAL_STORAGE",
         "READ_CALENDAR",
-        "WRITE_CALENDAR"
-      ]
+        "WRITE_CALENDAR",
+        "VIBRATE"
+      ],
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "bundler": "metro",
@@ -42,6 +44,14 @@
       "expo-router",
       "expo-secure-store",
       "expo-calendar",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#FF8C42",
+          "sounds": []
+        }
+      ],
       [
         "expo-splash-screen",
         {
