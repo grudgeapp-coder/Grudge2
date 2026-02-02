@@ -949,47 +949,65 @@ export default function LeagueScreen() {
     if (!match.date) return false;
     
     try {
-      // Handle both ISO and simple date formats
+      // Extract date part (handle ISO format if present)
       const datePart = match.date.includes('T') ? match.date.split('T')[0] : match.date;
-      const [year, month, day] = datePart.split('-').map(Number);
       
-      // Default time to start of day if not set
-      let hours = 0, minutes = 0;
+      // Parse time - convert 12-hour to 24-hour format
+      let hours24 = 0;
+      let minutes = 0;
       
       if (match.time) {
-        // Try AM/PM format first: "2:30 PM"
-        const ampmMatch = match.time.match(/(\d+):(\d+)\s*(AM|PM)/i);
-        if (ampmMatch) {
-          hours = parseInt(ampmMatch[1]);
-          minutes = parseInt(ampmMatch[2]);
-          const period = ampmMatch[3];
-          if (period.toUpperCase() === 'PM' && hours !== 12) hours += 12;
-          if (period.toUpperCase() === 'AM' && hours === 12) hours = 0;
+        // Match formats like "9:30 AM", "12:00 PM", "2:30 PM"
+        const timeMatch = match.time.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+        if (timeMatch) {
+          let hour = parseInt(timeMatch[1], 10);
+          minutes = parseInt(timeMatch[2], 10);
+          const period = timeMatch[3].toUpperCase();
+          
+          // Convert to 24-hour format
+          if (period === 'AM') {
+            hours24 = hour === 12 ? 0 : hour;
+          } else { // PM
+            hours24 = hour === 12 ? 12 : hour + 12;
+          }
         } else {
-          // Try 24-hour format: "14:30" or "2:30"
-          const time24Match = match.time.match(/(\d+):(\d+)/);
+          // Try 24-hour format "14:30" or "9:30" (without AM/PM)
+          const time24Match = match.time.match(/^(\d{1,2}):(\d{2})$/);
           if (time24Match) {
-            hours = parseInt(time24Match[1]);
-            minutes = parseInt(time24Match[2]);
+            hours24 = parseInt(time24Match[1], 10);
+            minutes = parseInt(time24Match[2], 10);
           }
         }
       }
       
-      const matchDateTime = new Date(year, month - 1, day, hours, minutes);
+      // Build ISO string: "2026-02-15T09:30:00"
+      const hoursStr = hours24.toString().padStart(2, '0');
+      const minsStr = minutes.toString().padStart(2, '0');
+      const isoString = `${datePart}T${hoursStr}:${minsStr}:00`;
+      
+      const matchDateTime = new Date(isoString);
       const now = new Date();
       
-      // Debug logging
-      console.log(`[hasMatchTimePassed] Match: ${match.match_id}, Date: ${match.date}, Time: ${match.time}`);
-      console.log(`[hasMatchTimePassed] Parsed: year=${year}, month=${month}, day=${day}, hours=${hours}, minutes=${minutes}`);
-      console.log(`[hasMatchTimePassed] matchDateTime: ${matchDateTime.toString()}`);
-      console.log(`[hasMatchTimePassed] now: ${now.toString()}`);
-      console.log(`[hasMatchTimePassed] Result: ${now > matchDateTime}`);
+      // Check if date parsed correctly
+      if (isNaN(matchDateTime.getTime())) {
+        console.error('[hasMatchTimePassed] Invalid date:', isoString);
+        return true; // Allow score entry if we can't parse
+      }
       
-      return now > matchDateTime;
+      const hasPassed = now.getTime() > matchDateTime.getTime();
+      
+      // Debug logging
+      console.log(`[hasMatchTimePassed] Match ${match.match_id}: date="${match.date}", time="${match.time}"`);
+      console.log(`[hasMatchTimePassed] Parsed ISO: ${isoString}`);
+      console.log(`[hasMatchTimePassed] matchDateTime: ${matchDateTime.toISOString()} (${matchDateTime.getTime()})`);
+      console.log(`[hasMatchTimePassed] now: ${now.toISOString()} (${now.getTime()})`);
+      console.log(`[hasMatchTimePassed] Result: ${hasPassed}`);
+      
+      return hasPassed;
     } catch (error) {
-      console.error('[hasMatchTimePassed] Error parsing date/time:', error);
-      // If there's an error parsing, allow score entry for matches with a date set
-      return !!match.date;
+      console.error('[hasMatchTimePassed] Error:', error);
+      // If there's an error, allow score entry for matches with a date set
+      return true;
     }
   };
 
