@@ -352,6 +352,11 @@ export const leaguesAPI = {
     const response = await api.delete(`/leagues/${leagueId}/venues/${venueId}`);
     return response.data;
   },
+  
+  deleteLeague: async (leagueId: string) => {
+    const response = await api.delete(`/leagues/${leagueId}`);
+    return response.data;
+  },
 };
 
 // Match API
