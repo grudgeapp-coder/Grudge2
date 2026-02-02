@@ -456,6 +456,18 @@ export default function RosterScreen() {
             tintColor={COLORS.accent}
           />
         }
+        ListFooterComponent={() => (
+          <View style={styles.leaveTeamContainer}>
+            <TouchableOpacity 
+              style={styles.leaveTeamButton} 
+              onPress={handleLeaveTeam}
+              disabled={loading}
+            >
+              <MaterialCommunityIcons name="exit-run" size={20} color={COLORS.error} />
+              <Text style={styles.leaveTeamText}>Leave Team</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       />
 
       {/* Member Actions Modal */}
