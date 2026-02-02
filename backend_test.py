@@ -267,10 +267,14 @@ def test_delete_team_non_admin_failure():
     print(f"✅ User2 successfully joined team as non-admin member")
     
     # Now User2 (non-admin) tries to delete the team
+    print(f"🔍 About to call delete_team with team_id: {team_id}")
     delete_response = delete_team(team_id, user2_token)
     
-    if not delete_response:
-        print("❌ Delete request failed - no response received")
+    print(f"🔍 delete_team returned: {delete_response}")
+    print(f"🔍 delete_response type: {type(delete_response)}")
+    
+    if delete_response is None:
+        print("❌ Delete request failed - response is None")
         return False
     
     print(f"🔍 Delete response status: {delete_response.status_code}")
