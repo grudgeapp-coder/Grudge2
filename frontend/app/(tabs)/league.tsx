@@ -1530,15 +1530,19 @@ export default function LeagueScreen() {
               </View>
             </View>
             <Text style={styles.seasonInfo}>
-              {activeSeason.doubles_per_match > 0 && activeSeason.singles_per_match > 0 
-                ? `${activeSeason.doubles_per_match} doubles + ${activeSeason.singles_per_match} singles per match`
-                : activeSeason.doubles_per_match > 0 
-                  ? `${activeSeason.doubles_per_match} doubles per match`
-                  : activeSeason.singles_per_match > 0
-                    ? `${activeSeason.singles_per_match} singles per match`
-                    : 'No games configured'}
-              {' '}| Games to {activeSeason.points_to_win}
-              {activeSeason.sets_to_win && activeSeason.sets_to_win > 1 
+              {activeSeason.scoring_type === 'head_to_head' 
+                ? 'Head-to-head scoring'
+                : activeSeason.doubles_per_match > 0 && activeSeason.singles_per_match > 0 
+                  ? `${activeSeason.doubles_per_match} doubles + ${activeSeason.singles_per_match} singles per match`
+                  : activeSeason.doubles_per_match > 0 
+                    ? `${activeSeason.doubles_per_match} doubles per match`
+                    : activeSeason.singles_per_match > 0
+                      ? `${activeSeason.singles_per_match} singles per match`
+                      : 'No games configured'}
+              {activeSeason.scoring_type === 'set_based' && activeSeason.points_to_win > 0
+                ? ` | Games to ${activeSeason.points_to_win}` 
+                : ''}
+              {activeSeason.scoring_type === 'set_based' && activeSeason.sets_to_win && activeSeason.sets_to_win > 1 
                 ? ` | Best of ${activeSeason.sets_to_win * 2 - 1} sets` 
                 : ''}
             </Text>
