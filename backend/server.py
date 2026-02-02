@@ -1140,6 +1140,51 @@ async def remove_team_member(team_id: str, member_user_id: str, request: Request
     
     return {"message": "Member removed"}
 
+@api_router.post("/teams/{team_id}/leave")
+async def leave_team(team_id: str, request: Request):
+    """Allow a user to leave a team they're a member of"""
+    user = await require_auth(request)
+    
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Check if user is a member
+    member = next((m for m in team.get("members", []) if m["user_id"] == user.user_id), None)
+    if not member:
+        raise HTTPException(status_code=400, detail="You are not a member of this team")
+    
+    # Check if user is the only admin
+    if member.get("is_admin"):
+        admins = [m for m in team.get("members", []) if m.get("is_admin")]
+        if len(admins) <= 1:
+            raise HTTPException(status_code=400, detail="Cannot leave team as the only admin. Please assign another admin first.")
+    
+    # Remove user from team
+    await db.teams.update_one(
+        {"team_id": team_id},
+        {"$pull": {"members": {"user_id": user.user_id}}}
+    )
+    
+    # Remove user from any match assignments for this team
+    await db.matches.update_many(
+        {"$or": [{"home_team_id": team_id}, {"away_team_id": team_id}]},
+        {"$pull": {
+            "home_assignments": {"user_id": user.user_id},
+            "away_assignments": {"user_id": user.user_id},
+            "home_availability": {"user_id": user.user_id},
+            "away_availability": {"user_id": user.user_id}
+        }}
+    )
+    
+    # Remove user from practice attendees for team practices
+    await db.practices.update_many(
+        {"team_id": team_id},
+        {"$pull": {"attendees": {"user_id": user.user_id}}}
+    )
+    
+    return {"message": f"You have left {team['name']}"}
+
 # ==================== PRACTICE ROUTES ====================
 
 @api_router.post("/teams/{team_id}/practices")
