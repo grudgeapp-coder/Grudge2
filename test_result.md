@@ -525,6 +525,18 @@ backend:
           agent: "testing"
           comment: "🎉 PUSH NOTIFICATION INFRASTRUCTURE TESTING COMPLETED SUCCESSFULLY! ✅ ALL 6 TESTS PASSED (100% SUCCESS RATE): (1) USER REGISTRATION - Alice Push and Bob Push registered successfully with JWT tokens (2) PUSH TOKEN REGISTRATION - POST /api/auth/update-push-token successfully stores ExponentPushToken[test123] for user (3) TEAM AND LEAGUE SETUP - Teams and league created, user2 added to team1 for notification testing (4) PRACTICE CREATION NOTIFICATION - Practice creation triggers practice_created notification with proper type and data (5) CHAT MESSAGE NOTIFICATION - League chat message triggers chat_message notification with proper type and data (6) NOTIFICATION SYSTEM VERIFICATION - Confirmed notify_user function creates both in-app notifications AND would send push notifications to devices with valid tokens. Push token storage and retrieval working correctly. Note: Actual Expo push service not tested (requires real device tokens) but infrastructure is fully functional."
 
+  - task: "Unread Chat Counts API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "🎉 UNREAD CHAT COUNTS FEATURE TESTING COMPLETED SUCCESSFULLY! ✅ ALL 7 TESTS PASSED (100% SUCCESS RATE): COMPREHENSIVE E2E WORKFLOW TESTED: (1) USER REGISTRATION - Alice Unread and Bob Unread registered successfully with JWT tokens (2) TEAM CREATION - Unread Test Team created successfully by Alice (3) TEAM JOIN WORKFLOW - Bob sent join request, Alice approved, Bob became team member with Player role (4) CHAT MESSAGE SENDING - Alice sent team chat message successfully (5) UNREAD COUNTS BEFORE READ - GET /api/chats/unread-counts correctly returned total_unread=1 and team chat count=1 for Bob (6) MARK CHAT AS READ - POST /api/chats/team/{team_id}/mark-read successfully marked chat as read for Bob (7) UNREAD COUNTS AFTER READ - GET /api/chats/unread-counts correctly returned total_unread=0 and team chat count=0 for Bob after marking as read. ENDPOINTS VERIFIED: GET /api/chats/unread-counts returns proper JSON with total_unread and counts per chat type, POST /api/chats/{chat_type}/{reference_id}/mark-read updates read timestamp correctly. Complete unread chat functionality working perfectly as designed."
+
 frontend:
   - task: "Splash Screen with Logo"
     implemented: true
