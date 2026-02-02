@@ -174,6 +174,65 @@ class PushNotificationTester:
         
         print("✅ User successfully added to team")
         return True
+    
+    async def add_team_to_league(self, admin_token: str, team_token: str, league_id: str, team_id: str):
+        """Add second team to league via join request and approval"""
+        print(f"🤝 Adding team {team_id} to league {league_id}")
+        
+        # Get league info to get invite code
+        response = await self.client.get(
+            f"{BACKEND_URL}/leagues/{league_id}",
+            headers={"Authorization": f"Bearer {admin_token}"}
+        )
+        
+        if response.status_code != 200:
+            print(f"❌ Failed to get league info: {response.status_code} - {response.text}")
+            return False
+        
+        league_data = response.json()
+        invite_code = league_data["invite_code"]
+        
+        # Team requests to join league
+        response = await self.client.post(
+            f"{BACKEND_URL}/leagues/join-request",
+            headers={"Authorization": f"Bearer {team_token}"},
+            json={"invite_code": invite_code, "team_id": team_id}
+        )
+        
+        if response.status_code != 200:
+            print(f"❌ League join request failed: {response.status_code} - {response.text}")
+            return False
+        
+        # Get pending requests
+        response = await self.client.get(
+            f"{BACKEND_URL}/leagues/{league_id}/join-requests",
+            headers={"Authorization": f"Bearer {admin_token}"}
+        )
+        
+        if response.status_code != 200:
+            print(f"❌ Failed to get join requests: {response.status_code} - {response.text}")
+            return False
+        
+        requests = response.json()
+        if not requests:
+            print("❌ No pending join requests found")
+            return False
+        
+        request_id = requests[0]["request_id"]
+        
+        # Approve the request
+        response = await self.client.post(
+            f"{BACKEND_URL}/leagues/{league_id}/join-requests/{request_id}/respond",
+            headers={"Authorization": f"Bearer {admin_token}"},
+            json={"action": "approve"}
+        )
+        
+        if response.status_code != 200:
+            print(f"❌ Failed to approve join request: {response.status_code} - {response.text}")
+            return False
+        
+        print("✅ Team successfully added to league")
+        return True
         """Add second team to league via join request and approval"""
         print(f"🤝 Adding team {team_id} to league {league_id}")
         
