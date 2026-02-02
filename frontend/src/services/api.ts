@@ -143,6 +143,11 @@ export const teamsAPI = {
     return response.data;
   },
   
+  leaveTeam: async (teamId: string) => {
+    const response = await api.post(`/teams/${teamId}/leave`);
+    return response.data;
+  },
+  
   getRoster: async (teamId: string) => {
     const response = await api.get(`/teams/${teamId}/roster`);
     return response.data;
