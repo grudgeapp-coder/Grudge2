@@ -47,7 +47,7 @@ class PushNotificationTester:
         """Update user's push token"""
         print(f"📱 Updating push token: {push_token}")
         
-        response = await self.client.put(
+        response = await self.client.post(
             f"{BACKEND_URL}/auth/update-push-token",
             headers={"Authorization": f"Bearer {token}"},
             json={"push_token": push_token}
