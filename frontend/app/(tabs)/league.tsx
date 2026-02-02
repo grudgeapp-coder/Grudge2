@@ -1523,6 +1523,15 @@ export default function LeagueScreen() {
               </View>
             </TouchableOpacity>
           )}
+          {isLeagueManager && (
+            <TouchableOpacity 
+              style={styles.deleteLeagueButton}
+              onPress={handleDeleteLeague}
+            >
+              <MaterialCommunityIcons name="delete-forever" size={20} color={COLORS.error} />
+              <Text style={styles.deleteLeagueButtonText}>Delete League</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Season Info */}
