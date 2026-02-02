@@ -212,6 +212,7 @@ export default function ChatScreen() {
     // Then fetch new data for the selected team using the current team_id and league_id
     if (selectedTeam?.team_id) {
       fetchConversationsForTeam(selectedTeam.team_id, selectedTeam.league_id);
+      fetchUnreadCounts();
     }
   }, [selectedTeam?.team_id, selectedTeam?.league_id, user?.user_id]); // Trigger on team_id, league_id, or user change
 
@@ -221,18 +222,41 @@ export default function ChatScreen() {
     
     try {
       let data;
+      let chatRef = '';
+      let type = chatType;
+      
       if (chatType === 'dm' && selectedDmUser) {
         data = await chatAPI.getDmChat(selectedDmUser.other_user_id);
+        // Extract reference ID from DM data
+        if (data?.reference_id) {
+          chatRef = data.reference_id;
+          type = 'dm';
+        }
       } else if (chatType === 'practice' && selectedPractice) {
         data = await chatAPI.getPracticeAttendeeChat(selectedPractice.practice_id);
+        chatRef = selectedPractice.practice_id;
+        type = 'practice';
       } else if (chatType === 'team') {
         data = await chatAPI.get('team', selectedTeam.team_id);
+        chatRef = selectedTeam.team_id;
+        type = 'team';
       } else if (chatType === 'league' && selectedLeague) {
         data = await chatAPI.get('league', selectedLeague.league_id);
+        chatRef = selectedLeague.league_id;
+        type = 'league';
       } else if (chatType === 'inter-team' && selectedInterTeam) {
         const ids = [selectedTeam.team_id, selectedInterTeam.team_id].sort();
-        data = await chatAPI.get('interteam', `interteam_${ids[0]}_${ids[1]}`);
+        const interteamRef = `interteam_${ids[0]}_${ids[1]}`;
+        data = await chatAPI.get('interteam', interteamRef);
+        chatRef = interteamRef;
+        type = 'interteam';
       }
+      
+      // Mark chat as read when opening
+      if (chatRef && type) {
+        markChatAsRead(type, chatRef);
+      }
+      
       setChat(data || { chat_id: '', chat_type: chatType, reference_id: '', messages: [], team_ids: [] });
     } catch (error: any) {
       if (error.response?.status === 404) {
@@ -241,7 +265,7 @@ export default function ChatScreen() {
         console.error('Failed to fetch chat:', error);
       }
     }
-  }, [selectedTeam, mode, chatType, selectedDmUser, selectedPractice, selectedLeague, selectedInterTeam]);
+  }, [selectedTeam, mode, chatType, selectedDmUser, selectedPractice, selectedLeague, selectedInterTeam, markChatAsRead]);
 
   useEffect(() => {
     if (mode === 'chat') {
