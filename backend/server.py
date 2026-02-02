@@ -2333,6 +2333,49 @@ async def get_league_managers(league_id: str, request: Request):
     
     return managers
 
+@api_router.delete("/leagues/{league_id}")
+async def delete_league(league_id: str, request: Request):
+    """Permanently delete a league and all associated data (manager only)"""
+    user = await require_auth(request)
+    
+    league = await db.leagues.find_one({"league_id": league_id}, {"_id": 0})
+    if not league:
+        raise HTTPException(status_code=404, detail="League not found")
+    
+    # Only managers can delete leagues
+    if user.user_id not in league.get("manager_user_ids", []):
+        raise HTTPException(status_code=403, detail="Only league managers can delete the league")
+    
+    # Delete all seasons associated with this league
+    await db.seasons.delete_many({"league_id": league_id})
+    
+    # Delete all matches associated with this league
+    await db.matches.delete_many({"league_id": league_id})
+    
+    # Delete all chats associated with this league
+    await db.chats.delete_many({"chat_type": "league", "reference_id": league_id})
+    await db.chat_messages.delete_many({"chat_type": "league", "reference_id": league_id})
+    
+    # Delete all saved venues for this league
+    await db.venues.delete_many({"league_id": league_id})
+    
+    # Delete league join requests
+    await db.league_join_requests.delete_many({"league_id": league_id})
+    
+    # Remove league_id from teams
+    await db.teams.update_many(
+        {"league_id": league_id},
+        {"$set": {"league_id": None}}
+    )
+    
+    # Delete notifications related to this league
+    await db.notifications.delete_many({"data.league_id": league_id})
+    
+    # Finally delete the league
+    await db.leagues.delete_one({"league_id": league_id})
+    
+    return {"message": f"League '{league['name']}' has been permanently deleted"}
+
 @api_router.post("/leagues/{league_id}/seasons/{season_id}/archive")
 async def archive_season(league_id: str, season_id: str, request: Request):
     """Archive a season (keeps data, marks as completed)"""
