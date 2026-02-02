@@ -3280,7 +3280,7 @@ async def confirm_match_score(match_id: str, request: Request):
             team = await db.teams.find_one({"team_id": league_team["team_id"]}, {"_id": 0})
             if team:
                 for member in team.get("members", []):
-                    await create_notification(
+                    await notify_user(
                         member["user_id"],
                         "match_result",
                         "League Match Result",
