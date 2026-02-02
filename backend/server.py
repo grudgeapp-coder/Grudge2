@@ -680,6 +680,59 @@ async def logout(request: Request, response: Response):
     response.delete_cookie("session_token")
     return {"message": "Logged out"}
 
+@api_router.delete("/auth/account")
+async def delete_account(request: Request, response: Response):
+    """Permanently delete a user account and all associated data"""
+    user = await require_auth(request)
+    
+    user_id = user.user_id
+    
+    # Remove user from all teams
+    await db.teams.update_many(
+        {"members.user_id": user_id},
+        {"$pull": {"members": {"user_id": user_id}}}
+    )
+    
+    # Remove user from match assignments
+    await db.matches.update_many(
+        {"home_assignments.user_id": user_id},
+        {"$pull": {"home_assignments": {"user_id": user_id}}}
+    )
+    await db.matches.update_many(
+        {"away_assignments.user_id": user_id},
+        {"$pull": {"away_assignments": {"user_id": user_id}}}
+    )
+    
+    # Remove user from practice attendees
+    await db.practices.update_many(
+        {"attendees.user_id": user_id},
+        {"$pull": {"attendees": {"user_id": user_id}}}
+    )
+    
+    # Remove user as league manager
+    await db.leagues.update_many(
+        {"manager_user_ids": user_id},
+        {"$pull": {"manager_user_ids": user_id}}
+    )
+    
+    # Delete user's notifications
+    await db.notifications.delete_many({"user_id": user_id})
+    
+    # Delete user's DM chats
+    await db.chats.delete_many({
+        "chat_type": "dm",
+        "participants": user_id
+    })
+    
+    # Delete user sessions
+    await db.user_sessions.delete_many({"user_id": user_id})
+    
+    # Finally, delete the user account
+    await db.users.delete_one({"user_id": user_id})
+    
+    response.delete_cookie("session_token")
+    return {"message": "Account deleted successfully"}
+
 @api_router.post("/auth/update-push-token")
 async def update_push_token(request: Request):
     user = await require_auth(request)
