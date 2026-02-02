@@ -147,6 +147,12 @@ export const teamsAPI = {
     const response = await api.get(`/teams/${teamId}/roster`);
     return response.data;
   },
+  
+  getMatchHistory: async (teamId: string, seasonId?: string) => {
+    const params = seasonId ? `?season_id=${seasonId}` : '';
+    const response = await api.get(`/teams/${teamId}/match-history${params}`);
+    return response.data;
+  },
 };
 
 // Practices API
