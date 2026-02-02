@@ -1476,6 +1476,15 @@ async def send_direct_message(other_user_id: str, request: Request):
         {"$push": {"messages": message}}
     )
     
+    # Also store in chat_messages collection for efficient unread counting
+    message_doc = {
+        **message,
+        "chat_type": "dm",
+        "reference_id": reference_id,
+        "timestamp": message["created_at"]
+    }
+    await db.chat_messages.insert_one(message_doc)
+    
     # Notify the other user
     await create_notification(
         other_user_id,
