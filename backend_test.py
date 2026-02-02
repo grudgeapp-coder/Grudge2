@@ -320,6 +320,8 @@ class DeleteAccountTester:
         except Exception as e:
             await self.log_result("Match Availability/Assignment Removal Verification", False, f"Exception: {str(e)}")
             return False
+    
+    async def verify_user_account_deleted(self, deleted_user_token: str):
         """Verify user account no longer exists by trying to access profile"""
         try:
             headers = {"Authorization": f"Bearer {deleted_user_token}"}
