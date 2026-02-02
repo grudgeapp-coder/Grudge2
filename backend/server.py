@@ -1946,6 +1946,15 @@ async def send_chat_message(chat_type: str, reference_id: str, request: Request)
         {"$push": {"messages": message}}
     )
     
+    # Also store in chat_messages collection for efficient unread counting
+    message_doc = {
+        **message,
+        "chat_type": chat_type,
+        "reference_id": reference_id,
+        "timestamp": message["created_at"]
+    }
+    await db.chat_messages.insert_one(message_doc)
+    
     # Notify relevant users
     if chat_type == "team":
         team = await db.teams.find_one({"team_id": reference_id}, {"_id": 0})
