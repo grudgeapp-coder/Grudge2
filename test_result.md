@@ -510,6 +510,21 @@ backend:
           agent: "testing"
           comment: "🎉 MATCH RESULTS VIEWER ENDPOINT TESTING COMPLETED SUCCESSFULLY! ✅ ALL 43 TESTS PASSED (100% SUCCESS RATE): COMPREHENSIVE E2E WORKFLOW TESTED: (1) User Registration - Alice and Bob registered with DUPR ratings (2) Team Creation - Team Alpha and Team Beta created successfully (3) League Setup - League created with Team Alpha, Team Beta joined after approval (4) Season Creation - Round-robin season created with 1 match (5) Match Score Submission - Complete match scores submitted with 3 games (2 doubles, 1 singles) including final scores and winner (6) Score Confirmation - Opposing team confirmed match scores (7) MATCH RESULTS ENDPOINT VALIDATION: GET /api/matches/{match_id}/result returns all required fields: match_id, home/away team IDs and names, final scores (2-1), winner team ID, score confirmation status, games array with enriched player data, season name, sets_to_win, points_to_win. PLAYER NAME ENRICHMENT VERIFIED: Games include complete player information with user_id, name, picture, and DUPR rating from team roster data. All data accuracy verified including correct final scores, winner determination, and game-by-game breakdown. Response format matches expected JSON structure perfectly."
 
+  - task: "Push Notification Infrastructure API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Push notification infrastructure implemented with POST /api/auth/update-push-token endpoint and notify_user function that creates both in-app notifications and sends push notifications via Expo"
+        - working: true
+          agent: "testing"
+          comment: "🎉 PUSH NOTIFICATION INFRASTRUCTURE TESTING COMPLETED SUCCESSFULLY! ✅ ALL 6 TESTS PASSED (100% SUCCESS RATE): (1) USER REGISTRATION - Alice Push and Bob Push registered successfully with JWT tokens (2) PUSH TOKEN REGISTRATION - POST /api/auth/update-push-token successfully stores ExponentPushToken[test123] for user (3) TEAM AND LEAGUE SETUP - Teams and league created, user2 added to team1 for notification testing (4) PRACTICE CREATION NOTIFICATION - Practice creation triggers practice_created notification with proper type and data (5) CHAT MESSAGE NOTIFICATION - League chat message triggers chat_message notification with proper type and data (6) NOTIFICATION SYSTEM VERIFICATION - Confirmed notify_user function creates both in-app notifications AND would send push notifications to devices with valid tokens. Push token storage and retrieval working correctly. Note: Actual Expo push service not tested (requires real device tokens) but infrastructure is fully functional."
+
 frontend:
   - task: "Splash Screen with Logo"
     implemented: true
