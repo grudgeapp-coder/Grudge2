@@ -149,10 +149,10 @@ class GrudgeAPITester:
         self.log(f"✅ Season {season_name} created successfully")
         return season_data
         
-    def get_season_matches(self, league_id: str, season_id: str, user_token: str) -> list:
+    def get_season_matches(self, season_id: str, user_token: str) -> list:
         """Get matches for a season"""
         headers = {"Authorization": f"Bearer {user_token}"}
-        response = self.session.get(f"{BACKEND_URL}/leagues/{league_id}/seasons/{season_id}/matches", 
+        response = self.session.get(f"{BACKEND_URL}/seasons/{season_id}/matches", 
                                   headers=headers)
         
         if response.status_code != 200:
