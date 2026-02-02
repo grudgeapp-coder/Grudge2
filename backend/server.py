@@ -2924,9 +2924,9 @@ async def update_match_schedule(match_id: str, request: Request):
         for team in [home_team, away_team]:
             if team:
                 for member in team.get("members", []):
-                    await create_notification(
+                    await notify_user(
                         member["user_id"],
-                        "match_assignment",
+                        "match_scheduled",
                         "Match Scheduled",
                         f"{match_info} on {date_info} {time_info}. Please update your availability.",
                         {"match_id": match_id, "action": "set_availability"}
