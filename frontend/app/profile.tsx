@@ -528,6 +528,19 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.error,
   },
+  deleteAccountButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    marginTop: 16,
+    gap: 6,
+  },
+  deleteAccountText: {
+    fontSize: 14,
+    color: COLORS.textMuted,
+    textDecorationLine: 'underline',
+  },
   // Skill Level Picker Styles
   skillLevelSection: {
     marginTop: 8,
