@@ -741,6 +741,30 @@ test_plan:
           agent: "testing"
           comment: "🎉 DELETE ACCOUNT E2E TEST COMPLETED SUCCESSFULLY! ✅ ALL 18 TESTS PASSED (100% SUCCESS RATE): COMPREHENSIVE E2E WORKFLOW TESTED: (1) User Registration - User ToDelete registered successfully with JWT token (2) Team Creation - Delete Test Team created successfully by user (3) League Creation - Delete Test League created with team participation (4) Practice Creation - Practice created with location and RSVP functionality (5) Admin User Setup - Second user and team created for verification purposes (6) Season Creation - Season created with 2 teams generating matches (7) Match Availability - User set availability for generated match (8) Practice RSVP - User RSVP'd as 'going' to practice (9) Team Join Workflow - Admin user joined original team for verification. DELETE ACCOUNT EXECUTION: (10) Account Deletion - DELETE /api/auth/account successfully executed. COMPLETE DATA CLEANUP VERIFICATION: (11) User Account Deletion - User account completely removed (401 Unauthorized on profile access) (12) Team Member Removal - User successfully removed from all team member lists (13) Practice Attendee Removal - User successfully removed from all practice attendee lists (14) Match Availability/Assignment Removal - User successfully removed from match availability and assignment lists (15) Notification Cleanup - All user-related notifications properly deleted. COMPREHENSIVE VALIDATION: All backend cleanup operations working perfectly. User data completely purged from: users collection, team memberships, match assignments/availability, practice attendees, notifications, user_sessions. Complete account deletion workflow functioning as designed with 100% data integrity."
 
+  - task: "Leave Team Feature"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "🎉 LEAVE TEAM FEATURE TESTING COMPLETED SUCCESSFULLY! ✅ ALL 8 TESTS PASSED (100% SUCCESS RATE): COMPREHENSIVE E2E WORKFLOW TESTED: (1) User Registration - Two test users registered successfully with JWT tokens (2) Team Creation - Team created with invite code by User1 (admin) (3) Team Join Workflow - User2 sent join request, User1 approved, User2 became team member (4) Team Membership Verification - User2 successfully added to team members list (5) LEAVE TEAM FUNCTIONALITY: User2 successfully left team via POST /api/teams/{team_id}/leave endpoint (6) Leave Team Verification - User2 correctly removed from team members list after leaving (7) ADMIN PROTECTION: User1 (only admin) correctly prevented from leaving team with 400 error 'Cannot leave team as the only admin' (8) Security validation - Only admin protection working as designed. ENDPOINT VALIDATION: POST /api/teams/{team_id}/leave working perfectly with proper authentication, member validation, and admin protection. Complete leave team workflow functioning correctly with data integrity maintained."
+
+  - task: "Delete League Feature"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "🎉 DELETE LEAGUE FEATURE TESTING COMPLETED SUCCESSFULLY! ✅ ALL 8 TESTS PASSED (100% SUCCESS RATE): COMPREHENSIVE E2E WORKFLOW TESTED: (1) User Registration - Manager and member users registered successfully with JWT tokens (2) Team Creation - Both users created their respective teams (3) League Creation - Manager created league successfully with team_id parameter (4) AUTHORIZATION TESTING: Non-manager user correctly blocked from deleting league with 403 error 'Only league managers can delete the league' (5) League Persistence - League correctly remains after failed non-manager delete attempt (6) MANAGER DELETE FUNCTIONALITY: League manager successfully deleted league via DELETE /api/leagues/{league_id} endpoint (7) Delete Verification - League completely removed and no longer accessible after deletion (8) Complete data cleanup - All associated league data properly removed. ENDPOINT VALIDATION: DELETE /api/leagues/{league_id} working perfectly with proper manager authentication, authorization checks, and complete data cleanup. Security and data integrity maintained throughout deletion process."
+
 agent_communication:
     - agent: "main"
       message: "BUGS FIXED: (1) CHAT INTER-TEAM FILTERING - Now only shows teams that are in the same league as the user's team. Previously showed all leagues and their teams. (2) PRACTICE CREATION VALIDATION - Changed to only require venue/location name. Address for maps, location notes, and max participants are now optional."
