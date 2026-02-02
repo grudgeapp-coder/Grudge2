@@ -188,6 +188,34 @@ export default function RosterScreen() {
     );
   };
 
+  const handleLeaveTeam = async () => {
+    if (!selectedTeam) return;
+    
+    Alert.alert(
+      'Leave Team',
+      `Are you sure you want to leave "${selectedTeam.name}"? This action cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Leave Team',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setLoading(true);
+              await teamsAPI.leaveTeam(selectedTeam.team_id);
+              await refreshTeams();
+              Alert.alert('Success', 'You have left the team');
+            } catch (error: any) {
+              Alert.alert('Error', error.response?.data?.detail || 'Failed to leave team');
+            } finally {
+              setLoading(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const handleShareInvite = async () => {
     if (!selectedTeam) return;
     
