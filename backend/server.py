@@ -1180,9 +1180,9 @@ async def create_practice(team_id: str, practice_data: PracticeCreate, request: 
                 if team_doc:
                     for member in team_doc.get("members", []):
                         if member["user_id"] != user.user_id:
-                            await create_notification(
+                            await notify_user(
                                 member["user_id"],
-                                "practice",
+                                "practice_created",
                                 "League-Wide Practice Scheduled",
                                 f"League practice/scrimmage on {practice_data.date} at {practice_data.time}. Set your availability!",
                                 {"team_id": team_id, "practice_id": practice_id, "league_id": practice_data.league_id, "is_league_wide": True}
@@ -1191,9 +1191,9 @@ async def create_practice(team_id: str, practice_data: PracticeCreate, request: 
         # Team practice - notify team members only
         for member in team.get("members", []):
             if member["user_id"] != user.user_id:
-                await create_notification(
+                await notify_user(
                     member["user_id"],
-                    "practice",
+                    "practice_created",
                     "New Practice Scheduled",
                     f"Practice on {practice_data.date} at {practice_data.time}",
                     {"team_id": team_id, "practice_id": practice_id}
