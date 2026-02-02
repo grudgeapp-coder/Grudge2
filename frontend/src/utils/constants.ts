@@ -47,6 +47,33 @@ export const COLORS = {
   tabInactive: '#6B8299',
 };
 
+// Helper to safely extract error message from API responses
+export const getErrorMessage = (error: any, fallback: string = 'An error occurred'): string => {
+  const detail = error?.response?.data?.detail;
+  
+  if (!detail) {
+    return error?.message || fallback;
+  }
+  
+  if (typeof detail === 'string') {
+    return detail;
+  }
+  
+  if (Array.isArray(detail)) {
+    // Pydantic validation errors array
+    return detail
+      .map((e: any) => e.msg || e.message || 'Validation error')
+      .join(', ');
+  }
+  
+  if (typeof detail === 'object') {
+    // Single error object
+    return detail.msg || detail.message || fallback;
+  }
+  
+  return fallback;
+};
+
 export const ROLE_BADGES: Record<string, { icon: string; color: string }> = {
   Captain: { icon: 'star', color: '#FFD700' },
   'Co-Captain': { icon: 'star-half-full', color: '#C0C0C0' },
