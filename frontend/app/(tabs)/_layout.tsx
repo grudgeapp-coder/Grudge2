@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Tabs, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { View, StyleSheet, Platform, TouchableOpacity, Image, Text } from 'react-native';
@@ -7,6 +7,7 @@ import { COLORS } from '../../src/utils/constants';
 import TeamSelector from '../../src/components/TeamSelector';
 import NotificationBell from '../../src/components/NotificationBell';
 import { useAuth } from '../../src/contexts/AuthContext';
+import { chatAPI } from '../../src/services/api';
 
 function ProfileAvatar() {
   const router = useRouter();
@@ -38,6 +39,35 @@ function ProfileAvatar() {
       )}
     </TouchableOpacity>
   );
+}
+
+// Hook to get total unread chat count
+function useUnreadChatCount() {
+  const { user, isAuthenticated } = useAuth();
+  const [totalUnread, setTotalUnread] = useState(0);
+
+  const fetchUnreadCount = useCallback(async () => {
+    if (!user || !isAuthenticated) {
+      setTotalUnread(0);
+      return;
+    }
+    
+    try {
+      const data = await chatAPI.getUnreadCounts();
+      setTotalUnread(data.total_unread || 0);
+    } catch (error) {
+      // Silently fail - don't log auth errors during initial load
+    }
+  }, [user, isAuthenticated]);
+
+  useEffect(() => {
+    fetchUnreadCount();
+    // Poll every 30 seconds
+    const interval = setInterval(fetchUnreadCount, 30000);
+    return () => clearInterval(interval);
+  }, [fetchUnreadCount]);
+
+  return totalUnread;
 }
 
 export default function TabsLayout() {
