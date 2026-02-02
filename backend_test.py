@@ -337,7 +337,7 @@ class GrudgeAPITester:
             
             # Step 4: Bob's team joins league
             self.log("\nSTEP 4: Bob's team joining league")
-            if not self.join_league(league["invite_code"], bob["session_token"]):
+            if not self.join_league(league["invite_code"], bob_team["team_id"], bob["session_token"]):
                 return False
                 
             # Get and approve join request
