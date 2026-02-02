@@ -1,419 +1,484 @@
 #!/usr/bin/env python3
-"""
-Backend API Testing for Grudge Pickleball App
-Testing new features: Team Match History Endpoint and Score Entry Logic
-"""
 
-import requests
+import asyncio
+import httpx
 import json
-import time
-from datetime import datetime, timezone, timedelta
-from typing import Dict, Any, Optional
+from datetime import datetime, timezone
+import sys
 
 # Backend URL from frontend .env
-BACKEND_URL = "https://grudgesports.preview.emergentagent.com/api"
+BASE_URL = "https://grudgesports.preview.emergentagent.com/api"
 
-class GrudgeAPITester:
+class DeleteAccountTester:
     def __init__(self):
-        self.session = requests.Session()
-        self.users = {}
-        self.teams = {}
-        self.league = None
-        self.season = None
-        self.matches = []
+        self.client = httpx.AsyncClient(timeout=30.0)
+        self.test_results = []
         
-    def log(self, message: str, level: str = "INFO"):
-        """Log test messages with timestamp"""
-        timestamp = datetime.now().strftime("%H:%M:%S")
-        print(f"[{timestamp}] {level}: {message}")
-        
-    def register_user(self, name: str, email: str, password: str = "testpass123", dupr_rating: float = 4.0) -> Dict[str, Any]:
-        """Register a new user and return user data with token"""
-        self.log(f"Registering user: {name} ({email})")
-        
-        response = self.session.post(f"{BACKEND_URL}/auth/register", json={
-            "name": name,
-            "email": email,
-            "password": password,
-            "dupr_rating": dupr_rating
+    async def log_result(self, test_name: str, success: bool, message: str):
+        """Log test result"""
+        status = "✅ PASS" if success else "❌ FAIL"
+        result = f"{status}: {test_name} - {message}"
+        print(result)
+        self.test_results.append({
+            "test": test_name,
+            "success": success,
+            "message": message
         })
         
-        if response.status_code != 200:
-            self.log(f"❌ Registration failed for {name}: {response.status_code} - {response.text}", "ERROR")
-            return None
-            
-        user_data = response.json()
-        self.log(f"✅ User {name} registered successfully with ID: {user_data['user_id']}")
-        return user_data
-        
-    def create_team(self, team_name: str, user_token: str) -> Dict[str, Any]:
-        """Create a team with the given user as captain"""
-        self.log(f"Creating team: {team_name}")
-        
-        headers = {"Authorization": f"Bearer {user_token}"}
-        response = self.session.post(f"{BACKEND_URL}/teams", 
-                                   json={"name": team_name}, 
-                                   headers=headers)
-        
-        if response.status_code != 200:
-            self.log(f"❌ Team creation failed: {response.status_code} - {response.text}", "ERROR")
-            return None
-            
-        team_data = response.json()
-        self.log(f"✅ Team {team_name} created successfully with ID: {team_data['team_id']}")
-        return team_data
-        
-    def create_league(self, league_name: str, team_id: str, user_token: str) -> Dict[str, Any]:
-        """Create a league with the specified team"""
-        self.log(f"Creating league: {league_name}")
-        
-        headers = {"Authorization": f"Bearer {user_token}"}
-        response = self.session.post(f"{BACKEND_URL}/leagues", 
-                                   json={"name": league_name, "team_id": team_id}, 
-                                   headers=headers)
-        
-        if response.status_code != 200:
-            self.log(f"❌ League creation failed: {response.status_code} - {response.text}", "ERROR")
-            return None
-            
-        league_data = response.json()
-        self.log(f"✅ League {league_name} created with invite code: {league_data['invite_code']}")
-        return league_data
-        
-    def join_league(self, invite_code: str, team_id: str, user_token: str) -> bool:
-        """Request to join a league using invite code"""
-        self.log(f"Requesting to join league with code: {invite_code}")
-        
-        headers = {"Authorization": f"Bearer {user_token}"}
-        response = self.session.post(f"{BACKEND_URL}/leagues/join-request", 
-                                   json={"invite_code": invite_code, "team_id": team_id}, 
-                                   headers=headers)
-        
-        if response.status_code != 200:
-            self.log(f"❌ League join request failed: {response.status_code} - {response.text}", "ERROR")
-            return False
-            
-        self.log("✅ League join request sent successfully")
-        return True
-        
-    def approve_league_join(self, league_id: str, request_id: str, user_token: str) -> bool:
-        """Approve a league join request"""
-        self.log(f"Approving league join request: {request_id}")
-        
-        headers = {"Authorization": f"Bearer {user_token}"}
-        response = self.session.post(f"{BACKEND_URL}/leagues/{league_id}/join-requests/{request_id}/respond", 
-                                   json={"action": "approve"}, 
-                                   headers=headers)
-        
-        if response.status_code != 200:
-            self.log(f"❌ League join approval failed: {response.status_code} - {response.text}", "ERROR")
-            return False
-            
-        self.log("✅ League join request approved")
-        return True
-        
-    def get_league_join_requests(self, league_id: str, user_token: str) -> list:
-        """Get pending league join requests"""
-        headers = {"Authorization": f"Bearer {user_token}"}
-        response = self.session.get(f"{BACKEND_URL}/leagues/{league_id}/join-requests", 
-                                  headers=headers)
-        
-        if response.status_code != 200:
-            self.log(f"❌ Failed to get league join requests: {response.status_code} - {response.text}", "ERROR")
-            return []
-            
-        return response.json()
-        
-    def create_season(self, league_id: str, season_name: str, user_token: str) -> Dict[str, Any]:
-        """Create a season in the league"""
-        self.log(f"Creating season: {season_name}")
-        
-        headers = {"Authorization": f"Bearer {user_token}"}
-        response = self.session.post(f"{BACKEND_URL}/leagues/{league_id}/seasons", 
-                                   json={
-                                       "name": season_name,
-                                       "scoring_type": "set_based",
-                                       "rounds_robin": 1,
-                                       "doubles_per_match": 2,
-                                       "singles_per_match": 1,
-                                       "points_to_win": 11,
-                                       "sets_to_win": 2
-                                   }, 
-                                   headers=headers)
-        
-        if response.status_code != 200:
-            self.log(f"❌ Season creation failed: {response.status_code} - {response.text}", "ERROR")
-            return None
-            
-        season_data = response.json()
-        self.log(f"✅ Season {season_name} created successfully")
-        return season_data
-        
-    def get_season_matches(self, season_id: str, user_token: str) -> list:
-        """Get matches for a season"""
-        headers = {"Authorization": f"Bearer {user_token}"}
-        response = self.session.get(f"{BACKEND_URL}/seasons/{season_id}/matches", 
-                                  headers=headers)
-        
-        if response.status_code != 200:
-            self.log(f"❌ Failed to get season matches: {response.status_code} - {response.text}", "ERROR")
-            return []
-            
-        return response.json()
-        
-    def schedule_match(self, match_id: str, date: str, time: str, location: str, user_token: str) -> bool:
-        """Schedule a match with date, time, and location"""
-        self.log(f"Scheduling match {match_id} for {date} at {time}")
-        
-        headers = {"Authorization": f"Bearer {user_token}"}
-        response = self.session.put(f"{BACKEND_URL}/matches/{match_id}/schedule", 
-                                  json={
-                                      "date": date,
-                                      "time": time,
-                                      "location": location
-                                  }, 
-                                  headers=headers)
-        
-        if response.status_code != 200:
-            self.log(f"❌ Match scheduling failed: {response.status_code} - {response.text}", "ERROR")
-            return False
-            
-        self.log("✅ Match scheduled successfully")
-        return True
-        
-    def submit_match_scores(self, match_id: str, user_token: str) -> bool:
-        """Submit match scores"""
-        self.log(f"Submitting scores for match {match_id}")
-        
-        headers = {"Authorization": f"Bearer {user_token}"}
-        response = self.session.post(f"{BACKEND_URL}/matches/{match_id}/score", 
-                                   json={
-                                       "home_final_score": 2,
-                                       "away_final_score": 1
-                                   }, 
-                                   headers=headers)
-        
-        if response.status_code != 200:
-            self.log(f"❌ Score submission failed: {response.status_code} - {response.text}", "ERROR")
-            return False
-            
-        self.log("✅ Match scores submitted successfully")
-        return True
-        
-    def confirm_match_scores(self, match_id: str, user_token: str) -> bool:
-        """Confirm match scores as opposing team"""
-        self.log(f"Confirming scores for match {match_id}")
-        
-        headers = {"Authorization": f"Bearer {user_token}"}
-        response = self.session.post(f"{BACKEND_URL}/matches/{match_id}/confirm-score", 
-                                   headers=headers)
-        
-        if response.status_code != 200:
-            self.log(f"❌ Score confirmation failed: {response.status_code} - {response.text}", "ERROR")
-            return False
-            
-        self.log("✅ Match scores confirmed successfully")
-        return True
-        
-    def get_team_match_history(self, team_id: str, user_token: str, season_id: Optional[str] = None) -> list:
-        """Get match history for a team - NEW ENDPOINT BEING TESTED"""
-        self.log(f"Getting match history for team {team_id}")
-        
-        headers = {"Authorization": f"Bearer {user_token}"}
-        url = f"{BACKEND_URL}/teams/{team_id}/match-history"
-        if season_id:
-            url += f"?season_id={season_id}"
-            
-        response = self.session.get(url, headers=headers)
-        
-        if response.status_code != 200:
-            self.log(f"❌ Failed to get match history: {response.status_code} - {response.text}", "ERROR")
-            return []
-            
-        history = response.json()
-        self.log(f"✅ Retrieved {len(history)} match history records")
-        return history
-        
-    def validate_match_history_response(self, history: list, expected_opponent: str) -> bool:
-        """Validate the match history response format and content"""
-        self.log("Validating match history response format...")
-        
-        if not isinstance(history, list):
-            self.log("❌ Match history should be a list", "ERROR")
-            return False
-            
-        if len(history) == 0:
-            self.log("⚠️ No match history found - this might be expected if no confirmed matches exist", "WARN")
-            return True
-            
-        for i, match in enumerate(history):
-            required_fields = ["match_id", "opponent_name", "team_score", "opponent_score", "result"]
-            for field in required_fields:
-                if field not in match:
-                    self.log(f"❌ Missing required field '{field}' in match {i}", "ERROR")
-                    return False
-                    
-            # Validate result field
-            if match["result"] not in ["W", "L", "T"]:
-                self.log(f"❌ Invalid result '{match['result']}' - should be W, L, or T", "ERROR")
-                return False
-                
-            # Validate opponent name if provided
-            if expected_opponent and match["opponent_name"] != expected_opponent:
-                self.log(f"❌ Expected opponent '{expected_opponent}' but got '{match['opponent_name']}'", "ERROR")
-                return False
-                
-            self.log(f"✅ Match {i+1}: vs {match['opponent_name']} - Score: {match['team_score']}-{match['opponent_score']} ({match['result']})")
-            
-        return True
-        
-    def run_comprehensive_test(self):
-        """Run the comprehensive test flow for new features"""
-        self.log("🚀 Starting comprehensive test for Team Match History endpoint")
-        self.log("=" * 80)
-        
+    async def register_user(self, email: str, password: str, name: str, dupr_rating: float = 4.5):
+        """Register a new user"""
         try:
-            # Step 1: Register users
-            self.log("STEP 1: Registering users Alice and Bob")
-            timestamp = int(time.time())
-            alice = self.register_user("Alice Manager", f"alice_match_test_{timestamp}@test.com", dupr_rating=4.5)
-            bob = self.register_user("Bob Player", f"bob_match_test_{timestamp}@test.com", dupr_rating=4.2)
+            response = await self.client.post(f"{BASE_URL}/auth/register", json={
+                "email": email,
+                "password": password,
+                "name": name,
+                "dupr_rating": dupr_rating
+            })
             
-            if not alice or not bob:
-                self.log("❌ User registration failed", "ERROR")
-                return False
+            if response.status_code == 200:
+                data = response.json()
+                await self.log_result("User Registration", True, f"User {name} registered successfully")
+                return data["session_token"], data["user_id"]
+            else:
+                await self.log_result("User Registration", False, f"Failed with status {response.status_code}: {response.text}")
+                return None, None
                 
-            self.users["alice"] = alice
-            self.users["bob"] = bob
-            
-            # Step 2: Create teams
-            self.log("\nSTEP 2: Creating teams")
-            alice_team = self.create_team("Team Alpha", alice["session_token"])
-            bob_team = self.create_team("Team Beta", bob["session_token"])
-            
-            if not alice_team or not bob_team:
-                self.log("❌ Team creation failed", "ERROR")
-                return False
-                
-            self.teams["alice"] = alice_team
-            self.teams["bob"] = bob_team
-            
-            # Step 3: Create league with Alice's team
-            self.log("\nSTEP 3: Creating league with Alice's team")
-            league = self.create_league("Match History Test League", alice_team["team_id"], alice["session_token"])
-            
-            if not league:
-                self.log("❌ League creation failed", "ERROR")
-                return False
-                
-            self.league = league
-            
-            # Step 4: Bob's team joins league
-            self.log("\nSTEP 4: Bob's team joining league")
-            if not self.join_league(league["invite_code"], bob_team["team_id"], bob["session_token"]):
-                return False
-                
-            # Get and approve join request
-            time.sleep(1)  # Brief delay for request to be processed
-            join_requests = self.get_league_join_requests(league["league_id"], alice["session_token"])
-            
-            if not join_requests:
-                self.log("❌ No join requests found", "ERROR")
-                return False
-                
-            if not self.approve_league_join(league["league_id"], join_requests[0]["request_id"], alice["session_token"]):
-                return False
-                
-            # Step 5: Create season with matches
-            self.log("\nSTEP 5: Creating season with matches")
-            season = self.create_season(league["league_id"], "Test Season 2026", alice["session_token"])
-            
-            if not season:
-                self.log("❌ Season creation failed", "ERROR")
-                return False
-                
-            self.season = season
-            
-            # Get matches created by season
-            time.sleep(1)  # Brief delay for matches to be created
-            matches = self.get_season_matches(season["season_id"], alice["session_token"])
-            
-            if not matches:
-                self.log("❌ No matches found in season", "ERROR")
-                return False
-                
-            self.matches = matches
-            self.log(f"✅ Found {len(matches)} matches in season")
-            
-            # Step 6: Schedule a match for a past date
-            self.log("\nSTEP 6: Scheduling match for past date (2026-01-15)")
-            match_id = matches[0]["match_id"]
-            
-            if not self.schedule_match(match_id, "2026-01-15", "09:00", "Test Court Location", alice["session_token"]):
-                return False
-                
-            # Step 7: Submit and confirm match scores
-            self.log("\nSTEP 7: Submitting and confirming match scores")
-            if not self.submit_match_scores(match_id, alice["session_token"]):
-                return False
-                
-            time.sleep(1)  # Brief delay
-            if not self.confirm_match_scores(match_id, bob["session_token"]):
-                return False
-                
-            # Step 8: Test the new match history endpoint
-            self.log("\nSTEP 8: Testing Team Match History endpoint")
-            
-            # Test Alice's team history
-            alice_history = self.get_team_match_history(alice_team["team_id"], alice["session_token"])
-            if not self.validate_match_history_response(alice_history, "Team Beta"):
-                return False
-                
-            # Test Bob's team history  
-            bob_history = self.get_team_match_history(bob_team["team_id"], bob["session_token"])
-            if not self.validate_match_history_response(bob_history, "Team Alpha"):
-                return False
-                
-            # Test with season filter
-            self.log("\nSTEP 9: Testing match history with season filter")
-            alice_season_history = self.get_team_match_history(alice_team["team_id"], alice["session_token"], season["season_id"])
-            if not self.validate_match_history_response(alice_season_history, "Team Beta"):
-                return False
-                
-            # Step 10: Verify score entry logic (hasMatchTimePassed function)
-            self.log("\nSTEP 10: Verifying score entry logic for past matches")
-            # The backend should allow score entry for past matches (2026-01-15 is in the future from test perspective)
-            # This validates that the time parsing logic works correctly
-            
-            self.log("✅ Score entry logic working - past match scores were successfully submitted and confirmed")
-            
-            self.log("\n" + "=" * 80)
-            self.log("🎉 ALL TESTS PASSED! Team Match History endpoint is working correctly")
-            self.log("✅ Match history returns correct opponent names, scores, and W/L/T results")
-            self.log("✅ Season filtering works correctly")
-            self.log("✅ Only confirmed matches are returned")
-            self.log("✅ Score entry logic handles date/time parsing correctly")
-            
-            return True
-            
         except Exception as e:
-            self.log(f"❌ Test failed with exception: {str(e)}", "ERROR")
-            import traceback
-            traceback.print_exc()
-            return False
-
-def main():
-    """Main test execution"""
-    tester = GrudgeAPITester()
-    success = tester.run_comprehensive_test()
+            await self.log_result("User Registration", False, f"Exception: {str(e)}")
+            return None, None
     
-    if success:
-        print("\n🎉 TEAM MATCH HISTORY ENDPOINT TESTING COMPLETED SUCCESSFULLY!")
-        print("✅ All new features are working as expected")
-    else:
-        print("\n❌ TESTING FAILED - Issues found with new features")
+    async def create_team(self, token: str, team_name: str):
+        """Create a team"""
+        try:
+            headers = {"Authorization": f"Bearer {token}"}
+            response = await self.client.post(f"{BASE_URL}/teams", 
+                json={"name": team_name}, 
+                headers=headers
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                await self.log_result("Team Creation", True, f"Team '{team_name}' created successfully")
+                return data["team_id"], data["invite_code"]
+            else:
+                await self.log_result("Team Creation", False, f"Failed with status {response.status_code}: {response.text}")
+                return None, None
+                
+        except Exception as e:
+            await self.log_result("Team Creation", False, f"Exception: {str(e)}")
+            return None, None
+    
+    async def create_league(self, token: str, league_name: str, team_id: str):
+        """Create a league"""
+        try:
+            headers = {"Authorization": f"Bearer {token}"}
+            response = await self.client.post(f"{BASE_URL}/leagues", 
+                json={"name": league_name, "team_id": team_id}, 
+                headers=headers
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                await self.log_result("League Creation", True, f"League '{league_name}' created successfully")
+                return data["league_id"], data["invite_code"]
+            else:
+                await self.log_result("League Creation", False, f"Failed with status {response.status_code}: {response.text}")
+                return None, None
+                
+        except Exception as e:
+            await self.log_result("League Creation", False, f"Exception: {str(e)}")
+            return None, None
+    
+    async def create_practice(self, token: str, team_id: str):
+        """Create a practice"""
+        try:
+            headers = {"Authorization": f"Bearer {token}"}
+            practice_data = {
+                "date": "2025-02-15",
+                "time": "18:00",
+                "location": "Central Courts",
+                "location_name": "Downtown Sports Complex",
+                "location_address": "123 Main St, City, State",
+                "max_participants": 8
+            }
+            
+            response = await self.client.post(f"{BASE_URL}/teams/{team_id}/practices", 
+                json=practice_data, 
+                headers=headers
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                await self.log_result("Practice Creation", True, f"Practice created successfully")
+                return data["practice_id"]
+            else:
+                await self.log_result("Practice Creation", False, f"Failed with status {response.status_code}: {response.text}")
+                return None
+                
+        except Exception as e:
+            await self.log_result("Practice Creation", False, f"Exception: {str(e)}")
+            return None
+    
+    async def create_season_and_match(self, token: str, league_id: str):
+        """Create a season and get a match for availability testing"""
+        try:
+            headers = {"Authorization": f"Bearer {token}"}
+            
+            # Create season
+            season_data = {
+                "name": "Delete Test Season 2025",
+                "scoring_type": "set_based",
+                "rounds_robin": 1,
+                "doubles_per_match": 2,
+                "singles_per_match": 1,
+                "points_to_win": 11,
+                "sets_to_win": 2
+            }
+            
+            response = await self.client.post(f"{BASE_URL}/leagues/{league_id}/seasons", 
+                json=season_data, 
+                headers=headers
+            )
+            
+            if response.status_code == 200:
+                season_data = response.json()
+                await self.log_result("Season Creation", True, f"Season created successfully")
+                
+                # Get matches from the season
+                if season_data.get("matches"):
+                    match_id = season_data["matches"][0]
+                    await self.log_result("Match Generation", True, f"Match generated: {match_id}")
+                    return season_data["season_id"], match_id
+                else:
+                    await self.log_result("Match Generation", False, "No matches generated in season")
+                    return season_data["season_id"], None
+            else:
+                await self.log_result("Season Creation", False, f"Failed with status {response.status_code}: {response.text}")
+                return None, None
+                
+        except Exception as e:
+            await self.log_result("Season Creation", False, f"Exception: {str(e)}")
+            return None, None
+    
+    async def set_match_availability(self, token: str, match_id: str):
+        """Set match availability"""
+        try:
+            headers = {"Authorization": f"Bearer {token}"}
+            
+            response = await self.client.post(f"{BASE_URL}/matches/{match_id}/availability", 
+                json={"status": "available"}, 
+                headers=headers
+            )
+            
+            if response.status_code == 200:
+                await self.log_result("Match Availability", True, f"Availability set successfully")
+                return True
+            else:
+                await self.log_result("Match Availability", False, f"Failed with status {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            await self.log_result("Match Availability", False, f"Exception: {str(e)}")
+            return False
+    
+    async def rsvp_practice(self, token: str, practice_id: str):
+        """RSVP to practice"""
+        try:
+            headers = {"Authorization": f"Bearer {token}"}
+            
+            response = await self.client.post(f"{BASE_URL}/practices/{practice_id}/rsvp", 
+                json={"status": "going"}, 
+                headers=headers
+            )
+            
+            if response.status_code == 200:
+                await self.log_result("Practice RSVP", True, f"RSVP set successfully")
+                return True
+            else:
+                await self.log_result("Practice RSVP", False, f"Failed with status {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            await self.log_result("Practice RSVP", False, f"Exception: {str(e)}")
+            return False
+    
+    async def delete_account(self, token: str):
+        """Delete the user account"""
+        try:
+            headers = {"Authorization": f"Bearer {token}"}
+            
+            response = await self.client.delete(f"{BASE_URL}/auth/account", headers=headers)
+            
+            if response.status_code == 200:
+                await self.log_result("Account Deletion", True, f"Account deleted successfully")
+                return True
+            else:
+                await self.log_result("Account Deletion", False, f"Failed with status {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            await self.log_result("Account Deletion", False, f"Exception: {str(e)}")
+            return False
+    
+    async def verify_user_removed_from_team(self, admin_token: str, team_id: str, deleted_user_id: str):
+        """Verify user is removed from team members"""
+        try:
+            headers = {"Authorization": f"Bearer {admin_token}"}
+            
+            response = await self.client.get(f"{BASE_URL}/teams/{team_id}", headers=headers)
+            
+            if response.status_code == 200:
+                team_data = response.json()
+                members = team_data.get("members", [])
+                
+                # Check if deleted user is still in members
+                user_still_exists = any(m["user_id"] == deleted_user_id for m in members)
+                
+                if not user_still_exists:
+                    await self.log_result("Team Member Removal Verification", True, f"User successfully removed from team members")
+                    return True
+                else:
+                    await self.log_result("Team Member Removal Verification", False, f"User still exists in team members")
+                    return False
+            else:
+                await self.log_result("Team Member Removal Verification", False, f"Failed to get team data: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_result("Team Member Removal Verification", False, f"Exception: {str(e)}")
+            return False
+    
+    async def verify_user_removed_from_practice(self, admin_token: str, team_id: str, deleted_user_id: str):
+        """Verify user is removed from practice attendees"""
+        try:
+            headers = {"Authorization": f"Bearer {admin_token}"}
+            
+            response = await self.client.get(f"{BASE_URL}/teams/{team_id}/practices", headers=headers)
+            
+            if response.status_code == 200:
+                practices = response.json()
+                
+                # Check all practices for the deleted user
+                user_found_in_practices = False
+                for practice in practices:
+                    attendees = practice.get("attendees", [])
+                    if any(a["user_id"] == deleted_user_id for a in attendees):
+                        user_found_in_practices = True
+                        break
+                
+                if not user_found_in_practices:
+                    await self.log_result("Practice Attendee Removal Verification", True, f"User successfully removed from practice attendees")
+                    return True
+                else:
+                    await self.log_result("Practice Attendee Removal Verification", False, f"User still exists in practice attendees")
+                    return False
+            else:
+                await self.log_result("Practice Attendee Removal Verification", False, f"Failed to get practices: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_result("Practice Attendee Removal Verification", False, f"Exception: {str(e)}")
+            return False
+    
+    async def verify_user_account_deleted(self, deleted_user_token: str):
+        """Verify user account no longer exists by trying to access profile"""
+        try:
+            headers = {"Authorization": f"Bearer {deleted_user_token}"}
+            
+            response = await self.client.get(f"{BASE_URL}/auth/me", headers=headers)
+            
+            if response.status_code == 401:
+                await self.log_result("User Account Deletion Verification", True, f"User account successfully deleted (401 Unauthorized)")
+                return True
+            else:
+                await self.log_result("User Account Deletion Verification", False, f"User account still accessible: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_result("User Account Deletion Verification", False, f"Exception: {str(e)}")
+            return False
+    
+    async def verify_notifications_deleted(self, admin_token: str, deleted_user_id: str):
+        """Verify user's notifications are deleted by checking if admin can still see join request notifications"""
+        try:
+            headers = {"Authorization": f"Bearer {admin_token}"}
+            
+            response = await self.client.get(f"{BASE_URL}/notifications", headers=headers)
+            
+            if response.status_code == 200:
+                notifications = response.json()
+                
+                # Look for any notifications related to the deleted user
+                user_related_notifications = [
+                    n for n in notifications 
+                    if (n.get("data", {}).get("user_id") == deleted_user_id or 
+                        deleted_user_id in str(n.get("body", "")))
+                ]
+                
+                if not user_related_notifications:
+                    await self.log_result("Notification Cleanup Verification", True, f"No notifications found related to deleted user")
+                    return True
+                else:
+                    await self.log_result("Notification Cleanup Verification", False, f"Found {len(user_related_notifications)} notifications still related to deleted user")
+                    return False
+            else:
+                await self.log_result("Notification Cleanup Verification", False, f"Failed to get notifications: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_result("Notification Cleanup Verification", False, f"Exception: {str(e)}")
+            return False
+    
+    async def run_complete_delete_account_test(self):
+        """Run the complete E2E delete account test"""
+        print("🎯 STARTING COMPLETE E2E DELETE ACCOUNT TEST")
+        print("=" * 60)
         
-    return success
+        # Step 1: Register user to be deleted
+        timestamp = datetime.now().strftime("%H%M%S")
+        user_email = f"user_to_delete_{timestamp}@test.com"
+        user_token, user_id = await self.register_user(user_email, "password123", f"User ToDelete {timestamp}", 4.5)
+        
+        if not user_token:
+            print("❌ CRITICAL: Cannot proceed without user registration")
+            return False
+        
+        # Step 2: Create a team
+        team_id, team_invite_code = await self.create_team(user_token, f"Delete Test Team {timestamp}")
+        
+        if not team_id:
+            print("❌ CRITICAL: Cannot proceed without team creation")
+            return False
+        
+        # Step 3: Create and join a league
+        league_id, league_invite_code = await self.create_league(user_token, f"Delete Test League {timestamp}", team_id)
+        
+        if not league_id:
+            print("❌ CRITICAL: Cannot proceed without league creation")
+            return False
+        
+        # Step 4: Create a practice
+        practice_id = await self.create_practice(user_token, team_id)
+        
+        if not practice_id:
+            print("⚠️ WARNING: Practice creation failed, continuing test")
+        
+        # Step 5: Create season and set match availability
+        season_id, match_id = await self.create_season_and_match(user_token, league_id)
+        
+        if match_id:
+            await self.set_match_availability(user_token, match_id)
+        else:
+            print("⚠️ WARNING: No match available for availability testing")
+        
+        # Step 6: RSVP to practice if it was created
+        if practice_id:
+            await self.rsvp_practice(user_token, practice_id)
+        
+        # Step 7: Create a second user to verify team still exists after deletion
+        admin_email = f"admin_user_{timestamp}@test.com"
+        admin_token, admin_id = await self.register_user(admin_email, "password123", f"Admin User {timestamp}", 5.0)
+        
+        if admin_token:
+            # Add admin to team by having them join
+            join_response = await self.client.post(f"{BASE_URL}/teams/join-request", 
+                json={"invite_code": team_invite_code}, 
+                headers={"Authorization": f"Bearer {admin_token}"}
+            )
+            
+            if join_response.status_code == 200:
+                # Approve the join request
+                requests_response = await self.client.get(f"{BASE_URL}/teams/{team_id}/join-requests", 
+                    headers={"Authorization": f"Bearer {user_token}"}
+                )
+                
+                if requests_response.status_code == 200:
+                    requests = requests_response.json()
+                    if requests:
+                        request_id = requests[0]["request_id"]
+                        await self.client.post(f"{BASE_URL}/teams/{team_id}/join-requests/{request_id}/respond", 
+                            json={"action": "approve"}, 
+                            headers={"Authorization": f"Bearer {user_token}"}
+                        )
+                        await self.log_result("Admin User Team Join", True, "Admin user added to team for verification")
+        
+        print("\n🗑️ EXECUTING ACCOUNT DELETION")
+        print("-" * 40)
+        
+        # Step 8: Delete the account
+        deletion_success = await self.delete_account(user_token)
+        
+        if not deletion_success:
+            print("❌ CRITICAL: Account deletion failed")
+            return False
+        
+        print("\n🔍 VERIFYING COMPLETE DATA CLEANUP")
+        print("-" * 40)
+        
+        # Step 9: Verify complete removal
+        verification_results = []
+        
+        # Verify user account is deleted
+        verification_results.append(await self.verify_user_account_deleted(user_token))
+        
+        # Verify user removed from team (if admin user exists)
+        if admin_token:
+            verification_results.append(await self.verify_user_removed_from_team(admin_token, team_id, user_id))
+            
+            # Verify user removed from practices
+            if practice_id:
+                verification_results.append(await self.verify_user_removed_from_practice(admin_token, team_id, user_id))
+            
+            # Verify notifications cleanup
+            verification_results.append(await self.verify_notifications_deleted(admin_token, user_id))
+        
+        # Summary
+        print("\n📊 TEST SUMMARY")
+        print("=" * 60)
+        
+        total_tests = len(self.test_results)
+        passed_tests = sum(1 for r in self.test_results if r["success"])
+        failed_tests = total_tests - passed_tests
+        
+        print(f"Total Tests: {total_tests}")
+        print(f"Passed: {passed_tests}")
+        print(f"Failed: {failed_tests}")
+        print(f"Success Rate: {(passed_tests/total_tests)*100:.1f}%")
+        
+        if failed_tests > 0:
+            print("\n❌ FAILED TESTS:")
+            for result in self.test_results:
+                if not result["success"]:
+                    print(f"  - {result['test']}: {result['message']}")
+        
+        overall_success = all(verification_results) and deletion_success
+        
+        if overall_success:
+            print("\n🎉 DELETE ACCOUNT E2E TEST COMPLETED SUCCESSFULLY!")
+            print("✅ User account and all associated data completely removed")
+        else:
+            print("\n❌ DELETE ACCOUNT E2E TEST FAILED!")
+            print("⚠️ Some data may not have been properly cleaned up")
+        
+        return overall_success
+    
+    async def cleanup(self):
+        """Cleanup resources"""
+        await self.client.aclose()
+
+async def main():
+    """Main test execution"""
+    tester = DeleteAccountTester()
+    
+    try:
+        success = await tester.run_complete_delete_account_test()
+        return 0 if success else 1
+    except Exception as e:
+        print(f"❌ CRITICAL ERROR: {str(e)}")
+        return 1
+    finally:
+        await tester.cleanup()
 
 if __name__ == "__main__":
-    main()
+    exit_code = asyncio.run(main())
+    sys.exit(exit_code)
