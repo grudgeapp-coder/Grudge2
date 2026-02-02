@@ -217,3 +217,17 @@ export interface MatchResult {
   sets_to_win: number;
   points_to_win: number;
 }
+
+export interface TeamMatchHistory {
+  match_id: string;
+  date?: string | null;
+  time?: string | null;
+  opponent_id: string;
+  opponent_name: string;
+  team_score: number;
+  opponent_score: number;
+  result: 'W' | 'L' | 'T';  // Win, Loss, Tie
+  location?: string | null;
+  location_name?: string | null;
+  season_id?: string | null;
+}
