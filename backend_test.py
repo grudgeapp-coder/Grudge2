@@ -205,7 +205,7 @@ class GrudgeAPITester:
         self.log(f"Confirming scores for match {match_id}")
         
         headers = {"Authorization": f"Bearer {user_token}"}
-        response = self.session.post(f"{BACKEND_URL}/matches/{match_id}/confirm-scores", 
+        response = self.session.post(f"{BACKEND_URL}/matches/{match_id}/confirm-score", 
                                    headers=headers)
         
         if response.status_code != 200:
