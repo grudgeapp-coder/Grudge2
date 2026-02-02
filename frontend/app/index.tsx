@@ -69,7 +69,19 @@ export default function SplashScreen() {
       }
       router.replace('/(tabs)');
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Authentication failed');
+      // Handle different error formats
+      const detail = err.response?.data?.detail;
+      if (typeof detail === 'string') {
+        setError(detail);
+      } else if (Array.isArray(detail)) {
+        // Pydantic validation errors
+        setError(detail.map((e: any) => e.msg || e.message || 'Validation error').join(', '));
+      } else if (detail && typeof detail === 'object') {
+        // Single error object
+        setError(detail.msg || detail.message || 'Authentication failed');
+      } else {
+        setError('Authentication failed');
+      }
     } finally {
       setAuthLoading(false);
     }
@@ -79,7 +91,17 @@ export default function SplashScreen() {
     try {
       await loginWithGoogle();
     } catch (err: any) {
-      setError('Google login failed');
+      // Handle different error formats
+      const detail = err.response?.data?.detail;
+      if (typeof detail === 'string') {
+        setError(detail);
+      } else if (Array.isArray(detail)) {
+        setError(detail.map((e: any) => e.msg || e.message || 'Validation error').join(', '));
+      } else if (detail && typeof detail === 'object') {
+        setError(detail.msg || detail.message || 'Google login failed');
+      } else {
+        setError('Google login failed');
+      }
     }
   };
 
