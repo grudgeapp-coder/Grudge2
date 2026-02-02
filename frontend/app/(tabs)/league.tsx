@@ -3335,6 +3335,8 @@ const styles = StyleSheet.create({
   requestsBadgeText: { fontSize: 12, fontWeight: 'bold', color: COLORS.white },
   inviteTeamButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 12, backgroundColor: COLORS.accent, padding: 14, borderRadius: 10, gap: 8 },
   inviteTeamButtonText: { fontSize: 15, color: COLORS.white, fontWeight: '600' },
+  deleteLeagueButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 12, backgroundColor: 'rgba(255, 82, 82, 0.1)', padding: 14, borderRadius: 10, gap: 8, borderWidth: 1, borderColor: COLORS.error },
+  deleteLeagueButtonText: { fontSize: 15, color: COLORS.error, fontWeight: '600' },
   joinRequestsModalContent: { backgroundColor: COLORS.primary, borderRadius: 20, padding: 20, width: '95%', maxWidth: 500, maxHeight: '70%' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
   joinRequestsList: { flex: 1 },
