@@ -204,6 +204,16 @@ export const chatAPI = {
     return response.data;
   },
   
+  markAsRead: async (chatType: string, referenceId: string) => {
+    const response = await api.post(`/chats/${chatType}/${referenceId}/mark-read`);
+    return response.data;
+  },
+  
+  getUnreadCounts: async () => {
+    const response = await api.get('/chats/unread-counts');
+    return response.data;
+  },
+  
   // Direct message APIs
   getDmChat: async (otherUserId: string) => {
     const response = await api.get(`/chats/dm/${otherUserId}`);
