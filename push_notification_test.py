@@ -258,11 +258,12 @@ class PushNotificationTester:
         try:
             # Test 1: Register users
             print("\n📋 TEST 1: User Registration")
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             self.user1_token, self.user1_id = await self.register_user(
-                "alice.push@test.com", "password123", "Alice Push", 4.5
+                f"alice.push.{timestamp}@test.com", "password123", "Alice Push", 4.5
             )
             self.user2_token, self.user2_id = await self.register_user(
-                "bob.push@test.com", "password123", "Bob Push", 4.0
+                f"bob.push.{timestamp}@test.com", "password123", "Bob Push", 4.0
             )
             
             if not self.user1_token or not self.user2_token:
