@@ -2754,6 +2754,73 @@ export default function LeagueScreen() {
         </View>
       </Modal>
 
+      {/* Team Match History Modal */}
+      <Modal visible={showTeamHistoryModal} transparent animationType="slide">
+        <View style={styles.rosterModalContainer}>
+          <View style={styles.rosterModalHeader}>
+            <Text style={styles.rosterModalTitle}>{historyTeamName} Match History</Text>
+            <TouchableOpacity onPress={() => { setShowTeamHistoryModal(false); setTeamMatchHistory([]); setHistoryTeamName(''); }}>
+              <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+            </TouchableOpacity>
+          </View>
+          
+          {loadingHistory ? (
+            <View style={styles.historyLoadingContainer}>
+              <MaterialCommunityIcons name="loading" size={32} color={COLORS.accent} />
+              <Text style={styles.historyLoadingText}>Loading match history...</Text>
+            </View>
+          ) : (
+            <ScrollView style={styles.rosterModalContent}>
+              {teamMatchHistory.length > 0 ? (
+                teamMatchHistory.map((history) => (
+                  <View key={history.match_id} style={styles.historyMatchRow}>
+                    <View style={styles.historyMatchInfo}>
+                      <View style={styles.historyMatchHeader}>
+                        <View style={[
+                          styles.historyResultBadge,
+                          history.result === 'W' && styles.historyResultWin,
+                          history.result === 'L' && styles.historyResultLoss,
+                          history.result === 'T' && styles.historyResultTie,
+                        ]}>
+                          <Text style={styles.historyResultText}>{history.result}</Text>
+                        </View>
+                        <Text style={styles.historyOpponentName}>vs {history.opponent_name}</Text>
+                      </View>
+                      <View style={styles.historyScoreRow}>
+                        <MaterialCommunityIcons name="scoreboard" size={16} color={COLORS.accent} />
+                        <Text style={styles.historyScoreText}>
+                          {history.team_score} - {history.opponent_score}
+                        </Text>
+                      </View>
+                      {history.date && (
+                        <View style={styles.historyDateRow}>
+                          <MaterialCommunityIcons name="calendar" size={14} color={COLORS.textMuted} />
+                          <Text style={styles.historyDateText}>
+                            {history.date}{history.time ? ` at ${history.time}` : ''}
+                          </Text>
+                        </View>
+                      )}
+                      {history.location_name && (
+                        <View style={styles.historyLocationRow}>
+                          <MaterialCommunityIcons name="map-marker" size={14} color={COLORS.textMuted} />
+                          <Text style={styles.historyLocationText}>{history.location_name}</Text>
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                ))
+              ) : (
+                <View style={styles.rosterEmptyState}>
+                  <MaterialCommunityIcons name="trophy-outline" size={48} color={COLORS.textMuted} />
+                  <Text style={styles.rosterEmptyText}>No completed matches yet</Text>
+                  <Text style={styles.historyEmptySubtext}>Match history will appear here after matches are completed and scores are confirmed.</Text>
+                </View>
+              )}
+            </ScrollView>
+          )}
+        </View>
+      </Modal>
+
       {/* League Join Requests Modal */}
       <Modal visible={showLeagueJoinRequestsModal} transparent animationType="slide">
         <View style={styles.modalOverlay}>
