@@ -366,6 +366,16 @@ class PushNotificationTester:
                 print("❌ Adding team to league failed")
                 return False
             
+            # Add user2 to team1 so they get practice notifications
+            print("\n📋 TEST 3.5: Adding User2 to Team1 for Practice Notifications")
+            success = await self.add_user_to_team(
+                self.user1_token, self.user2_token, self.team1_id
+            )
+            
+            if not success:
+                print("❌ Adding user to team failed")
+                return False
+            
             # Test 4: Create practice and verify practice_created notification
             print("\n📋 TEST 4: Practice Creation Notification")
             self.practice_id = await self.create_practice(self.user1_token, self.team1_id)
