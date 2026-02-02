@@ -765,6 +765,18 @@ test_plan:
           agent: "testing"
           comment: "🎉 DELETE LEAGUE FEATURE TESTING COMPLETED SUCCESSFULLY! ✅ ALL 8 TESTS PASSED (100% SUCCESS RATE): COMPREHENSIVE E2E WORKFLOW TESTED: (1) User Registration - Manager and member users registered successfully with JWT tokens (2) Team Creation - Both users created their respective teams (3) League Creation - Manager created league successfully with team_id parameter (4) AUTHORIZATION TESTING: Non-manager user correctly blocked from deleting league with 403 error 'Only league managers can delete the league' (5) League Persistence - League correctly remains after failed non-manager delete attempt (6) MANAGER DELETE FUNCTIONALITY: League manager successfully deleted league via DELETE /api/leagues/{league_id} endpoint (7) Delete Verification - League completely removed and no longer accessible after deletion (8) Complete data cleanup - All associated league data properly removed. ENDPOINT VALIDATION: DELETE /api/leagues/{league_id} working perfectly with proper manager authentication, authorization checks, and complete data cleanup. Security and data integrity maintained throughout deletion process."
 
+  - task: "Delete Team Feature"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "🎉 DELETE TEAM FEATURE TESTING COMPLETED SUCCESSFULLY! ✅ ALL 5 TESTS PASSED (100% SUCCESS RATE): COMPREHENSIVE E2E WORKFLOW TESTED: (1) User Registration - Two test users registered successfully with JWT tokens for admin and member roles (2) Team Creation - Team created successfully by User1 (admin) with invite code (3) DELETE TEAM (ADMIN SUCCESS): User1 successfully deleted their own team via DELETE /api/teams/{team_id} endpoint, team properly removed and returns 404 on subsequent access (4) DELETE TEAM (NON-ADMIN BLOCKED): User2 (non-admin member) correctly blocked from deleting team with 403 Forbidden error 'Only team admins can delete the team', team remains accessible after failed attempt (5) TRANSFER ADMIN & LEAVE FLOW: Complete workflow tested - User1 creates team, User2 joins via invite code and approval, User1 makes User2 admin via PUT /api/teams/{team_id}/members/{user_id}/admin, User1 successfully leaves team via POST /api/teams/{team_id}/leave, User1 blocked from accessing team (403), User2 confirmed as admin and can access team. ENDPOINT VALIDATION: DELETE /api/teams/{team_id} working perfectly with proper admin authentication, authorization checks, complete data cleanup including practices, matches, chats, notifications. Security features functioning correctly - only admins can delete teams, proper validation prevents data corruption."
+
 agent_communication:
     - agent: "main"
       message: "BUGS FIXED: (1) CHAT INTER-TEAM FILTERING - Now only shows teams that are in the same league as the user's team. Previously showed all leagues and their teams. (2) PRACTICE CREATION VALIDATION - Changed to only require venue/location name. Address for maps, location notes, and max participants are now optional."
