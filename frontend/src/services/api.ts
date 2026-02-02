@@ -148,6 +148,11 @@ export const teamsAPI = {
     return response.data;
   },
   
+  deleteTeam: async (teamId: string) => {
+    const response = await api.delete(`/teams/${teamId}`);
+    return response.data;
+  },
+  
   getRoster: async (teamId: string) => {
     const response = await api.get(`/teams/${teamId}/roster`);
     return response.data;
