@@ -333,6 +333,12 @@ export default function ProfileScreen() {
             <MaterialCommunityIcons name="logout" size={22} color={COLORS.error} />
             <Text style={styles.logoutText}>Logout</Text>
           </TouchableOpacity>
+          
+          {/* Delete Account Link */}
+          <TouchableOpacity style={styles.deleteAccountButton} onPress={handleDeleteAccount}>
+            <MaterialCommunityIcons name="account-remove" size={18} color={COLORS.textMuted} />
+            <Text style={styles.deleteAccountText}>Delete Account</Text>
+          </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
       
