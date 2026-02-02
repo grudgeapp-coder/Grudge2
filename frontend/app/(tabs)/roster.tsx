@@ -1267,4 +1267,26 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.textSecondary,
   },
+  leaveTeamContainer: {
+    padding: 20,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    marginTop: 20,
+  },
+  leaveTeamButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.error,
+    backgroundColor: 'rgba(255, 82, 82, 0.1)',
+  },
+  leaveTeamText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.error,
+  },
 });
