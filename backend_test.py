@@ -363,7 +363,38 @@ class DeleteAccountTester:
         if not practice_id:
             print("⚠️ WARNING: Practice creation failed, continuing test")
         
-        # Step 5: Create season and set match availability
+        # Step 5: Create a second user and team for league (needed for season creation)
+        admin_email = f"admin_user_{timestamp}@test.com"
+        admin_token, admin_id = await self.register_user(admin_email, "password123", f"Admin User {timestamp}", 5.0)
+        
+        admin_team_id = None
+        if admin_token:
+            admin_team_id, admin_team_invite = await self.create_team(admin_token, f"Admin Team {timestamp}")
+            
+            if admin_team_id:
+                # Join admin team to league
+                join_league_response = await self.client.post(f"{BASE_URL}/leagues/join-request", 
+                    json={"invite_code": league_invite_code, "team_id": admin_team_id}, 
+                    headers={"Authorization": f"Bearer {admin_token}"}
+                )
+                
+                if join_league_response.status_code == 200:
+                    # Approve the league join request
+                    league_requests_response = await self.client.get(f"{BASE_URL}/leagues/{league_id}/join-requests", 
+                        headers={"Authorization": f"Bearer {user_token}"}
+                    )
+                    
+                    if league_requests_response.status_code == 200:
+                        league_requests = league_requests_response.json()
+                        if league_requests:
+                            league_request_id = league_requests[0]["request_id"]
+                            await self.client.post(f"{BASE_URL}/leagues/{league_id}/join-requests/{league_request_id}/respond", 
+                                json={"action": "approve"}, 
+                                headers={"Authorization": f"Bearer {user_token}"}
+                            )
+                            await self.log_result("Admin Team League Join", True, "Admin team added to league for season creation")
+        
+        # Step 6: Create season and set match availability (now with 2 teams)
         season_id, match_id = await self.create_season_and_match(user_token, league_id)
         
         if match_id:
@@ -371,14 +402,11 @@ class DeleteAccountTester:
         else:
             print("⚠️ WARNING: No match available for availability testing")
         
-        # Step 6: RSVP to practice if it was created
+        # Step 7: RSVP to practice if it was created
         if practice_id:
             await self.rsvp_practice(user_token, practice_id)
         
-        # Step 7: Create a second user to verify team still exists after deletion
-        admin_email = f"admin_user_{timestamp}@test.com"
-        admin_token, admin_id = await self.register_user(admin_email, "password123", f"Admin User {timestamp}", 5.0)
-        
+        # Step 8: Add admin to original team for verification purposes
         if admin_token:
             # Add admin to team by having them join
             join_response = await self.client.post(f"{BASE_URL}/teams/join-request", 
