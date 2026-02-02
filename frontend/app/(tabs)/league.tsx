@@ -553,6 +553,35 @@ export default function LeagueScreen() {
     );
   };
 
+  const handleDeleteLeague = async () => {
+    if (!selectedLeague || !isLeagueManager) return;
+    
+    Alert.alert(
+      'Delete League',
+      `Are you sure you want to permanently delete "${selectedLeague.name}"?\n\nThis will delete:\n• All seasons and matches\n• All league chats\n• All saved venues\n\nThis action cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete League',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setLoading(true);
+              await leaguesAPI.deleteLeague(selectedLeague.league_id);
+              await Promise.all([fetchLeagues(), refreshTeams()]);
+              setSelectedLeague(null);
+              Alert.alert('Success', 'League has been permanently deleted');
+            } catch (error: any) {
+              Alert.alert('Error', error.response?.data?.detail || 'Failed to delete league');
+            } finally {
+              setLoading(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const initializeScoreEntry = async (match: Match) => {
     if (!selectedLeague) return;
     
