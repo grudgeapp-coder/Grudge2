@@ -12,6 +12,8 @@ Notifications.setNotificationHandler({
     shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
   }),
 });
 
@@ -28,8 +30,8 @@ export interface PushNotificationData {
 export function usePushNotifications() {
   const [expoPushToken, setExpoPushToken] = useState<string | null>(null);
   const [notification, setNotification] = useState<Notifications.Notification | null>(null);
-  const notificationListener = useRef<Notifications.Subscription>();
-  const responseListener = useRef<Notifications.Subscription>();
+  const notificationListener = useRef<Notifications.EventSubscription | null>(null);
+  const responseListener = useRef<Notifications.EventSubscription | null>(null);
 
   useEffect(() => {
     // Register for push notifications
@@ -56,10 +58,10 @@ export function usePushNotifications() {
 
     return () => {
       if (notificationListener.current) {
-        Notifications.removeNotificationSubscription(notificationListener.current);
+        notificationListener.current.remove();
       }
       if (responseListener.current) {
-        Notifications.removeNotificationSubscription(responseListener.current);
+        responseListener.current.remove();
       }
     };
   }, []);
@@ -152,8 +154,8 @@ async function registerForPushNotificationsAsync(): Promise<string | null> {
       });
       token = tokenResponse.data;
     } else {
-      // Fallback for development
-      const tokenResponse = await Notifications.getExpoPushTokenAsync();
+      // Fallback for development - use empty options
+      const tokenResponse = await Notifications.getExpoPushTokenAsync({});
       token = tokenResponse.data;
     }
     
