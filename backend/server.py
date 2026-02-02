@@ -3194,9 +3194,9 @@ async def submit_match_score(match_id: str, request: Request):
     opposing_team = away_team if is_home_admin else home_team
     for member in opposing_team.get("members", []):
         if member.get("is_admin"):
-            await create_notification(
+            await notify_user(
                 member["user_id"],
-                "match_result",
+                "score_confirmation",
                 "Match Score Submitted",
                 f"Please confirm the score for {home_team['name']} vs {away_team['name']}",
                 {"match_id": match_id}
