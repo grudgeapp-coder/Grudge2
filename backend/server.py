@@ -1936,11 +1936,11 @@ async def send_chat_message(chat_type: str, reference_id: str, request: Request)
         if team:
             for member in team.get("members", []):
                 if member["user_id"] != user.user_id:
-                    await create_notification(
+                    await notify_user(
                         member["user_id"],
-                        "chat",
+                        "chat_message",
                         f"New message in {team['name']}",
-                        f"{user.name}: {content[:50]}...",
+                        f"{user.name}: {content[:50]}{'...' if len(content) > 50 else ''}",
                         {"chat_type": chat_type, "reference_id": reference_id}
                     )
     elif chat_type == "league":
@@ -1952,12 +1952,12 @@ async def send_chat_message(chat_type: str, reference_id: str, request: Request)
                 if team:
                     for member in team.get("members", []):
                         if member["user_id"] != user.user_id:
-                            await create_notification(
+                            await notify_user(
                                 member["user_id"],
-                                "chat",
+                                "chat_message",
                                 f"New message in {league['name']} league",
-                                f"{user.name}: {content[:50]}...",
-                                {"chat_type": chat_type, "reference_id": reference_id}
+                                f"{user.name}: {content[:50]}{'...' if len(content) > 50 else ''}",
+                                {"chat_type": chat_type, "reference_id": reference_id, "league_id": reference_id}
                             )
     elif chat_type == "interteam":
         # Notify users in both teams
@@ -1980,11 +1980,11 @@ async def send_chat_message(chat_type: str, reference_id: str, request: Request)
                     if team:
                         for member in team.get("members", []):
                             if member["user_id"] != user.user_id:
-                                await create_notification(
+                                await notify_user(
                                     member["user_id"],
-                                    "chat",
+                                    "chat_message",
                                     f"New message from {user.name}",
-                                    f"{content[:50]}...",
+                                    f"{content[:50]}{'...' if len(content) > 50 else ''}",
                                     {"chat_type": chat_type, "reference_id": reference_id}
                                 )
     
