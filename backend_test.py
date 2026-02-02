@@ -303,8 +303,9 @@ class GrudgeAPITester:
         try:
             # Step 1: Register users
             self.log("STEP 1: Registering users Alice and Bob")
-            alice = self.register_user("Alice Manager", "alice_match_test@test.com", dupr_rating=4.5)
-            bob = self.register_user("Bob Player", "bob_match_test@test.com", dupr_rating=4.2)
+            timestamp = int(time.time())
+            alice = self.register_user("Alice Manager", f"alice_match_test_{timestamp}@test.com", dupr_rating=4.5)
+            bob = self.register_user("Bob Player", f"bob_match_test_{timestamp}@test.com", dupr_rating=4.2)
             
             if not alice or not bob:
                 self.log("❌ User registration failed", "ERROR")
