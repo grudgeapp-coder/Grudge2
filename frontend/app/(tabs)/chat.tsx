@@ -948,11 +948,14 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.warning,
   },
+  dmAvatarContainer: {
+    position: 'relative',
+    marginRight: 14,
+  },
   dmAvatar: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    marginRight: 14,
   },
   dmAvatarPlaceholder: {
     width: 48,
@@ -961,11 +964,33 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.success,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 14,
   },
   dmAvatarText: {
     fontSize: 18,
     fontWeight: '600',
+    color: COLORS.white,
+  },
+  unreadBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: COLORS.error,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 5,
+    borderWidth: 2,
+    borderColor: COLORS.surface,
+  },
+  unreadBadgeText: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
+  conversationTitleUnread: {
+    fontWeight: '700',
     color: COLORS.white,
   },
   emptySection: {
