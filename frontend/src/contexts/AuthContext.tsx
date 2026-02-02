@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
@@ -8,6 +8,7 @@ import { User } from '../types';
 interface AuthContextType {
   user: User | null;
   loading: boolean;
+  isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name: string, duprRating?: number) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
@@ -22,6 +23,7 @@ const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL || '';
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   // Check for existing session on mount
   useEffect(() => {
@@ -80,14 +82,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       setLoading(true);
       const userData = await authAPI.googleSession(sessionId);
+      // Small delay to ensure token is saved
+      await new Promise(resolve => setTimeout(resolve, 100));
       setUser({
         user_id: userData.user_id,
         email: userData.email,
         name: userData.name,
         picture: userData.picture,
       });
+      setIsAuthenticated(true);
     } catch (error) {
       console.error('Failed to exchange session:', error);
+      setIsAuthenticated(false);
     } finally {
       setLoading(false);
     }
@@ -99,10 +105,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (token) {
         const userData = await authAPI.getMe();
         setUser(userData);
+        setIsAuthenticated(true);
       }
     } catch (error) {
       console.error('Session check failed:', error);
       await authAPI.removeToken();
+      setIsAuthenticated(false);
     } finally {
       setLoading(false);
     }
@@ -112,12 +120,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     try {
       const userData = await authAPI.login(email, password);
+      // Small delay to ensure token is saved before triggering team fetch
+      await new Promise(resolve => setTimeout(resolve, 100));
       setUser({
         user_id: userData.user_id,
         email: userData.email,
         name: userData.name,
         picture: userData.picture,
       });
+      setIsAuthenticated(true);
+    } catch (error) {
+      setIsAuthenticated(false);
+      throw error;
     } finally {
       setLoading(false);
     }
@@ -127,6 +141,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     try {
       const userData = await authAPI.register(email, password, name, duprRating);
+      // Small delay to ensure token is saved before triggering team fetch
+      await new Promise(resolve => setTimeout(resolve, 100));
       setUser({
         user_id: userData.user_id,
         email: userData.email,
@@ -134,6 +150,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         picture: userData.picture,
         dupr_rating: userData.dupr_rating,
       });
+      setIsAuthenticated(true);
+    } catch (error) {
+      setIsAuthenticated(false);
+      throw error;
     } finally {
       setLoading(false);
     }
@@ -167,19 +187,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error('Logout error:', error);
     }
     setUser(null);
+    setIsAuthenticated(false);
   };
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     try {
       const userData = await authAPI.getMe();
       setUser(userData);
+      setIsAuthenticated(true);
     } catch (error) {
       console.error('Failed to refresh user:', error);
+      setIsAuthenticated(false);
     }
-  };
+  }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, isAuthenticated, login, register, loginWithGoogle, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );
