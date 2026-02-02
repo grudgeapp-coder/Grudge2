@@ -711,6 +711,16 @@ async def delete_account(request: Request, response: Response):
         {"$pull": {"away_assignments": {"user_id": user_id}}}
     )
     
+    # Remove user from match availability lists
+    await db.matches.update_many(
+        {"home_availability.user_id": user_id},
+        {"$pull": {"home_availability": {"user_id": user_id}}}
+    )
+    await db.matches.update_many(
+        {"away_availability.user_id": user_id},
+        {"$pull": {"away_availability": {"user_id": user_id}}}
+    )
+    
     # Remove user from practice attendees
     await db.practices.update_many(
         {"attendees.user_id": user_id},
@@ -731,6 +741,12 @@ async def delete_account(request: Request, response: Response):
         "chat_type": "dm",
         "participants": user_id
     })
+    
+    # Remove user from chat participants in group chats
+    await db.chats.update_many(
+        {"participants": user_id},
+        {"$pull": {"participants": user_id}}
+    )
     
     # Delete user sessions
     await db.user_sessions.delete_many({"user_id": user_id})
