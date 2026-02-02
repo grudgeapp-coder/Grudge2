@@ -1185,6 +1185,62 @@ async def leave_team(team_id: str, request: Request):
     
     return {"message": f"You have left {team['name']}"}
 
+@api_router.delete("/teams/{team_id}")
+async def delete_team(team_id: str, request: Request):
+    """Permanently delete a team and all associated data (admin only)"""
+    user = await require_auth(request)
+    
+    team = await db.teams.find_one({"team_id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Check if user is admin
+    member = next((m for m in team.get("members", []) if m["user_id"] == user.user_id), None)
+    if not member or not member.get("is_admin"):
+        raise HTTPException(status_code=403, detail="Only team admins can delete the team")
+    
+    team_name = team.get("name", "Team")
+    
+    # Delete all practices for this team
+    await db.practices.delete_many({"team_id": team_id})
+    
+    # Delete all matches where this team participates
+    await db.matches.delete_many({
+        "$or": [{"home_team_id": team_id}, {"away_team_id": team_id}]
+    })
+    
+    # Delete team chats
+    await db.chats.delete_many({"chat_type": "team", "reference_id": team_id})
+    await db.chat_messages.delete_many({"chat_type": "team", "reference_id": team_id})
+    
+    # Delete interteam chats involving this team
+    await db.chats.delete_many({
+        "chat_type": "interteam",
+        "reference_id": {"$regex": f".*{team_id}.*"}
+    })
+    await db.chat_messages.delete_many({
+        "chat_type": "interteam",
+        "reference_id": {"$regex": f".*{team_id}.*"}
+    })
+    
+    # Remove team from any leagues
+    if team.get("league_id"):
+        await db.leagues.update_one(
+            {"league_id": team["league_id"]},
+            {"$pull": {"teams": {"team_id": team_id}}}
+        )
+    
+    # Delete team join requests
+    await db.team_join_requests.delete_many({"team_id": team_id})
+    
+    # Delete notifications related to this team
+    await db.notifications.delete_many({"data.team_id": team_id})
+    
+    # Finally delete the team
+    await db.teams.delete_one({"team_id": team_id})
+    
+    return {"message": f"Team '{team_name}' has been permanently deleted"}
+
 # ==================== PRACTICE ROUTES ====================
 
 @api_router.post("/teams/{team_id}/practices")
