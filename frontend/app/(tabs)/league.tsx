@@ -24,7 +24,7 @@ import { COLORS, SHADOWS } from '../../src/utils/constants';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { useTeam } from '../../src/contexts/TeamContext';
 import { leaguesAPI, matchesAPI, teamsAPI } from '../../src/services/api';
-import { League, Season, Match, LeagueTeam, TeamMember, PlayerAvailability, MatchAssignment } from '../../src/types';
+import { League, Season, Match, LeagueTeam, TeamMember, PlayerAvailability, MatchAssignment, TeamMatchHistory } from '../../src/types';
 import Button from '../../src/components/Button';
 import Input from '../../src/components/Input';
 
