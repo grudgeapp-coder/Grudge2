@@ -72,6 +72,7 @@ function useUnreadChatCount() {
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const unreadChatCount = useUnreadChatCount();
   
   // Calculate proper tab bar height based on device safe area
   // Handles both iOS (home indicator) and Android (gesture navigation bar)
@@ -169,6 +170,13 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size, focused }) => (
             <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
               <MaterialCommunityIcons name="chat" size={24} color={color} />
+              {unreadChatCount > 0 && (
+                <View style={styles.chatBadge}>
+                  <Text style={styles.chatBadgeText}>
+                    {unreadChatCount > 99 ? '99+' : unreadChatCount}
+                  </Text>
+                </View>
+              )}
             </View>
           ),
         }}
