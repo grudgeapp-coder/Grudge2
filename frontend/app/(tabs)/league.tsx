@@ -1657,30 +1657,36 @@ export default function LeagueScreen() {
               <Text style={styles.standingsHeaderStat}>+/-</Text>
             </View>
             {sortedTeams.map((team, index) => (
-              <View 
+              <TouchableOpacity 
                 key={team.team_id} 
                 style={[
                   styles.standingRow,
                   team.team_id === selectedTeam?.team_id && styles.standingRowHighlight
                 ]}
+                onPress={() => handleViewTeamHistory(team.team_id, team.team_name)}
               >
                 <Text style={[styles.standingRank, index === 0 && styles.standingRankFirst]}>
                   {index + 1}
                 </Text>
-                <Text style={[
-                  styles.standingTeam,
-                  team.team_id === selectedTeam?.team_id && styles.standingTeamHighlight
-                ]}>
-                  {team.team_name}
-                </Text>
+                <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Text style={[
+                    styles.standingTeam,
+                    team.team_id === selectedTeam?.team_id && styles.standingTeamHighlight,
+                    { flex: 1 }
+                  ]}>
+                    {team.team_name}
+                  </Text>
+                  <MaterialCommunityIcons name="chevron-right" size={16} color={COLORS.textMuted} />
+                </View>
                 <Text style={styles.standingWins}>{team.wins}</Text>
                 <Text style={styles.standingLosses}>{team.losses}</Text>
                 <Text style={styles.standingPoints}>
                   {team.points_for - team.points_against > 0 ? '+' : ''}
                   {team.points_for - team.points_against}
                 </Text>
-              </View>
+              </TouchableOpacity>
             ))}
+            <Text style={styles.standingsHint}>Tap a team to view match history</Text>
           </View>
         )}
 
