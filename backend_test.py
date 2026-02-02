@@ -80,13 +80,13 @@ class GrudgeAPITester:
         self.log(f"✅ League {league_name} created with invite code: {league_data['invite_code']}")
         return league_data
         
-    def join_league(self, invite_code: str, user_token: str) -> bool:
+    def join_league(self, invite_code: str, team_id: str, user_token: str) -> bool:
         """Request to join a league using invite code"""
         self.log(f"Requesting to join league with code: {invite_code}")
         
         headers = {"Authorization": f"Bearer {user_token}"}
         response = self.session.post(f"{BACKEND_URL}/leagues/join-request", 
-                                   json={"invite_code": invite_code}, 
+                                   json={"invite_code": invite_code, "team_id": team_id}, 
                                    headers=headers)
         
         if response.status_code != 200:
