@@ -185,40 +185,12 @@ class GrudgeAPITester:
         """Submit match scores"""
         self.log(f"Submitting scores for match {match_id}")
         
-        # Sample game scores (2 doubles, 1 singles)
-        games = [
-            {
-                "game_id": "game_1",
-                "game_type": "doubles",
-                "home_players": ["alice_user_id", "alice_partner"],
-                "away_players": ["bob_user_id", "bob_partner"],
-                "home_score": 11,
-                "away_score": 8,
-                "sets": [{"home": 11, "away": 8}]
-            },
-            {
-                "game_id": "game_2", 
-                "game_type": "doubles",
-                "home_players": ["alice_user_id", "alice_partner"],
-                "away_players": ["bob_user_id", "bob_partner"],
-                "home_score": 9,
-                "away_score": 11,
-                "sets": [{"home": 9, "away": 11}]
-            },
-            {
-                "game_id": "game_3",
-                "game_type": "singles",
-                "home_players": ["alice_user_id"],
-                "away_players": ["bob_user_id"],
-                "home_score": 11,
-                "away_score": 6,
-                "sets": [{"home": 11, "away": 6}]
-            }
-        ]
-        
         headers = {"Authorization": f"Bearer {user_token}"}
-        response = self.session.post(f"{BACKEND_URL}/matches/{match_id}/scores", 
-                                   json={"games": games}, 
+        response = self.session.post(f"{BACKEND_URL}/matches/{match_id}/score", 
+                                   json={
+                                       "home_final_score": 2,
+                                       "away_final_score": 1
+                                   }, 
                                    headers=headers)
         
         if response.status_code != 200:
