@@ -280,7 +280,46 @@ class DeleteAccountTester:
             await self.log_result("Practice Attendee Removal Verification", False, f"Exception: {str(e)}")
             return False
     
-    async def verify_user_account_deleted(self, deleted_user_token: str):
+    async def verify_user_removed_from_matches(self, admin_token: str, match_id: str, deleted_user_id: str):
+        """Verify user is removed from match availability and assignments"""
+        try:
+            headers = {"Authorization": f"Bearer {admin_token}"}
+            
+            response = await self.client.get(f"{BASE_URL}/matches/{match_id}", headers=headers)
+            
+            if response.status_code == 200:
+                match_data = response.json()
+                
+                # Check home and away availability
+                home_availability = match_data.get("home_availability", [])
+                away_availability = match_data.get("away_availability", [])
+                
+                # Check home and away assignments
+                home_assignments = match_data.get("home_assignments", [])
+                away_assignments = match_data.get("away_assignments", [])
+                
+                # Check if deleted user is still in any of these lists
+                user_in_home_availability = any(a["user_id"] == deleted_user_id for a in home_availability)
+                user_in_away_availability = any(a["user_id"] == deleted_user_id for a in away_availability)
+                user_in_home_assignments = any(a["user_id"] == deleted_user_id for a in home_assignments)
+                user_in_away_assignments = any(a["user_id"] == deleted_user_id for a in away_assignments)
+                
+                user_still_in_match = (user_in_home_availability or user_in_away_availability or 
+                                     user_in_home_assignments or user_in_away_assignments)
+                
+                if not user_still_in_match:
+                    await self.log_result("Match Availability/Assignment Removal Verification", True, f"User successfully removed from match availability and assignments")
+                    return True
+                else:
+                    await self.log_result("Match Availability/Assignment Removal Verification", False, f"User still exists in match data")
+                    return False
+            else:
+                await self.log_result("Match Availability/Assignment Removal Verification", False, f"Failed to get match data: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_result("Match Availability/Assignment Removal Verification", False, f"Exception: {str(e)}")
+            return False
         """Verify user account no longer exists by trying to access profile"""
         try:
             headers = {"Authorization": f"Bearer {deleted_user_token}"}
