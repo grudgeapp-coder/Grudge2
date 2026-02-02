@@ -530,21 +530,30 @@ export default function ChatScreen() {
   };
 
   // Render conversation item
-  const renderConversationItem = (type: string, icon: string, title: string, subtitle: string, onPress: () => void, badge?: string) => (
-    <TouchableOpacity style={styles.conversationItem} onPress={onPress} activeOpacity={0.7}>
-      <View style={[styles.conversationIcon, type === 'dm' && styles.dmIcon, type === 'practice' && styles.practiceIcon]}>
-        <MaterialCommunityIcons name={icon as any} size={24} color={COLORS.white} />
-      </View>
-      <View style={styles.conversationContent}>
-        <View style={styles.conversationHeader}>
-          <Text style={styles.conversationTitle} numberOfLines={1}>{title}</Text>
-          {badge && <View style={styles.badge}><Text style={styles.badgeText}>{badge}</Text></View>}
+  const renderConversationItem = (type: string, icon: string, title: string, subtitle: string, onPress: () => void, referenceId?: string) => {
+    // Get unread count for this chat
+    const unread = referenceId ? getUnreadCount(type, referenceId) : 0;
+    
+    return (
+      <TouchableOpacity style={styles.conversationItem} onPress={onPress} activeOpacity={0.7}>
+        <View style={[styles.conversationIcon, type === 'dm' && styles.dmIcon, type === 'practice' && styles.practiceIcon]}>
+          <MaterialCommunityIcons name={icon as any} size={24} color={COLORS.white} />
+          {unread > 0 && (
+            <View style={styles.unreadBadge}>
+              <Text style={styles.unreadBadgeText}>{unread > 99 ? '99+' : unread}</Text>
+            </View>
+          )}
         </View>
-        <Text style={styles.conversationSubtitle} numberOfLines={1}>{subtitle}</Text>
-      </View>
-      <MaterialCommunityIcons name="chevron-right" size={24} color={COLORS.textMuted} />
-    </TouchableOpacity>
-  );
+        <View style={styles.conversationContent}>
+          <View style={styles.conversationHeader}>
+            <Text style={[styles.conversationTitle, unread > 0 && styles.conversationTitleUnread]} numberOfLines={1}>{title}</Text>
+          </View>
+          <Text style={styles.conversationSubtitle} numberOfLines={1}>{subtitle}</Text>
+        </View>
+        <MaterialCommunityIcons name="chevron-right" size={24} color={COLORS.textMuted} />
+      </TouchableOpacity>
+    );
+  };
 
   if (!selectedTeam) {
     return (
