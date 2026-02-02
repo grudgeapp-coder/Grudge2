@@ -3091,9 +3091,9 @@ const styles = StyleSheet.create({
   pickerOptionText: { fontSize: 16, color: COLORS.text },
   pickerOptionTextSelected: { color: COLORS.accent, fontWeight: '600' },
   // Match location link
-  matchLocationLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  matchLocationText: { fontSize: 13, color: COLORS.accent },
-  matchOpenMapsHint: { fontSize: 11, color: COLORS.accent, fontWeight: '600' },
+  matchLocationLink: { flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' },
+  matchLocationText: { fontSize: 13, color: COLORS.accent, flex: 1, flexShrink: 1 },
+  matchOpenMapsHint: { fontSize: 11, color: COLORS.accent, fontWeight: '600', marginLeft: 4 },
   // Add to calendar for match
   addToCalendarMatchButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 10, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: COLORS.accentGlow, borderRadius: 8, gap: 6 },
   addToCalendarMatchText: { fontSize: 13, color: COLORS.accent, fontWeight: '500' },
