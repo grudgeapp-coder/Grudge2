@@ -79,9 +79,10 @@ def make_request(method, endpoint, data=None, token=None):
         else:
             raise ValueError(f"Unsupported method: {method}")
         
+        print(f"🔍 {method} {endpoint} -> {response.status_code}")
         return response
     except requests.exceptions.RequestException as e:
-        print(f"❌ Request failed: {e}")
+        print(f"❌ Request failed for {method} {endpoint}: {e}")
         return None
 
 def register_user(email, password, name, dupr_rating=4.0):
