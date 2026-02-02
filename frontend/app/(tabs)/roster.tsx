@@ -189,24 +189,127 @@ export default function RosterScreen() {
   };
 
   const handleLeaveTeam = async () => {
+    if (!selectedTeam || !user) return;
+    
+    // Check if user is the only admin
+    const currentMember = selectedTeam.members.find(m => m.user_id === user.user_id);
+    const isOnlyAdmin = currentMember?.is_admin && 
+      selectedTeam.members.filter(m => m.is_admin).length === 1;
+    const hasOtherMembers = selectedTeam.members.length > 1;
+    
+    if (isOnlyAdmin) {
+      // Show options for only admin
+      if (hasOtherMembers) {
+        // Has other members - can transfer admin or delete
+        Alert.alert(
+          'You are the only admin',
+          'As the only administrator, you must either transfer admin rights to another member or delete the team.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Transfer Admin & Leave',
+              onPress: () => showTransferAdminModal(),
+            },
+            {
+              text: 'Delete Team',
+              style: 'destructive',
+              onPress: () => confirmDeleteTeam(),
+            },
+          ]
+        );
+      } else {
+        // No other members - can only delete
+        Alert.alert(
+          'Delete Team',
+          `You are the only member of "${selectedTeam.name}". Leaving will permanently delete the team and all its data.\n\nThis action cannot be undone.`,
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Delete Team',
+              style: 'destructive',
+              onPress: () => handleDeleteTeam(),
+            },
+          ]
+        );
+      }
+    } else {
+      // Regular member - simple leave
+      Alert.alert(
+        'Leave Team',
+        `Are you sure you want to leave "${selectedTeam.name}"? This action cannot be undone.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Leave Team',
+            style: 'destructive',
+            onPress: async () => {
+              try {
+                setLoading(true);
+                await teamsAPI.leaveTeam(selectedTeam.team_id);
+                await refreshTeams();
+                Alert.alert('Success', 'You have left the team');
+              } catch (error: any) {
+                Alert.alert('Error', error.response?.data?.detail || 'Failed to leave team');
+              } finally {
+                setLoading(false);
+              }
+            },
+          },
+        ]
+      );
+    }
+  };
+
+  const showTransferAdminModal = () => {
+    if (!selectedTeam || !user) return;
+    
+    // Get non-admin members who can be promoted
+    const nonAdminMembers = selectedTeam.members.filter(
+      m => m.user_id !== user.user_id && !m.is_admin
+    );
+    
+    if (nonAdminMembers.length === 0) {
+      Alert.alert('No Members', 'There are no other members to transfer admin rights to.');
+      return;
+    }
+    
+    // Show action sheet with member options
+    const buttons = nonAdminMembers.map(member => ({
+      text: member.name,
+      onPress: () => handleTransferAndLeave(member.user_id, member.name),
+    }));
+    
+    buttons.push({ text: 'Cancel', style: 'cancel' } as any);
+    
+    Alert.alert(
+      'Select New Admin',
+      'Choose a team member to transfer admin rights to:',
+      buttons
+    );
+  };
+
+  const handleTransferAndLeave = async (newAdminId: string, newAdminName: string) => {
     if (!selectedTeam) return;
     
     Alert.alert(
-      'Leave Team',
-      `Are you sure you want to leave "${selectedTeam.name}"? This action cannot be undone.`,
+      'Confirm Transfer',
+      `Transfer admin rights to ${newAdminName} and leave the team?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Leave Team',
+          text: 'Transfer & Leave',
           style: 'destructive',
           onPress: async () => {
             try {
               setLoading(true);
+              // First make the new member an admin
+              await teamsAPI.toggleMemberAdmin(selectedTeam.team_id, newAdminId, true);
+              // Then leave the team
               await teamsAPI.leaveTeam(selectedTeam.team_id);
               await refreshTeams();
-              Alert.alert('Success', 'You have left the team');
+              Alert.alert('Success', `Admin rights transferred to ${newAdminName}. You have left the team.`);
             } catch (error: any) {
-              Alert.alert('Error', error.response?.data?.detail || 'Failed to leave team');
+              Alert.alert('Error', error.response?.data?.detail || 'Failed to transfer admin rights');
             } finally {
               setLoading(false);
             }
@@ -214,6 +317,38 @@ export default function RosterScreen() {
         },
       ]
     );
+  };
+
+  const confirmDeleteTeam = () => {
+    if (!selectedTeam) return;
+    
+    Alert.alert(
+      'Delete Team',
+      `Are you sure you want to permanently delete "${selectedTeam.name}"?\n\nThis will delete:\n• All team practices\n• All team matches\n• All team chats\n\nThis action cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete Team',
+          style: 'destructive',
+          onPress: () => handleDeleteTeam(),
+        },
+      ]
+    );
+  };
+
+  const handleDeleteTeam = async () => {
+    if (!selectedTeam) return;
+    
+    try {
+      setLoading(true);
+      await teamsAPI.deleteTeam(selectedTeam.team_id);
+      await refreshTeams();
+      Alert.alert('Success', 'Team has been permanently deleted');
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to delete team');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleShareInvite = async () => {
