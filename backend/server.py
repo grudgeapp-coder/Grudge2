@@ -2035,11 +2035,20 @@ async def send_chat_message(chat_type: str, reference_id: str, request: Request)
 
 @api_router.delete("/chats/{chat_type}/{reference_id}/messages")
 async def clear_chat_messages(chat_type: str, reference_id: str, request: Request):
-    """Clear chat messages for the current user (personal view only)"""
     user = await require_auth(request)
     
-    # For simplicity, we'll just mark messages as cleared for this user
-    # In a production app, you'd want a separate collection for user-specific chat states
+    # Delete messages for this chat
+    await db.chat_messages.delete_many({
+        "chat_type": chat_type,
+        "reference_id": reference_id
+    })
+    
+    # Also reset messages in the chat collection
+    await db.chats.update_one(
+        {"chat_type": chat_type, "reference_id": reference_id},
+        {"$set": {"messages": []}}
+    )
+    
     return {"message": "Chat cleared"}
 
 @api_router.post("/chats/{chat_type}/{reference_id}/mark-read")
