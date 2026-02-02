@@ -435,6 +435,14 @@ async def send_push_notification(user_id: str, title: str, body: str, data: Dict
     except Exception as e:
         logger.error(f"Failed to send push notification: {e}")
 
+async def notify_user(user_id: str, type: str, title: str, body: str, data: Dict[str, Any] = {}):
+    """Create in-app notification AND send push notification"""
+    # Create the in-app notification
+    notification = await create_notification(user_id, type, title, body, data)
+    
+    # Also send push notification (fire and forget)
+    await send_push_notification(user_id, title, body, {**data, "type": type})
+
 # ==================== AUTH ROUTES ====================
 
 @api_router.post("/auth/register", response_model=SessionResponse)
