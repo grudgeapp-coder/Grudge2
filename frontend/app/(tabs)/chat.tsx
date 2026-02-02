@@ -584,49 +584,67 @@ export default function ChatScreen() {
         >
           {/* Team Chat */}
           <Text style={styles.sectionTitle}>Team & League</Text>
-          {renderConversationItem('team', 'account-group', 'Team Chat', `${selectedTeam.name} members`, () => openChat('team'))}
+          {renderConversationItem('team', 'account-group', 'Team Chat', `${selectedTeam.name} members`, () => openChat('team'), selectedTeam.team_id)}
           
           {/* League Chat */}
-          {selectedLeague && renderConversationItem('league', 'trophy', 'League Chat', selectedLeague.name, () => openChat('league'))}
+          {selectedLeague && renderConversationItem('league', 'trophy', 'League Chat', selectedLeague.name, () => openChat('league'), selectedLeague.league_id)}
           
           {/* Inter-team Chats */}
           {leagueTeams.length > 0 && (
             <>
               <Text style={styles.sectionTitle}>Other Teams</Text>
-              {leagueTeams.map(team => (
-                <View key={team.team_id}>
-                  {renderConversationItem('interteam', 'account-multiple', team.team_name || 'Unknown Team', 'Private team-to-team', () => openChat('inter-team', team))}
-                </View>
-              ))}
+              {leagueTeams.map(team => {
+                const ids = [selectedTeam.team_id, team.team_id].sort();
+                const interteamRef = `interteam_${ids[0]}_${ids[1]}`;
+                return (
+                  <View key={team.team_id}>
+                    {renderConversationItem('interteam', 'account-multiple', team.team_name || 'Unknown Team', 'Private team-to-team', () => openChat('inter-team', team), interteamRef)}
+                  </View>
+                );
+              })}
             </>
           )}
 
           {/* Direct Messages */}
           <Text style={styles.sectionTitle}>Direct Messages</Text>
           {dmConversations.length > 0 ? (
-            dmConversations.map(dm => (
-              <TouchableOpacity 
-                key={dm.other_user_id} 
-                style={styles.conversationItem}
-                onPress={() => openChat('dm', dm)}
-                activeOpacity={0.7}
-              >
-                {dm.other_user_picture ? (
-                  <Image source={{ uri: dm.other_user_picture }} style={styles.dmAvatar} />
-                ) : (
-                  <View style={styles.dmAvatarPlaceholder}>
-                    <Text style={styles.dmAvatarText}>{dm.other_user_name?.charAt(0)?.toUpperCase() || '?'}</Text>
+            dmConversations.map(dm => {
+              // Calculate DM reference ID (sorted user IDs)
+              const dmRefIds = [user?.user_id || '', dm.other_user_id].sort();
+              const dmRefId = `${dmRefIds[0]}_${dmRefIds[1]}`;
+              const dmUnread = getUnreadCount('dm', dmRefId);
+              
+              return (
+                <TouchableOpacity 
+                  key={dm.other_user_id} 
+                  style={styles.conversationItem}
+                  onPress={() => openChat('dm', dm)}
+                  activeOpacity={0.7}
+                >
+                  <View style={styles.dmAvatarContainer}>
+                    {dm.other_user_picture ? (
+                      <Image source={{ uri: dm.other_user_picture }} style={styles.dmAvatar} />
+                    ) : (
+                      <View style={styles.dmAvatarPlaceholder}>
+                        <Text style={styles.dmAvatarText}>{dm.other_user_name?.charAt(0)?.toUpperCase() || '?'}</Text>
+                      </View>
+                    )}
+                    {dmUnread > 0 && (
+                      <View style={styles.unreadBadge}>
+                        <Text style={styles.unreadBadgeText}>{dmUnread > 99 ? '99+' : dmUnread}</Text>
+                      </View>
+                    )}
                   </View>
-                )}
-                <View style={styles.conversationContent}>
-                  <Text style={styles.conversationTitle}>{dm.other_user_name}</Text>
-                  <Text style={styles.conversationSubtitle} numberOfLines={1}>
-                    {typeof dm.last_message === 'object' ? dm.last_message?.content : (dm.last_message || 'Start a conversation')}
-                  </Text>
-                </View>
-                <MaterialCommunityIcons name="chevron-right" size={24} color={COLORS.textMuted} />
-              </TouchableOpacity>
-            ))
+                  <View style={styles.conversationContent}>
+                    <Text style={[styles.conversationTitle, dmUnread > 0 && styles.conversationTitleUnread]}>{dm.other_user_name}</Text>
+                    <Text style={styles.conversationSubtitle} numberOfLines={1}>
+                      {typeof dm.last_message === 'object' ? dm.last_message?.content : (dm.last_message || 'Start a conversation')}
+                    </Text>
+                  </View>
+                  <MaterialCommunityIcons name="chevron-right" size={24} color={COLORS.textMuted} />
+                </TouchableOpacity>
+              );
+            })
           ) : (
             <View style={styles.emptySection}>
               <Text style={styles.emptySectionText}>No conversations yet</Text>
@@ -648,7 +666,7 @@ export default function ChatScreen() {
                     `${practice.date} Practice`,
                     `${practice.attendees.filter(a => a.status === 'going').length} attending`,
                     () => openChat('practice', practice),
-                    practice.is_league_wide ? 'League' : undefined
+                    practice.practice_id
                   )}
                 </View>
               ))}
