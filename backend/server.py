@@ -1706,6 +1706,15 @@ async def send_practice_attendee_message(practice_id: str, request: Request):
         {"$push": {"messages": message}}
     )
     
+    # Also store in chat_messages collection for efficient unread counting
+    message_doc = {
+        **message,
+        "chat_type": "practice_attendees",
+        "reference_id": reference_id,
+        "timestamp": message["created_at"]
+    }
+    await db.chat_messages.insert_one(message_doc)
+    
     # Notify other attendees
     for attendee in practice.get("attendees", []):
         if attendee["user_id"] != user.user_id and attendee["status"] == "going":
