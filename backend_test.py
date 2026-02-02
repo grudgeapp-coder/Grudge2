@@ -1,425 +1,405 @@
 #!/usr/bin/env python3
+"""
+Backend API Testing for Grudge Pickleball App - Delete Team Feature
+Testing the Delete Team functionality with admin permissions and transfer scenarios
+"""
 
-import asyncio
-import httpx
+import requests
 import json
+import sys
 from datetime import datetime
 
-# Backend URL from frontend .env
+# Backend URL from frontend/.env
 BACKEND_URL = "https://grudgesports.preview.emergentagent.com/api"
 
 class TestRunner:
     def __init__(self):
-        self.client = httpx.AsyncClient(timeout=30.0)
-        self.test_results = []
+        self.test_count = 0
+        self.passed_count = 0
+        self.failed_count = 0
+        self.results = []
         
-    async def cleanup(self):
-        await self.client.aclose()
+    def test(self, name, func):
+        """Run a test function and track results"""
+        self.test_count += 1
+        print(f"\n🧪 Test {self.test_count}: {name}")
+        try:
+            result = func()
+            if result:
+                print(f"✅ PASSED: {name}")
+                self.passed_count += 1
+                self.results.append(f"✅ {name}")
+                return True
+            else:
+                print(f"❌ FAILED: {name}")
+                self.failed_count += 1
+                self.results.append(f"❌ {name}")
+                return False
+        except Exception as e:
+            print(f"❌ ERROR in {name}: {str(e)}")
+            self.failed_count += 1
+            self.results.append(f"❌ {name} - ERROR: {str(e)}")
+            return False
     
-    def log_result(self, test_name, success, message="", data=None):
-        result = {
-            "test": test_name,
-            "success": success,
-            "message": message,
-            "data": data,
-            "timestamp": datetime.now().isoformat()
-        }
-        self.test_results.append(result)
-        status = "✅ PASS" if success else "❌ FAIL"
-        print(f"{status}: {test_name}")
-        if message:
-            print(f"   {message}")
-        if not success and data:
-            print(f"   Data: {data}")
-        print()
+    def summary(self):
+        """Print test summary"""
+        print(f"\n{'='*60}")
+        print(f"🎯 DELETE TEAM FEATURE TEST SUMMARY")
+        print(f"{'='*60}")
+        print(f"Total Tests: {self.test_count}")
+        print(f"✅ Passed: {self.passed_count}")
+        print(f"❌ Failed: {self.failed_count}")
+        print(f"Success Rate: {(self.passed_count/self.test_count*100):.1f}%")
+        
+        if self.failed_count > 0:
+            print(f"\n❌ FAILED TESTS:")
+            for result in self.results:
+                if result.startswith("❌"):
+                    print(f"  {result}")
+        
+        return self.failed_count == 0
 
-    async def register_user(self, email, password, name, dupr_rating=4.0):
-        """Register a new user and return JWT token"""
-        try:
-            response = await self.client.post(f"{BACKEND_URL}/auth/register", json={
-                "email": email,
-                "password": password,
-                "name": name,
-                "dupr_rating": dupr_rating
-            })
-            
-            if response.status_code == 200:
-                data = response.json()
-                return data["session_token"], data["user_id"]
-            else:
-                return None, None
-        except Exception as e:
-            print(f"Registration error: {e}")
-            return None, None
-
-    async def create_team(self, token, team_name):
-        """Create a team and return team_id and invite_code"""
-        try:
-            response = await self.client.post(
-                f"{BACKEND_URL}/teams",
-                json={"name": team_name},
-                headers={"Authorization": f"Bearer {token}"}
-            )
-            
-            if response.status_code == 200:
-                data = response.json()
-                return data["team_id"], data["invite_code"]
-            else:
-                return None, None
-        except Exception as e:
-            print(f"Team creation error: {e}")
-            return None, None
-
-    async def join_team_request(self, token, invite_code):
-        """Send a join team request"""
-        try:
-            response = await self.client.post(
-                f"{BACKEND_URL}/teams/join-request",
-                json={"invite_code": invite_code},
-                headers={"Authorization": f"Bearer {token}"}
-            )
-            return response.status_code == 200
-        except Exception as e:
-            print(f"Join team request error: {e}")
-            return False
-
-    async def approve_join_request(self, token, team_id, request_id):
-        """Approve a join team request"""
-        try:
-            response = await self.client.post(
-                f"{BACKEND_URL}/teams/{team_id}/join-requests/{request_id}/respond",
-                json={"action": "approve"},
-                headers={"Authorization": f"Bearer {token}"}
-            )
-            return response.status_code == 200
-        except Exception as e:
-            print(f"Approve join request error: {e}")
-            return False
-
-    async def get_join_requests(self, token, team_id):
-        """Get pending join requests for a team"""
-        try:
-            response = await self.client.get(
-                f"{BACKEND_URL}/teams/{team_id}/join-requests",
-                headers={"Authorization": f"Bearer {token}"}
-            )
-            
-            if response.status_code == 200:
-                return response.json()
-            else:
-                return []
-        except Exception as e:
-            print(f"Get join requests error: {e}")
-            return []
-
-    async def get_team_details(self, token, team_id):
-        """Get team details including members"""
-        try:
-            response = await self.client.get(
-                f"{BACKEND_URL}/teams/{team_id}",
-                headers={"Authorization": f"Bearer {token}"}
-            )
-            
-            if response.status_code == 200:
-                return response.json()
-            else:
-                return None
-        except Exception as e:
-            print(f"Get team details error: {e}")
-            return None
-
-    async def leave_team(self, token, team_id):
-        """Leave a team"""
-        try:
-            response = await self.client.post(
-                f"{BACKEND_URL}/teams/{team_id}/leave",
-                headers={"Authorization": f"Bearer {token}"}
-            )
-            return response.status_code, response.text
-        except Exception as e:
-            print(f"Leave team error: {e}")
-            return 500, str(e)
-
-    async def create_league(self, token, league_name, team_id):
-        """Create a league"""
-        try:
-            response = await self.client.post(
-                f"{BACKEND_URL}/leagues",
-                json={"name": league_name, "team_id": team_id},
-                headers={"Authorization": f"Bearer {token}"}
-            )
-            
-            if response.status_code == 200:
-                data = response.json()
-                return data["league_id"], data["invite_code"]
-            else:
-                return None, None
-        except Exception as e:
-            print(f"League creation error: {e}")
-            return None, None
-
-    async def delete_league(self, token, league_id):
-        """Delete a league"""
-        try:
-            response = await self.client.delete(
-                f"{BACKEND_URL}/leagues/{league_id}",
-                headers={"Authorization": f"Bearer {token}"}
-            )
-            return response.status_code, response.text
-        except Exception as e:
-            print(f"Delete league error: {e}")
-            return 500, str(e)
-
-    async def get_league_details(self, token, league_id):
-        """Get league details"""
-        try:
-            response = await self.client.get(
-                f"{BACKEND_URL}/leagues/{league_id}",
-                headers={"Authorization": f"Bearer {token}"}
-            )
-            
-            if response.status_code == 200:
-                return response.json()
-            else:
-                return None
-        except Exception as e:
-            print(f"Get league details error: {e}")
-            return None
-
-    async def test_leave_team_feature(self):
-        """Test the Leave Team functionality"""
-        print("🧪 TESTING LEAVE TEAM FEATURE")
-        print("=" * 50)
-        
-        # Test 1: Register users
-        timestamp = datetime.now().strftime("%H%M%S")
-        user1_email = f"user1_leave_{timestamp}@test.com"
-        user2_email = f"user2_leave_{timestamp}@test.com"
-        
-        user1_token, user1_id = await self.register_user(user1_email, "password123", "User One Leave", 4.2)
-        user2_token, user2_id = await self.register_user(user2_email, "password123", "User Two Leave", 3.8)
-        
-        if not user1_token or not user2_token:
-            self.log_result("User Registration", False, "Failed to register test users")
-            return
-        
-        self.log_result("User Registration", True, f"Registered users: {user1_email}, {user2_email}")
-        
-        # Test 2: User1 creates a team
-        team_id, invite_code = await self.create_team(user1_token, f"Leave Test Team {timestamp}")
-        
-        if not team_id:
-            self.log_result("Team Creation", False, "Failed to create team")
-            return
-        
-        self.log_result("Team Creation", True, f"Created team {team_id} with invite code {invite_code}")
-        
-        # Test 3: User2 joins the team
-        join_success = await self.join_team_request(user2_token, invite_code)
-        
-        if not join_success:
-            self.log_result("Team Join Request", False, "Failed to send join request")
-            return
-        
-        self.log_result("Team Join Request", True, "User2 sent join request")
-        
-        # Test 4: User1 approves the join request
-        join_requests = await self.get_join_requests(user1_token, team_id)
-        
-        if not join_requests:
-            self.log_result("Get Join Requests", False, "No join requests found")
-            return
-        
-        request_id = join_requests[0]["request_id"]
-        approve_success = await self.approve_join_request(user1_token, team_id, request_id)
-        
-        if not approve_success:
-            self.log_result("Approve Join Request", False, "Failed to approve join request")
-            return
-        
-        self.log_result("Approve Join Request", True, "User2 approved to join team")
-        
-        # Test 5: Verify User2 is in the team
-        team_details = await self.get_team_details(user1_token, team_id)
-        
-        if not team_details:
-            self.log_result("Team Details Check", False, "Failed to get team details")
-            return
-        
-        user2_in_team = any(m["user_id"] == user2_id for m in team_details.get("members", []))
-        
-        if not user2_in_team:
-            self.log_result("Team Membership Verification", False, "User2 not found in team members")
-            return
-        
-        self.log_result("Team Membership Verification", True, "User2 successfully joined team")
-        
-        # Test 6: User2 leaves the team
-        status_code, response_text = await self.leave_team(user2_token, team_id)
-        
-        if status_code != 200:
-            self.log_result("User2 Leave Team", False, f"Expected 200, got {status_code}: {response_text}")
-            return
-        
-        self.log_result("User2 Leave Team", True, "User2 successfully left the team")
-        
-        # Test 7: Verify User2 is no longer in the team
-        team_details_after = await self.get_team_details(user1_token, team_id)
-        
-        if not team_details_after:
-            self.log_result("Team Details After Leave", False, "Failed to get team details after leave")
-            return
-        
-        user2_still_in_team = any(m["user_id"] == user2_id for m in team_details_after.get("members", []))
-        
-        if user2_still_in_team:
-            self.log_result("Leave Team Verification", False, "User2 still found in team after leaving")
-            return
-        
-        self.log_result("Leave Team Verification", True, "User2 successfully removed from team")
-        
-        # Test 8: User1 (only admin) tries to leave the team
-        status_code, response_text = await self.leave_team(user1_token, team_id)
-        
-        if status_code == 400 and "only admin" in response_text.lower():
-            self.log_result("Only Admin Leave Prevention", True, "Correctly prevented only admin from leaving")
+def make_request(method, endpoint, data=None, token=None):
+    """Make HTTP request with proper headers"""
+    url = f"{BACKEND_URL}{endpoint}"
+    headers = {"Content-Type": "application/json"}
+    
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    
+    try:
+        if method == "GET":
+            response = requests.get(url, headers=headers, timeout=30)
+        elif method == "POST":
+            response = requests.post(url, headers=headers, json=data, timeout=30)
+        elif method == "PUT":
+            response = requests.put(url, headers=headers, json=data, timeout=30)
+        elif method == "DELETE":
+            response = requests.delete(url, headers=headers, timeout=30)
         else:
-            self.log_result("Only Admin Leave Prevention", False, f"Expected 400 with admin error, got {status_code}: {response_text}")
+            raise ValueError(f"Unsupported method: {method}")
+        
+        return response
+    except requests.exceptions.RequestException as e:
+        print(f"❌ Request failed: {e}")
+        return None
 
-    async def test_delete_league_feature(self):
-        """Test the Delete League functionality"""
-        print("🧪 TESTING DELETE LEAGUE FEATURE")
-        print("=" * 50)
-        
-        # Test 1: Register users
-        timestamp = datetime.now().strftime("%H%M%S")
-        user1_email = f"manager_delete_{timestamp}@test.com"
-        user2_email = f"member_delete_{timestamp}@test.com"
-        
-        user1_token, user1_id = await self.register_user(user1_email, "password123", "Manager Delete", 4.5)
-        user2_token, user2_id = await self.register_user(user2_email, "password123", "Member Delete", 3.9)
-        
-        if not user1_token or not user2_token:
-            self.log_result("User Registration for League", False, "Failed to register test users")
-            return
-        
-        self.log_result("User Registration for League", True, f"Registered users: {user1_email}, {user2_email}")
-        
-        # Test 2: User1 creates a team
-        team1_id, _ = await self.create_team(user1_token, f"Manager Team {timestamp}")
-        
-        if not team1_id:
-            self.log_result("Manager Team Creation", False, "Failed to create manager team")
-            return
-        
-        self.log_result("Manager Team Creation", True, f"Created manager team {team1_id}")
-        
-        # Test 3: User2 creates a team
-        team2_id, _ = await self.create_team(user2_token, f"Member Team {timestamp}")
-        
-        if not team2_id:
-            self.log_result("Member Team Creation", False, "Failed to create member team")
-            return
-        
-        self.log_result("Member Team Creation", True, f"Created member team {team2_id}")
-        
-        # Test 4: User1 creates a league
-        league_id, league_invite = await self.create_league(user1_token, f"Delete Test League {timestamp}", team1_id)
-        
-        if not league_id:
-            self.log_result("League Creation", False, "Failed to create league")
-            return
-        
-        self.log_result("League Creation", True, f"Created league {league_id} with invite {league_invite}")
-        
-        # Test 5: User2 (non-manager) tries to delete the league
-        status_code, response_text = await self.delete_league(user2_token, league_id)
-        
-        if status_code == 403 and "only league managers" in response_text.lower():
-            self.log_result("Non-Manager Delete Prevention", True, "Correctly prevented non-manager from deleting league")
-        else:
-            self.log_result("Non-Manager Delete Prevention", False, f"Expected 403 with manager error, got {status_code}: {response_text}")
-        
-        # Test 6: Verify league still exists
-        league_details = await self.get_league_details(user1_token, league_id)
-        
-        if not league_details:
-            self.log_result("League Exists After Failed Delete", False, "League not found after failed delete attempt")
-            return
-        
-        self.log_result("League Exists After Failed Delete", True, "League still exists after non-manager delete attempt")
-        
-        # Test 7: User1 (manager) deletes the league
-        status_code, response_text = await self.delete_league(user1_token, league_id)
-        
-        if status_code != 200:
-            self.log_result("Manager Delete League", False, f"Expected 200, got {status_code}: {response_text}")
-            return
-        
-        self.log_result("Manager Delete League", True, "Manager successfully deleted league")
-        
-        # Test 8: Verify league is deleted
-        league_details_after = await self.get_league_details(user1_token, league_id)
-        
-        if league_details_after:
-            self.log_result("League Delete Verification", False, "League still exists after deletion")
-            return
-        
-        self.log_result("League Delete Verification", True, "League successfully deleted and no longer exists")
+def register_user(email, password, name, dupr_rating=4.0):
+    """Register a new user and return token"""
+    data = {
+        "email": email,
+        "password": password,
+        "name": name,
+        "dupr_rating": dupr_rating
+    }
+    
+    response = make_request("POST", "/auth/register", data)
+    if response and response.status_code == 200:
+        result = response.json()
+        return result.get("session_token")
+    return None
 
-    async def run_all_tests(self):
-        """Run all tests"""
-        print("🚀 STARTING LEAVE TEAM AND DELETE LEAGUE TESTS")
-        print("=" * 60)
-        print(f"Backend URL: {BACKEND_URL}")
-        print("=" * 60)
-        print()
-        
-        try:
-            await self.test_leave_team_feature()
-            print()
-            await self.test_delete_league_feature()
-            
-        except Exception as e:
-            print(f"❌ CRITICAL ERROR: {e}")
-            self.log_result("Critical Error", False, str(e))
-        
-        finally:
-            await self.cleanup()
-        
-        # Print summary
-        print()
-        print("📊 TEST SUMMARY")
-        print("=" * 50)
-        
-        total_tests = len(self.test_results)
-        passed_tests = len([r for r in self.test_results if r["success"]])
-        failed_tests = total_tests - passed_tests
-        
-        print(f"Total Tests: {total_tests}")
-        print(f"Passed: {passed_tests} ✅")
-        print(f"Failed: {failed_tests} ❌")
-        print(f"Success Rate: {(passed_tests/total_tests*100):.1f}%" if total_tests > 0 else "0%")
-        
-        if failed_tests > 0:
-            print("\n❌ FAILED TESTS:")
-            for result in self.test_results:
-                if not result["success"]:
-                    print(f"  - {result['test']}: {result['message']}")
-        
-        return passed_tests == total_tests
+def create_team(name, token):
+    """Create a team and return team data"""
+    data = {"name": name}
+    response = make_request("POST", "/teams", data, token)
+    if response and response.status_code == 200:
+        return response.json()
+    return None
 
-async def main():
-    """Main test runner"""
+def join_team_request(invite_code, token):
+    """Send join team request"""
+    data = {"invite_code": invite_code}
+    response = make_request("POST", "/teams/join-request", data, token)
+    return response
+
+def get_team_join_requests(team_id, token):
+    """Get pending join requests for a team"""
+    response = make_request("GET", f"/teams/{team_id}/join-requests", token=token)
+    if response and response.status_code == 200:
+        return response.json()
+    return []
+
+def approve_join_request(team_id, request_id, token):
+    """Approve a join request"""
+    data = {"action": "approve"}
+    response = make_request("POST", f"/teams/{team_id}/join-requests/{request_id}/respond", data, token)
+    return response
+
+def make_admin(team_id, user_id, token):
+    """Make a user admin of the team"""
+    data = {"is_admin": True}
+    response = make_request("PUT", f"/teams/{team_id}/members/{user_id}/admin", data, token)
+    return response
+
+def leave_team(team_id, token):
+    """Leave a team"""
+    response = make_request("POST", f"/teams/{team_id}/leave", token=token)
+    return response
+
+def delete_team(team_id, token):
+    """Delete a team"""
+    response = make_request("DELETE", f"/teams/{team_id}", token=token)
+    return response
+
+def get_team(team_id, token):
+    """Get team details"""
+    response = make_request("GET", f"/teams/{team_id}", token=token)
+    return response
+
+# Test Functions
+def test_user_registration():
+    """Test 1: Register two users for testing"""
+    timestamp = datetime.now().strftime("%H%M%S")
+    
+    # Register User1 (will be admin)
+    global user1_token, user1_email
+    user1_email = f"deletetest1_{timestamp}@test.com"
+    user1_token = register_user(user1_email, "password123", "Delete Test User 1", 4.2)
+    
+    if not user1_token:
+        print(f"❌ Failed to register user1: {user1_email}")
+        return False
+    
+    # Register User2 (will join team)
+    global user2_token, user2_email, user2_id
+    user2_email = f"deletetest2_{timestamp}@test.com"
+    user2_token = register_user(user2_email, "password123", "Delete Test User 2", 3.8)
+    
+    if not user2_token:
+        print(f"❌ Failed to register user2: {user2_email}")
+        return False
+    
+    # Get user2's ID for later use
+    response = make_request("GET", "/auth/me", token=user2_token)
+    if response and response.status_code == 200:
+        user2_id = response.json().get("user_id")
+    else:
+        print("❌ Failed to get user2 ID")
+        return False
+    
+    print(f"✅ Registered User1: {user1_email}")
+    print(f"✅ Registered User2: {user2_email} (ID: {user2_id})")
+    return True
+
+def test_team_creation():
+    """Test 2: User1 creates a team"""
+    global team_data
+    timestamp = datetime.now().strftime("%H%M%S")
+    team_name = f"Delete Test Team {timestamp}"
+    
+    team_data = create_team(team_name, user1_token)
+    if not team_data:
+        print(f"❌ Failed to create team: {team_name}")
+        return False
+    
+    print(f"✅ Created team: {team_data['name']} (ID: {team_data['team_id']})")
+    print(f"✅ Invite code: {team_data['invite_code']}")
+    return True
+
+def test_delete_team_admin_success():
+    """Test 3: Delete Team (Admin) - User1 deletes their own team"""
+    team_id = team_data['team_id']
+    
+    # User1 (admin) deletes the team
+    response = delete_team(team_id, user1_token)
+    
+    if not response:
+        print("❌ Delete request failed")
+        return False
+    
+    if response.status_code != 200:
+        print(f"❌ Delete failed with status {response.status_code}: {response.text}")
+        return False
+    
+    result = response.json()
+    if "deleted" not in result.get("message", "").lower():
+        print(f"❌ Unexpected delete response: {result}")
+        return False
+    
+    # Verify team is actually deleted
+    verify_response = get_team(team_id, user1_token)
+    if verify_response and verify_response.status_code != 404:
+        print(f"❌ Team still exists after deletion (status: {verify_response.status_code})")
+        return False
+    
+    print(f"✅ Team successfully deleted by admin")
+    print(f"✅ Team no longer accessible (404 error as expected)")
+    return True
+
+def test_delete_team_non_admin_failure():
+    """Test 4: Delete Team (Non-Admin) - User2 tries to delete team they're not admin of"""
+    # First create a new team for this test
+    timestamp = datetime.now().strftime("%H%M%S")
+    team_name = f"Non-Admin Delete Test {timestamp}"
+    
+    new_team = create_team(team_name, user1_token)
+    if not new_team:
+        print("❌ Failed to create team for non-admin test")
+        return False
+    
+    team_id = new_team['team_id']
+    invite_code = new_team['invite_code']
+    
+    # User2 joins the team
+    join_response = join_team_request(invite_code, user2_token)
+    if not join_response or join_response.status_code != 200:
+        print("❌ User2 failed to send join request")
+        return False
+    
+    # User1 approves the join request
+    requests_list = get_team_join_requests(team_id, user1_token)
+    if not requests_list:
+        print("❌ No join requests found")
+        return False
+    
+    request_id = requests_list[0]['request_id']
+    approve_response = approve_join_request(team_id, request_id, user1_token)
+    if not approve_response or approve_response.status_code != 200:
+        print("❌ Failed to approve join request")
+        return False
+    
+    print(f"✅ User2 successfully joined team as non-admin member")
+    
+    # Now User2 (non-admin) tries to delete the team
+    delete_response = delete_team(team_id, user2_token)
+    
+    if not delete_response:
+        print("❌ Delete request failed")
+        return False
+    
+    if delete_response.status_code != 403:
+        print(f"❌ Expected 403 Forbidden, got {delete_response.status_code}: {delete_response.text}")
+        return False
+    
+    # Verify team still exists
+    verify_response = get_team(team_id, user1_token)
+    if not verify_response or verify_response.status_code != 200:
+        print("❌ Team was deleted when it shouldn't have been")
+        return False
+    
+    print(f"✅ Non-admin correctly blocked from deleting team (403 Forbidden)")
+    print(f"✅ Team still exists after failed delete attempt")
+    
+    # Clean up - admin deletes the team
+    cleanup_response = delete_team(team_id, user1_token)
+    if cleanup_response and cleanup_response.status_code == 200:
+        print(f"✅ Cleanup: Team deleted by admin")
+    
+    return True
+
+def test_transfer_admin_and_leave_flow():
+    """Test 5: Transfer Admin & Leave Flow"""
+    # Create a new team for this test
+    timestamp = datetime.now().strftime("%H%M%S")
+    team_name = f"Admin Transfer Test {timestamp}"
+    
+    transfer_team = create_team(team_name, user1_token)
+    if not transfer_team:
+        print("❌ Failed to create team for admin transfer test")
+        return False
+    
+    team_id = transfer_team['team_id']
+    invite_code = transfer_team['invite_code']
+    
+    print(f"✅ Created team for admin transfer test: {team_name}")
+    
+    # User2 joins the team
+    join_response = join_team_request(invite_code, user2_token)
+    if not join_response or join_response.status_code != 200:
+        print("❌ User2 failed to send join request")
+        return False
+    
+    # User1 approves the join request
+    requests_list = get_team_join_requests(team_id, user1_token)
+    if not requests_list:
+        print("❌ No join requests found")
+        return False
+    
+    request_id = requests_list[0]['request_id']
+    approve_response = approve_join_request(team_id, request_id, user1_token)
+    if not approve_response or approve_response.status_code != 200:
+        print("❌ Failed to approve join request")
+        return False
+    
+    print(f"✅ User2 successfully joined team")
+    
+    # User1 makes User2 an admin
+    admin_response = make_admin(team_id, user2_id, user1_token)
+    if not admin_response or admin_response.status_code != 200:
+        print(f"❌ Failed to make User2 admin: {admin_response.status_code if admin_response else 'No response'}")
+        return False
+    
+    print(f"✅ User2 successfully made admin")
+    
+    # User1 tries to leave the team (should succeed now since there's another admin)
+    leave_response = leave_team(team_id, user1_token)
+    if not leave_response or leave_response.status_code != 200:
+        print(f"❌ User1 failed to leave team: {leave_response.status_code if leave_response else 'No response'}")
+        if leave_response:
+            print(f"Response: {leave_response.text}")
+        return False
+    
+    print(f"✅ User1 successfully left team after transferring admin")
+    
+    # Verify User1 can no longer access the team
+    verify_response = get_team(team_id, user1_token)
+    if verify_response and verify_response.status_code != 403:
+        print(f"❌ User1 can still access team after leaving (status: {verify_response.status_code})")
+        return False
+    
+    print(f"✅ User1 correctly blocked from accessing team after leaving (403 Forbidden)")
+    
+    # Verify User2 (now admin) can still access the team
+    user2_verify = get_team(team_id, user2_token)
+    if not user2_verify or user2_verify.status_code != 200:
+        print(f"❌ User2 cannot access team as admin: {user2_verify.status_code if user2_verify else 'No response'}")
+        return False
+    
+    team_info = user2_verify.json()
+    user2_member = next((m for m in team_info.get("members", []) if m["user_id"] == user2_id), None)
+    if not user2_member or not user2_member.get("is_admin"):
+        print("❌ User2 is not admin in team data")
+        return False
+    
+    print(f"✅ User2 confirmed as admin and can access team")
+    
+    # Clean up - User2 deletes the team
+    cleanup_response = delete_team(team_id, user2_token)
+    if cleanup_response and cleanup_response.status_code == 200:
+        print(f"✅ Cleanup: Team deleted by User2 (new admin)")
+    else:
+        print(f"⚠️ Cleanup failed: Could not delete team")
+    
+    return True
+
+def main():
+    """Run all delete team tests"""
+    print("🎯 STARTING DELETE TEAM FEATURE TESTING")
+    print("=" * 60)
+    
     runner = TestRunner()
-    success = await runner.run_all_tests()
+    
+    # Initialize global variables
+    global user1_token, user2_token, user1_email, user2_email, user2_id, team_data
+    user1_token = user2_token = user1_email = user2_email = user2_id = team_data = None
+    
+    # Run tests in sequence
+    runner.test("User Registration", test_user_registration)
+    runner.test("Team Creation", test_team_creation)
+    runner.test("Delete Team (Admin Success)", test_delete_team_admin_success)
+    runner.test("Delete Team (Non-Admin Blocked)", test_delete_team_non_admin_failure)
+    runner.test("Transfer Admin & Leave Flow", test_transfer_admin_and_leave_flow)
+    
+    # Print summary
+    success = runner.summary()
     
     if success:
-        print("\n🎉 ALL TESTS PASSED!")
-        exit(0)
+        print(f"\n🎉 ALL DELETE TEAM TESTS PASSED! 🎉")
+        return 0
     else:
-        print("\n💥 SOME TESTS FAILED!")
-        exit(1)
+        print(f"\n💥 SOME DELETE TEAM TESTS FAILED 💥")
+        return 1
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    sys.exit(main())
