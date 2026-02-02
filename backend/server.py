@@ -2632,6 +2632,70 @@ async def get_season_matches(season_id: str, request: Request):
     
     return matches
 
+@api_router.get("/teams/{team_id}/match-history")
+async def get_team_match_history(team_id: str, season_id: Optional[str] = None, request: Request = None):
+    """Get match history for a specific team, optionally filtered by season"""
+    user = await require_auth(request)
+    
+    # Build the query - find all completed matches where this team participated
+    query = {
+        "$or": [
+            {"home_team_id": team_id},
+            {"away_team_id": team_id}
+        ],
+        "status": "confirmed"  # Only return completed/confirmed matches
+    }
+    
+    if season_id:
+        query["season_id"] = season_id
+    
+    matches = await db.matches.find(query, {"_id": 0}).sort("date", -1).to_list(100)
+    
+    # Get team info for names
+    all_team_ids = set()
+    for m in matches:
+        all_team_ids.add(m.get("home_team_id"))
+        all_team_ids.add(m.get("away_team_id"))
+    
+    teams_data = await db.teams.find(
+        {"team_id": {"$in": list(all_team_ids)}},
+        {"team_id": 1, "name": 1}
+    ).to_list(50)
+    team_names = {t["team_id"]: t["name"] for t in teams_data}
+    
+    # Format the response
+    history = []
+    for match in matches:
+        is_home = match.get("home_team_id") == team_id
+        opponent_id = match.get("away_team_id") if is_home else match.get("home_team_id")
+        
+        team_score = match.get("home_final_score", 0) if is_home else match.get("away_final_score", 0)
+        opponent_score = match.get("away_final_score", 0) if is_home else match.get("home_final_score", 0)
+        
+        # Determine result
+        if team_score > opponent_score:
+            result = "W"
+        elif team_score < opponent_score:
+            result = "L"
+        else:
+            result = "T"  # Tie
+        
+        history.append({
+            "match_id": match.get("match_id"),
+            "date": match.get("date"),
+            "time": match.get("time"),
+            "opponent_id": opponent_id,
+            "opponent_name": team_names.get(opponent_id, "Unknown Team"),
+            "team_score": team_score,
+            "opponent_score": opponent_score,
+            "result": result,
+            "location": match.get("location"),
+            "location_name": match.get("location_name"),
+            "season_id": match.get("season_id")
+        })
+    
+    return history
+
 @api_router.get("/matches/pending-availability")
 async def get_matches_pending_availability(request: Request):
     """Get all scheduled matches where user can set/update availability (up until event time)"""
