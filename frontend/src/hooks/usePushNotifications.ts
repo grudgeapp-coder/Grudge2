@@ -119,17 +119,21 @@ export function usePushNotifications() {
 
   return {
     expoPushToken,
+    fcmToken,
     notification,
   };
 }
 
-async function registerForPushNotificationsAsync(): Promise<string | null> {
-  let token: string | null = null;
+async function registerForPushNotificationsAsync(): Promise<PushTokens> {
+  const tokens: PushTokens = {
+    expoPushToken: null,
+    fcmToken: null,
+  };
 
   // Push notifications only work on physical devices
   if (!Device.isDevice) {
     console.log('Push notifications require a physical device');
-    return null;
+    return tokens;
   }
 
   // Check for Android-specific setup
@@ -153,30 +157,42 @@ async function registerForPushNotificationsAsync(): Promise<string | null> {
 
   if (finalStatus !== 'granted') {
     console.log('Failed to get push notification permissions');
-    return null;
+    return tokens;
   }
 
-  // Get the push token
+  // Get the push tokens
   try {
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
     
+    // Get Expo Push Token (works with Expo's push service)
     if (projectId) {
-      const tokenResponse = await Notifications.getExpoPushTokenAsync({
+      const expoTokenResponse = await Notifications.getExpoPushTokenAsync({
         projectId,
       });
-      token = tokenResponse.data;
+      tokens.expoPushToken = expoTokenResponse.data;
+      console.log('Expo Push Token:', tokens.expoPushToken);
     } else {
-      // Fallback for development - use empty options
-      const tokenResponse = await Notifications.getExpoPushTokenAsync({});
-      token = tokenResponse.data;
+      // Fallback for development
+      const expoTokenResponse = await Notifications.getExpoPushTokenAsync({});
+      tokens.expoPushToken = expoTokenResponse.data;
+      console.log('Expo Push Token (dev):', tokens.expoPushToken);
     }
-    
-    console.log('Push token:', token);
+
+    // Get native FCM token for Android (for direct FCM messaging)
+    if (Platform.OS === 'android') {
+      try {
+        const fcmTokenResponse = await Notifications.getDevicePushTokenAsync();
+        tokens.fcmToken = fcmTokenResponse.data as string;
+        console.log('FCM Token:', tokens.fcmToken);
+      } catch (fcmError) {
+        console.log('Could not get FCM token (might be in development):', fcmError);
+      }
+    }
   } catch (error) {
-    console.log('Error getting push token:', error);
+    console.log('Error getting push tokens:', error);
   }
 
-  return token;
+  return tokens;
 }
 
 // Helper function to schedule a local notification (for testing)
