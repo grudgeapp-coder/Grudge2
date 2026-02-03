@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delete Your Account - Grudge Sports Team Management</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #0A1929 0%, #132F4C 100%);
+            min-height: 100vh;
+            color: #FFFFFF;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .logo {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #FF6B35, #FF8A5B);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 36px;
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #FFFFFF;
+        }
+        
+        .subtitle {
+            color: #B0C4DE;
+            font-size: 16px;
+        }
+        
+        .card {
+            background: rgba(19, 47, 76, 0.8);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(30, 73, 118, 0.5);
+        }
+        
+        h2 {
+            font-size: 20px;
+            margin-bottom: 16px;
+            color: #FF6B35;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        h2 .icon {
+            width: 28px;
+            height: 28px;
+            background: rgba(255, 107, 53, 0.2);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        
+        p {
+            color: #B0C4DE;
+            margin-bottom: 16px;
+        }
+        
+        .steps {
+            list-style: none;
+            counter-reset: step-counter;
+        }
+        
+        .steps li {
+            counter-increment: step-counter;
+            padding: 16px 16px 16px 60px;
+            position: relative;
+            margin-bottom: 12px;
+            background: rgba(10, 25, 41, 0.5);
+            border-radius: 12px;
+            color: #FFFFFF;
+        }
+        
+        .steps li::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #FF6B35, #FF8A5B);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .data-list {
+            display: grid;
+            gap: 12px;
+        }
+        
+        .data-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(10, 25, 41, 0.5);
+            border-radius: 8px;
+        }
+        
+        .data-item .check {
+            color: #00C853;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        
+        .data-item .cross {
+            color: #FF5252;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        
+        .data-item span {
+            color: #FFFFFF;
+        }
+        
+        .warning {
+            background: rgba(255, 179, 0, 0.1);
+            border: 1px solid rgba(255, 179, 0, 0.3);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+        
+        .warning .icon {
+            color: #FFB300;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+        
+        .warning p {
+            color: #FFE57F;
+            margin: 0;
+        }
+        
+        .contact-section {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .contact-section a {
+            color: #FF6B35;
+            text-decoration: none;
+        }
+        
+        .contact-section a:hover {
+            text-decoration: underline;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 30px;
+            color: #6B8299;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px 16px;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🏆</div>
+            <h1>Delete Your Grudge Account</h1>
+            <p class="subtitle">Grudge - Sports Team Management App</p>
+        </div>
+        
+        <div class="card">
+            <h2><span class="icon">📋</span> How to Delete Your Account</h2>
+            <p>Follow these steps to permanently delete your Grudge account and associated data:</p>
+            
+            <ol class="steps">
+                <li>Open the <strong>Grudge</strong> app on your device</li>
+                <li>Tap on your <strong>profile avatar</strong> in the top-left corner of the screen</li>
+                <li>Scroll down to the bottom of your Profile page</li>
+                <li>Tap the <strong>"Delete Account"</strong> button (shown in red)</li>
+                <li>Read the warning message and tap <strong>"Delete"</strong> to confirm</li>
+                <li>Your account and all associated data will be permanently deleted</li>
+            </ol>
+        </div>
+        
+        <div class="card">
+            <h2><span class="icon">🗑️</span> Data That Will Be Deleted</h2>
+            <p>When you delete your account, the following data is permanently removed:</p>
+            
+            <div class="data-list">
+                <div class="data-item">
+                    <span class="check">✓</span>
+                    <span><strong>Account Information:</strong> Your email, name, profile picture, and skill level</span>
+                </div>
+                <div class="data-item">
+                    <span class="check">✓</span>
+                    <span><strong>Team Membership:</strong> Your membership from all teams you've joined</span>
+                </div>
+                <div class="data-item">
+                    <span class="check">✓</span>
+                    <span><strong>Match Data:</strong> Your match assignments, availability status, and game scores</span>
+                </div>
+                <div class="data-item">
+                    <span class="check">✓</span>
+                    <span><strong>Practice Attendance:</strong> Your attendance records for all practices</span>
+                </div>
+                <div class="data-item">
+                    <span class="check">✓</span>
+                    <span><strong>Direct Messages:</strong> All private conversations you've had with other users</span>
+                </div>
+                <div class="data-item">
+                    <span class="check">✓</span>
+                    <span><strong>Notifications:</strong> All your in-app notifications</span>
+                </div>
+                <div class="data-item">
+                    <span class="check">✓</span>
+                    <span><strong>Session Data:</strong> All login sessions and authentication tokens</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2><span class="icon">📁</span> Data Retention</h2>
+            <p>Please note the following regarding data retention:</p>
+            
+            <div class="data-list">
+                <div class="data-item">
+                    <span class="cross">•</span>
+                    <span><strong>Team Chat Messages:</strong> Messages you've sent in team or league chats remain visible to other members but are no longer associated with your account</span>
+                </div>
+                <div class="data-item">
+                    <span class="cross">•</span>
+                    <span><strong>Historical Match Results:</strong> Completed match scores remain in league history for record-keeping purposes</span>
+                </div>
+                <div class="data-item">
+                    <span class="cross">•</span>
+                    <span><strong>Deletion Timeline:</strong> Account deletion is processed immediately and is irreversible</span>
+                </div>
+            </div>
+            
+            <div class="warning" style="margin-top: 20px;">
+                <span class="icon">⚠️</span>
+                <p><strong>Important:</strong> Account deletion is permanent and cannot be undone. You will lose access to all teams, leagues, and data associated with your account. If you are the only admin of a team, you must transfer admin rights or delete the team before deleting your account.</p>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2><span class="icon">📧</span> Need Help?</h2>
+            <p>If you're having trouble deleting your account through the app, or if you have questions about your data, please contact us:</p>
+            
+            <div class="contact-section">
+                <p><strong>Email:</strong> <a href="mailto:support@grudgeapp.com">support@grudgeapp.com</a></p>
+                <p style="color: #6B8299; font-size: 14px; margin-top: 12px;">We typically respond within 48 hours</p>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>© 2025 Grudge Sports Team Management. All rights reserved.</p>
+            <p style="margin-top: 8px;">Last updated: February 2025</p>
+        </div>
+    </div>
+</body>
+</html>
