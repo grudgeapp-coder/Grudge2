@@ -10,7 +10,7 @@ import sys
 from datetime import datetime
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://grudgesports.preview.emergentagent.com/api"
+BACKEND_URL = "https://grudge-stable.preview.emergentagent.com/api"
 
 class TestRunner:
     def __init__(self):
