@@ -3280,10 +3280,11 @@ const styles = StyleSheet.create({
   pickerOptionSelected: { backgroundColor: COLORS.accentGlow },
   pickerOptionText: { fontSize: 16, color: COLORS.text },
   pickerOptionTextSelected: { color: COLORS.accent, fontWeight: '600' },
-  // Match location link
-  matchLocationLink: { flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' },
-  matchLocationText: { fontSize: 13, color: COLORS.accent, flex: 1, flexShrink: 1 },
-  matchOpenMapsHint: { fontSize: 11, color: COLORS.accent, fontWeight: '600', marginLeft: 4 },
+  // Match location row and link
+  matchLocationRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4, flex: 1 },
+  matchLocationText: { fontSize: 13, color: COLORS.textMuted, flex: 1, flexShrink: 1 },
+  matchLocationLink: { flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingVertical: 4, paddingRight: 4, backgroundColor: COLORS.accentGlow, borderRadius: 4, marginLeft: 8, flexShrink: 0 },
+  matchOpenMapsHint: { fontSize: 11, color: COLORS.accent, fontWeight: '600' },
   // Add to calendar for match
   addToCalendarMatchButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 10, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: COLORS.accentGlow, borderRadius: 8, gap: 6 },
   addToCalendarMatchText: { fontSize: 13, color: COLORS.accent, fontWeight: '500' },
