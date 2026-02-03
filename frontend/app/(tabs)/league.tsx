@@ -1183,14 +1183,16 @@ export default function LeagueScreen() {
               </>
             )}
             {match.location && (
-              <TouchableOpacity 
-                style={styles.matchLocationLink}
-                onPress={() => openMatchInMaps(match.location || '')}
-              >
-                <MaterialCommunityIcons name="map-marker" size={14} color={COLORS.accent} />
-                <Text style={styles.matchLocationText}>{match.location}</Text>
-                <Text style={styles.matchOpenMapsHint}>→ Maps</Text>
-              </TouchableOpacity>
+              <View style={styles.matchLocationRow}>
+                <MaterialCommunityIcons name="map-marker" size={14} color={COLORS.textMuted} style={{ marginRight: 4 }} />
+                <Text style={styles.matchLocationText} numberOfLines={1}>{match.location}</Text>
+                <TouchableOpacity 
+                  style={styles.matchLocationLink}
+                  onPress={() => openMatchInMaps(match.location || '')}
+                >
+                  <Text style={styles.matchOpenMapsHint}>→ Maps</Text>
+                </TouchableOpacity>
+              </View>
             )}
           </View>
         )}
