@@ -209,7 +209,7 @@ export default function RosterScreen() {
             { text: 'Cancel', style: 'cancel' },
             {
               text: 'Transfer Admin & Leave',
-              onPress: () => showTransferAdminModal(),
+              onPress: () => showTransferAdminModalUI(),
             },
             {
               text: 'Delete Team',
