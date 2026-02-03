@@ -87,8 +87,8 @@ export const authAPI = {
     await removeToken();
   },
   
-  updatePushToken: async (pushToken: string) => {
-    return api.post('/auth/update-push-token', { push_token: pushToken });
+  updatePushToken: async (pushToken: string, tokenType: 'expo' | 'fcm' = 'expo') => {
+    return api.post('/auth/update-push-token', { push_token: pushToken, token_type: tokenType });
   },
   
   getToken,
