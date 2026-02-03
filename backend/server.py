@@ -719,13 +719,12 @@ async def send_push_notification(user_id: str, title: str, body: str, data: Dict
         logger.error(f"Failed to send push notification: {e}")
 
 async def send_fcm_notification(client: httpx.AsyncClient, token: str, title: str, body: str, data: Dict[str, Any] = {}):
-    """Send notification directly via FCM HTTP v1 API"""
-    # FCM Server Key from environment (you'll need to set this)
-    fcm_server_key = os.getenv("FCM_SERVER_KEY")
+    """Send notification directly via Firebase Admin SDK"""
+    global firebase_app
     
-    if not fcm_server_key:
-        # Fallback to Expo push service if no FCM server key
-        logger.warning("FCM_SERVER_KEY not set, using Expo push service")
+    if not firebase_app:
+        # Fallback to Expo push service if Firebase not initialized
+        logger.warning("Firebase Admin SDK not initialized, using Expo push service fallback")
         await client.post(
             "https://exp.host/--/api/v2/push/send",
             json={
@@ -739,28 +738,45 @@ async def send_fcm_notification(client: httpx.AsyncClient, token: str, title: st
         )
         return
     
-    # FCM Legacy HTTP API (simpler to use)
-    fcm_url = "https://fcm.googleapis.com/fcm/send"
-    
-    payload = {
-        "to": token,
-        "notification": {
-            "title": title,
-            "body": body,
-            "sound": "default"
-        },
-        "data": data,
-        "priority": "high"
-    }
-    
-    headers = {
-        "Authorization": f"key={fcm_server_key}",
-        "Content-Type": "application/json"
-    }
-    
-    response = await client.post(fcm_url, json=payload, headers=headers)
-    if response.status_code != 200:
-        logger.error(f"FCM notification failed: {response.text}")
+    try:
+        # Convert data values to strings (FCM requirement)
+        string_data = {k: str(v) if not isinstance(v, str) else v for k, v in data.items()}
+        
+        # Build the FCM message using Firebase Admin SDK
+        message = messaging.Message(
+            notification=messaging.Notification(
+                title=title,
+                body=body
+            ),
+            data=string_data,
+            token=token,
+            android=messaging.AndroidConfig(
+                priority='high',
+                notification=messaging.AndroidNotification(
+                    sound='default',
+                    channel_id='default'
+                )
+            ),
+            apns=messaging.APNSConfig(
+                payload=messaging.APNSPayload(
+                    aps=messaging.Aps(
+                        sound='default',
+                        badge=1
+                    )
+                )
+            )
+        )
+        
+        # Send the message
+        response = messaging.send(message)
+        logger.info(f"✅ FCM notification sent successfully: {response}")
+        
+    except messaging.UnregisteredError:
+        logger.warning(f"FCM token is no longer valid: {token[:20]}...")
+    except messaging.SenderIdMismatchError:
+        logger.error(f"FCM Sender ID mismatch for token: {token[:20]}...")
+    except Exception as e:
+        logger.error(f"Failed to send FCM notification: {e}")
 
 async def notify_user(user_id: str, type: str, title: str, body: str, data: Dict[str, Any] = {}):
     """Create in-app notification AND send push notification"""
