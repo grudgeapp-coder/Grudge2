@@ -486,6 +486,177 @@ async def delete_account_page():
     """Public page explaining how to delete account - for Google Play Store compliance"""
     return HTMLResponse(content=DELETE_ACCOUNT_HTML)
 
+PRIVACY_POLICY_HTML = """<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy - Grudge Sports Team Management</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #0A1929 0%, #132F4C 100%); min-height: 100vh; color: #FFFFFF; line-height: 1.7; }
+        .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+        .header { text-align: center; margin-bottom: 40px; }
+        .logo { width: 80px; height: 80px; background: linear-gradient(135deg, #FF6B35, #FF8A5B); border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 36px; }
+        h1 { font-size: 32px; margin-bottom: 10px; }
+        .subtitle { color: #B0C4DE; font-size: 16px; }
+        .effective-date { color: #6B8299; font-size: 14px; margin-top: 10px; }
+        .card { background: rgba(19, 47, 76, 0.8); border-radius: 16px; padding: 30px; margin-bottom: 24px; border: 1px solid rgba(30, 73, 118, 0.5); }
+        h2 { font-size: 22px; margin-bottom: 16px; color: #FF6B35; }
+        h3 { font-size: 18px; margin: 20px 0 12px 0; color: #FFFFFF; }
+        p { color: #B0C4DE; margin-bottom: 16px; }
+        ul, ol { color: #B0C4DE; margin-left: 24px; margin-bottom: 16px; }
+        li { margin-bottom: 8px; }
+        .highlight { background: rgba(255, 107, 53, 0.1); border-left: 4px solid #FF6B35; padding: 16px; margin: 16px 0; border-radius: 0 8px 8px 0; }
+        .highlight p { margin: 0; color: #FFFFFF; }
+        .data-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+        .data-table th, .data-table td { padding: 12px; text-align: left; border-bottom: 1px solid rgba(30, 73, 118, 0.5); }
+        .data-table th { color: #FF6B35; font-weight: 600; background: rgba(10, 25, 41, 0.5); }
+        .data-table td { color: #B0C4DE; }
+        .contact-box { background: rgba(10, 25, 41, 0.5); border-radius: 12px; padding: 20px; text-align: center; }
+        .contact-box a { color: #FF6B35; text-decoration: none; }
+        .footer { text-align: center; padding: 30px; color: #6B8299; font-size: 14px; }
+        a { color: #FF6B35; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🏆</div>
+            <h1>Privacy Policy</h1>
+            <p class="subtitle">Grudge - Sports Team Management App</p>
+            <p class="effective-date">Effective Date: February 1, 2025 | Last Updated: February 2025</p>
+        </div>
+
+        <div class="card">
+            <h2>1. Introduction</h2>
+            <p>Welcome to Grudge ("we," "our," or "us"). We are committed to protecting your privacy and ensuring you have a positive experience when using our sports team management application ("App").</p>
+            <p>This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our mobile application. By using Grudge, you consent to the data practices described in this policy.</p>
+            <div class="highlight">
+                <p><strong>Summary:</strong> We only collect information necessary to provide our team management services. We do not sell your personal data to third parties.</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>2. Information We Collect</h2>
+            <h3>2.1 Information You Provide</h3>
+            <table class="data-table">
+                <tr><th>Data Type</th><th>Purpose</th></tr>
+                <tr><td><strong>Account Information</strong><br>Email, name, password</td><td>Create and manage your account</td></tr>
+                <tr><td><strong>Profile Information</strong><br>Profile picture, skill level</td><td>Personalize your experience</td></tr>
+                <tr><td><strong>Team Data</strong><br>Team name, member roles</td><td>Enable team management features</td></tr>
+                <tr><td><strong>Activity Data</strong><br>Match scores, attendance</td><td>Track team activities</td></tr>
+                <tr><td><strong>Communications</strong><br>Chat messages</td><td>Enable team communication</td></tr>
+            </table>
+            <h3>2.2 Information Collected Automatically</h3>
+            <ul>
+                <li><strong>Device Information:</strong> Device type, OS version, device identifiers</li>
+                <li><strong>Usage Data:</strong> Features used, interaction patterns</li>
+                <li><strong>Push Tokens:</strong> To deliver notifications</li>
+            </ul>
+            <h3>2.3 Information We Do NOT Collect</h3>
+            <ul>
+                <li>Precise GPS location</li>
+                <li>Contacts or phone numbers</li>
+                <li>Financial or payment information</li>
+                <li>Health or biometric data</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>3. How We Use Your Information</h2>
+            <ul>
+                <li><strong>Provide Services:</strong> Create accounts, manage teams, track matches</li>
+                <li><strong>Enable Communication:</strong> Team chats and notifications</li>
+                <li><strong>Improve the App:</strong> Analyze usage to enhance features</li>
+                <li><strong>Ensure Security:</strong> Protect against unauthorized access</li>
+            </ul>
+            <div class="highlight">
+                <p><strong>We do NOT use your information for:</strong> Advertising, marketing to third parties, or selling your data.</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>4. Information Sharing</h2>
+            <h3>4.1 With Other Users</h3>
+            <p>Your name, profile picture, and team activity are visible to team/league members.</p>
+            <h3>4.2 With Service Providers</h3>
+            <ul>
+                <li><strong>Cloud Hosting:</strong> Secure data storage</li>
+                <li><strong>Push Notifications:</strong> Expo Push Service</li>
+                <li><strong>Authentication:</strong> Google Sign-In (if used)</li>
+            </ul>
+            <h3>4.3 What We Never Do</h3>
+            <ul>
+                <li>We never sell your personal information</li>
+                <li>We never share your data with advertisers</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>5. Data Security</h2>
+            <ul>
+                <li><strong>Encryption:</strong> Data encrypted in transit (HTTPS/TLS)</li>
+                <li><strong>Secure Storage:</strong> Passwords hashed with bcrypt</li>
+                <li><strong>Access Controls:</strong> Limited data access</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>6. Data Retention</h2>
+            <ul>
+                <li><strong>Account Data:</strong> Retained until you delete your account</li>
+                <li><strong>Team Data:</strong> Retained while you're a member</li>
+                <li><strong>Match History:</strong> Retained for record-keeping</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>7. Your Rights</h2>
+            <ul>
+                <li><strong>Access:</strong> View your data in the Profile screen</li>
+                <li><strong>Correction:</strong> Update your profile anytime</li>
+                <li><strong>Deletion:</strong> Delete your account via Profile → Delete Account</li>
+                <li><strong>Opt-Out:</strong> Disable notifications in device settings</li>
+            </ul>
+            <p>For data requests, contact us at the email below. See our <a href="/api/delete-account">Account Deletion page</a> for details.</p>
+        </div>
+
+        <div class="card">
+            <h2>8. Children's Privacy</h2>
+            <div class="highlight">
+                <p><strong>Important:</strong> Grudge is not intended for children under 13 years of age.</p>
+            </div>
+            <p>We do not knowingly collect personal information from children under 13. If you believe a child has provided us with personal information, please contact us immediately and we will delete it.</p>
+        </div>
+
+        <div class="card">
+            <h2>9. Changes to This Policy</h2>
+            <p>We may update this Privacy Policy periodically. We will notify you of significant changes through the App or via email. Continued use constitutes acceptance of updates.</p>
+        </div>
+
+        <div class="card">
+            <h2>10. Contact Us</h2>
+            <div class="contact-box">
+                <p><strong>Privacy Inquiries:</strong> <a href="mailto:privacy@grudgeapp.com">privacy@grudgeapp.com</a></p>
+                <p><strong>General Support:</strong> <a href="mailto:support@grudgeapp.com">support@grudgeapp.com</a></p>
+                <p style="color: #6B8299; font-size: 14px; margin-top: 16px;">We respond within 48 hours.</p>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>© 2025 Grudge Sports Team Management. All rights reserved.</p>
+            <p style="margin-top: 8px;">Effective: February 1, 2025</p>
+        </div>
+    </div>
+</body>
+</html>"""
+
+@api_router.get("/privacy-policy", response_class=HTMLResponse)
+async def privacy_policy_page():
+    """Public privacy policy page - for Google Play Store compliance"""
+    return HTMLResponse(content=PRIVACY_POLICY_HTML)
+
 async def create_notification(user_id: str, type: str, title: str, body: str, data: Dict[str, Any] = {}):
     notification = {
         "notification_id": generate_id("notif_"),
