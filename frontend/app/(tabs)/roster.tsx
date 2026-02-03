@@ -261,7 +261,7 @@ export default function RosterScreen() {
     }
   };
 
-  const showTransferAdminModal = () => {
+  const showTransferAdminModalUI = () => {
     if (!selectedTeam || !user) return;
     
     // Get non-admin members who can be promoted
@@ -274,19 +274,8 @@ export default function RosterScreen() {
       return;
     }
     
-    // Show action sheet with member options
-    const buttons = nonAdminMembers.map(member => ({
-      text: member.name,
-      onPress: () => handleTransferAndLeave(member.user_id, member.name),
-    }));
-    
-    buttons.push({ text: 'Cancel', style: 'cancel' } as any);
-    
-    Alert.alert(
-      'Select New Admin',
-      'Choose a team member to transfer admin rights to:',
-      buttons
-    );
+    // Show the transfer admin modal
+    setShowTransferAdminModal(true);
   };
 
   const handleTransferAndLeave = async (newAdminId: string, newAdminName: string) => {
