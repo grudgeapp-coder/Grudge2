@@ -804,7 +804,21 @@ backend:
           agent: "testing"
           comment: "🎉 DELETE TEAM FEATURE TESTING COMPLETED SUCCESSFULLY! ✅ ALL 5 TESTS PASSED (100% SUCCESS RATE): COMPREHENSIVE E2E WORKFLOW TESTED: (1) User Registration - Two test users registered successfully with JWT tokens for admin and member roles (2) Team Creation - Team created successfully by User1 (admin) with invite code (3) DELETE TEAM (ADMIN SUCCESS): User1 successfully deleted their own team via DELETE /api/teams/{team_id} endpoint, team properly removed and returns 404 on subsequent access (4) DELETE TEAM (NON-ADMIN BLOCKED): User2 (non-admin member) correctly blocked from deleting team with 403 Forbidden error 'Only team admins can delete the team', team remains accessible after failed attempt (5) TRANSFER ADMIN & LEAVE FLOW: Complete workflow tested - User1 creates team, User2 joins via invite code and approval, User1 makes User2 admin via PUT /api/teams/{team_id}/members/{user_id}/admin, User1 successfully leaves team via POST /api/teams/{team_id}/leave, User1 blocked from accessing team (403), User2 confirmed as admin and can access team. ENDPOINT VALIDATION: DELETE /api/teams/{team_id} working perfectly with proper admin authentication, authorization checks, complete data cleanup including practices, matches, chats, notifications. Security features functioning correctly - only admins can delete teams, proper validation prevents data corruption."
 
+  - task: "Firebase Cloud Messaging (FCM) Integration"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "✅ IMPLEMENTED: Firebase Admin SDK integrated for push notifications. Installed firebase-admin package, added firebase-adminsdk.json credentials, initialized Firebase app on backend startup. Updated send_fcm_notification() to use Firebase Admin SDK's messaging.send() method. Added /api/fcm/status endpoint to verify FCM initialization. Added /api/test/send-notification endpoint for testing. Backend logs confirm: 'Firebase Admin SDK initialized successfully for project: grudge-d1a43'"
+
 agent_communication:
+    - agent: "main"
+      message: "FCM INTEGRATION COMPLETE: Implemented Firebase Admin SDK for push notifications. Key changes: (1) Added firebase-admin to requirements.txt, (2) Created firebase-adminsdk.json with service account credentials, (3) Firebase Admin SDK initializes on backend startup, (4) send_fcm_notification() now uses messaging.send() with proper Android/APNS configs, (5) Added /api/fcm/status endpoint to verify FCM status, (6) Added /api/test/send-notification for testing. NEEDS BACKEND TESTING to verify the notification sending works with real FCM tokens."
     - agent: "main"
       message: "BUGS FIXED: (1) CHAT INTER-TEAM FILTERING - Now only shows teams that are in the same league as the user's team. Previously showed all leagues and their teams. (2) PRACTICE CREATION VALIDATION - Changed to only require venue/location name. Address for maps, location notes, and max participants are now optional."
     - agent: "main"
