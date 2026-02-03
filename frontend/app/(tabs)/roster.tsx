@@ -884,6 +884,67 @@ export default function RosterScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Transfer Admin Modal */}
+      <Modal visible={showTransferAdminModal} transparent animationType="slide">
+        <View style={styles.transferAdminModalOverlay}>
+          <View style={styles.transferAdminModalContent}>
+            <View style={styles.transferAdminHeader}>
+              <View style={styles.transferAdminIconContainer}>
+                <MaterialCommunityIcons name="shield-account" size={40} color={COLORS.warning} />
+              </View>
+              <Text style={styles.transferAdminTitle}>Transfer Admin Rights</Text>
+              <Text style={styles.transferAdminSubtitle}>
+                Select a team member to transfer admin rights to before leaving the team.
+              </Text>
+            </View>
+            
+            <FlatList
+              data={selectedTeam?.members.filter(m => m.user_id !== user?.user_id && !m.is_admin) || []}
+              keyExtractor={(item) => item.user_id}
+              style={styles.transferAdminList}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={styles.transferAdminMemberCard}
+                  onPress={() => {
+                    setShowTransferAdminModal(false);
+                    handleTransferAndLeave(item.user_id, item.name);
+                  }}
+                >
+                  {item.picture ? (
+                    <Image source={{ uri: item.picture }} style={styles.transferAdminAvatar} />
+                  ) : (
+                    <View style={styles.transferAdminAvatarPlaceholder}>
+                      <MaterialCommunityIcons name="account" size={24} color={COLORS.accent} />
+                    </View>
+                  )}
+                  <View style={styles.transferAdminMemberInfo}>
+                    <Text style={styles.transferAdminMemberName}>{item.name}</Text>
+                    <Text style={styles.transferAdminMemberRole}>{item.role}</Text>
+                  </View>
+                  <View style={styles.transferAdminSelectButton}>
+                    <Text style={styles.transferAdminSelectText}>Select</Text>
+                    <MaterialCommunityIcons name="chevron-right" size={18} color={COLORS.accent} />
+                  </View>
+                </TouchableOpacity>
+              )}
+              ListEmptyComponent={
+                <View style={styles.transferAdminEmpty}>
+                  <MaterialCommunityIcons name="account-off" size={48} color={COLORS.textMuted} />
+                  <Text style={styles.transferAdminEmptyText}>No eligible members</Text>
+                </View>
+              }
+            />
+            
+            <TouchableOpacity
+              style={styles.transferAdminCancelButton}
+              onPress={() => setShowTransferAdminModal(false)}
+            >
+              <Text style={styles.transferAdminCancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
