@@ -1114,6 +1114,39 @@ async def update_push_token(request: Request):
     
     return {"message": "Push token updated"}
 
+@api_router.get("/fcm/status")
+async def get_fcm_status():
+    """Check if FCM is properly configured"""
+    global firebase_app
+    return {
+        "fcm_initialized": firebase_app is not None,
+        "project_id": firebase_app.project_id if firebase_app else None,
+        "message": "Firebase Admin SDK is ready" if firebase_app else "Firebase Admin SDK not initialized"
+    }
+
+@api_router.post("/test/send-notification")
+async def test_send_notification(request: Request):
+    """Test endpoint to send a push notification to the authenticated user"""
+    user = await require_auth(request)
+    
+    body = await request.json()
+    title = body.get("title", "Test Notification")
+    message = body.get("message", "This is a test push notification from Grudge!")
+    
+    # Send the push notification
+    await send_push_notification(
+        user.user_id, 
+        title, 
+        message, 
+        {"type": "test", "test_id": str(uuid.uuid4())}
+    )
+    
+    return {
+        "message": "Test notification sent",
+        "title": title,
+        "body": message
+    }
+
 # ==================== TEAM ROUTES ====================
 
 @api_router.post("/teams")
