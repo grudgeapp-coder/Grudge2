@@ -24,6 +24,19 @@ from firebase_admin import credentials, messaging
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
+# Initialize Firebase Admin SDK for FCM push notifications
+firebase_app = None
+firebase_cred_path = ROOT_DIR / 'firebase-adminsdk.json'
+if firebase_cred_path.exists():
+    try:
+        cred = credentials.Certificate(str(firebase_cred_path))
+        firebase_app = firebase_admin.initialize_app(cred)
+        print(f"✅ Firebase Admin SDK initialized successfully for project: {cred.project_id}")
+    except Exception as e:
+        print(f"⚠️ Firebase Admin SDK initialization failed: {e}")
+else:
+    print(f"⚠️ Firebase credentials not found at {firebase_cred_path}")
+
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
