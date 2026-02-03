@@ -7,7 +7,7 @@ import sys
 from datetime import datetime, timezone
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://grudge-stable.preview.emergentagent.com/api"
+BACKEND_URL = "https://grudge-deploy-fix.preview.emergentagent.com/api"
 
 class PushNotificationTester:
     def __init__(self):

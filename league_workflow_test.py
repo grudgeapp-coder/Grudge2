@@ -10,7 +10,7 @@ import time
 from datetime import datetime, timedelta
 
 # Configuration
-BASE_URL = "https://grudge-stable.preview.emergentagent.com/api"
+BASE_URL = "https://grudge-deploy-fix.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
 class GrudgeLeagueWorkflowTester:

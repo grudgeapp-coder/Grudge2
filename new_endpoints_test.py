@@ -14,7 +14,7 @@ import time
 from datetime import datetime
 
 # Get backend URL from frontend .env
-BACKEND_URL = "https://grudge-stable.preview.emergentagent.com/api"
+BACKEND_URL = "https://grudge-deploy-fix.preview.emergentagent.com/api"
 
 class TestResults:
     def __init__(self):
