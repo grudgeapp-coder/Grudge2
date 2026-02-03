@@ -399,6 +399,93 @@ async def require_auth(request: Request) -> User:
         raise HTTPException(status_code=401, detail="Not authenticated")
     return user
 
+# ==================== PUBLIC PAGES ====================
+
+DELETE_ACCOUNT_HTML = """<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delete Your Account - Grudge Sports Team Management</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #0A1929 0%, #132F4C 100%); min-height: 100vh; color: #FFFFFF; line-height: 1.6; }
+        .container { max-width: 800px; margin: 0 auto; padding: 40px 20px; }
+        .header { text-align: center; margin-bottom: 40px; }
+        .logo { width: 80px; height: 80px; background: linear-gradient(135deg, #FF6B35, #FF8A5B); border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 36px; }
+        h1 { font-size: 28px; margin-bottom: 10px; }
+        .subtitle { color: #B0C4DE; font-size: 16px; }
+        .card { background: rgba(19, 47, 76, 0.8); border-radius: 16px; padding: 30px; margin-bottom: 24px; border: 1px solid rgba(30, 73, 118, 0.5); }
+        h2 { font-size: 20px; margin-bottom: 16px; color: #FF6B35; }
+        p { color: #B0C4DE; margin-bottom: 16px; }
+        .steps { list-style: none; counter-reset: step-counter; }
+        .steps li { counter-increment: step-counter; padding: 16px 16px 16px 60px; position: relative; margin-bottom: 12px; background: rgba(10, 25, 41, 0.5); border-radius: 12px; color: #FFFFFF; }
+        .steps li::before { content: counter(step-counter); position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; background: linear-gradient(135deg, #FF6B35, #FF8A5B); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .data-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px; background: rgba(10, 25, 41, 0.5); border-radius: 8px; margin-bottom: 12px; }
+        .data-item .check { color: #00C853; font-size: 18px; }
+        .data-item .cross { color: #FF5252; font-size: 18px; }
+        .warning { background: rgba(255, 179, 0, 0.1); border: 1px solid rgba(255, 179, 0, 0.3); border-radius: 12px; padding: 16px; margin-top: 20px; }
+        .warning p { color: #FFE57F; margin: 0; }
+        .contact-section { text-align: center; padding: 20px; }
+        .contact-section a { color: #FF6B35; text-decoration: none; }
+        .footer { text-align: center; padding: 30px; color: #6B8299; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🏆</div>
+            <h1>Delete Your Grudge Account</h1>
+            <p class="subtitle">Grudge - Sports Team Management App</p>
+        </div>
+        <div class="card">
+            <h2>📋 How to Delete Your Account</h2>
+            <p>Follow these steps to permanently delete your Grudge account:</p>
+            <ol class="steps">
+                <li>Open the <strong>Grudge</strong> app on your device</li>
+                <li>Tap your <strong>profile avatar</strong> in the top-left corner</li>
+                <li>Scroll down to the bottom of your Profile page</li>
+                <li>Tap the <strong>"Delete Account"</strong> button (shown in red)</li>
+                <li>Read the warning and tap <strong>"Delete"</strong> to confirm</li>
+                <li>Your account will be permanently deleted</li>
+            </ol>
+        </div>
+        <div class="card">
+            <h2>🗑️ Data That Will Be Deleted</h2>
+            <div class="data-item"><span class="check">✓</span><span><strong>Account Information:</strong> Email, name, profile picture, skill level</span></div>
+            <div class="data-item"><span class="check">✓</span><span><strong>Team Membership:</strong> Your membership from all teams</span></div>
+            <div class="data-item"><span class="check">✓</span><span><strong>Match Data:</strong> Assignments, availability, and game scores</span></div>
+            <div class="data-item"><span class="check">✓</span><span><strong>Practice Attendance:</strong> All attendance records</span></div>
+            <div class="data-item"><span class="check">✓</span><span><strong>Direct Messages:</strong> All private conversations</span></div>
+            <div class="data-item"><span class="check">✓</span><span><strong>Notifications & Sessions:</strong> All app data</span></div>
+        </div>
+        <div class="card">
+            <h2>📁 Data Retention</h2>
+            <div class="data-item"><span class="cross">•</span><span><strong>Team Chat Messages:</strong> Remain visible but no longer linked to you</span></div>
+            <div class="data-item"><span class="cross">•</span><span><strong>Match Results:</strong> Historical scores remain for record-keeping</span></div>
+            <div class="data-item"><span class="cross">•</span><span><strong>Timeline:</strong> Deletion is immediate and irreversible</span></div>
+            <div class="warning"><p><strong>⚠️ Important:</strong> Account deletion is permanent and cannot be undone. If you're the only admin of a team, transfer admin rights or delete the team first.</p></div>
+        </div>
+        <div class="card">
+            <h2>📧 Need Help?</h2>
+            <div class="contact-section">
+                <p><strong>Email:</strong> <a href="mailto:support@grudgeapp.com">support@grudgeapp.com</a></p>
+                <p style="color: #6B8299; font-size: 14px; margin-top: 12px;">We typically respond within 48 hours</p>
+            </div>
+        </div>
+        <div class="footer">
+            <p>© 2025 Grudge Sports Team Management. All rights reserved.</p>
+            <p style="margin-top: 8px;">Last updated: February 2025</p>
+        </div>
+    </div>
+</body>
+</html>"""
+
+@api_router.get("/delete-account", response_class=HTMLResponse)
+async def delete_account_page():
+    """Public page explaining how to delete account - for Google Play Store compliance"""
+    return HTMLResponse(content=DELETE_ACCOUNT_HTML)
+
 async def create_notification(user_id: str, type: str, title: str, body: str, data: Dict[str, Any] = {}):
     notification = {
         "notification_id": generate_id("notif_"),
