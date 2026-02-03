@@ -2346,21 +2346,21 @@ async def send_chat_message(chat_type: str, reference_id: str, request: Request)
                         {"chat_type": chat_type, "reference_id": reference_id}
                     )
     elif chat_type == "league":
-        # Notify all users in the league
+        # Notify all users in the league - batch query to avoid N+1
         league = await db.leagues.find_one({"league_id": reference_id}, {"_id": 0})
         if league:
-            for team_info in league.get("teams", []):
-                team = await db.teams.find_one({"team_id": team_info["team_id"]}, {"_id": 0})
-                if team:
-                    for member in team.get("members", []):
-                        if member["user_id"] != user.user_id:
-                            await notify_user(
-                                member["user_id"],
-                                "chat_message",
-                                f"New message in {league['name']} league",
-                                f"{user.name}: {content[:50]}{'...' if len(content) > 50 else ''}",
-                                {"chat_type": chat_type, "reference_id": reference_id, "league_id": reference_id}
-                            )
+            team_ids = [t["team_id"] for t in league.get("teams", [])]
+            teams = await db.teams.find({"team_id": {"$in": team_ids}}, {"_id": 0}).to_list(len(team_ids) if team_ids else 1)
+            for team in teams:
+                for member in team.get("members", []):
+                    if member["user_id"] != user.user_id:
+                        await notify_user(
+                            member["user_id"],
+                            "chat_message",
+                            f"New message in {league['name']} league",
+                            f"{user.name}: {content[:50]}{'...' if len(content) > 50 else ''}",
+                            {"chat_type": chat_type, "reference_id": reference_id, "league_id": reference_id}
+                        )
     elif chat_type == "interteam":
         # Notify users in both teams
         if reference_id.startswith("interteam_"):
