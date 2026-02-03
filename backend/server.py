@@ -672,26 +672,78 @@ async def create_notification(user_id: str, type: str, title: str, body: str, da
     return notification
 
 async def send_push_notification(user_id: str, title: str, body: str, data: Dict[str, Any] = {}):
-    """Send push notification via Expo"""
-    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "push_token": 1})
+    """Send push notification via Expo or FCM"""
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "push_token": 1, "push_token_type": 1})
     if not user or not user.get("push_token"):
         return
     
+    push_token = user["push_token"]
+    token_type = user.get("push_token_type", "expo")
+    
     try:
         async with httpx.AsyncClient() as client:
-            await client.post(
-                "https://exp.host/--/api/v2/push/send",
-                json={
-                    "to": user["push_token"],
-                    "title": title,
-                    "body": body,
-                    "data": data,
-                    "sound": "default"
-                },
-                headers={"Content-Type": "application/json"}
-            )
+            if token_type == "fcm":
+                # Send via FCM directly using HTTP v1 API
+                await send_fcm_notification(client, push_token, title, body, data)
+            else:
+                # Send via Expo push service (works with both Expo tokens and FCM)
+                await client.post(
+                    "https://exp.host/--/api/v2/push/send",
+                    json={
+                        "to": push_token,
+                        "title": title,
+                        "body": body,
+                        "data": data,
+                        "sound": "default"
+                    },
+                    headers={"Content-Type": "application/json"}
+                )
     except Exception as e:
         logger.error(f"Failed to send push notification: {e}")
+
+async def send_fcm_notification(client: httpx.AsyncClient, token: str, title: str, body: str, data: Dict[str, Any] = {}):
+    """Send notification directly via FCM HTTP v1 API"""
+    # FCM Server Key from environment (you'll need to set this)
+    fcm_server_key = os.getenv("FCM_SERVER_KEY")
+    
+    if not fcm_server_key:
+        # Fallback to Expo push service if no FCM server key
+        logger.warning("FCM_SERVER_KEY not set, using Expo push service")
+        await client.post(
+            "https://exp.host/--/api/v2/push/send",
+            json={
+                "to": f"ExponentPushToken[{token}]" if not token.startswith("ExponentPushToken") else token,
+                "title": title,
+                "body": body,
+                "data": data,
+                "sound": "default"
+            },
+            headers={"Content-Type": "application/json"}
+        )
+        return
+    
+    # FCM Legacy HTTP API (simpler to use)
+    fcm_url = "https://fcm.googleapis.com/fcm/send"
+    
+    payload = {
+        "to": token,
+        "notification": {
+            "title": title,
+            "body": body,
+            "sound": "default"
+        },
+        "data": data,
+        "priority": "high"
+    }
+    
+    headers = {
+        "Authorization": f"key={fcm_server_key}",
+        "Content-Type": "application/json"
+    }
+    
+    response = await client.post(fcm_url, json=payload, headers=headers)
+    if response.status_code != 200:
+        logger.error(f"FCM notification failed: {response.text}")
 
 async def notify_user(user_id: str, type: str, title: str, body: str, data: Dict[str, Any] = {}):
     """Create in-app notification AND send push notification"""
