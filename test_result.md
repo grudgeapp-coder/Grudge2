@@ -723,11 +723,38 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Team Match History Endpoint API"
-    - "Score Entry Logic Fix (hasMatchTimePassed function)"
+    - "Maps Button Layout Fix"
+    - "Transfer Admin UI Modal"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
+
+frontend:
+  - task: "Maps Button Layout Fix"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/(tabs)/league.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Fixed maps button layout on match cards. Changed layout to flex row with text truncation so 'Maps' button stays visible even with long location names."
+
+  - task: "Transfer Admin UI Modal"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/(tabs)/roster.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Created a proper Transfer Admin Modal UI. When the last admin tries to leave, they now see a modal with team members to select from instead of an Alert.alert with many buttons. The modal shows member avatars, names, roles and a 'Select' button for each eligible member."
+
+backend:
 
   - task: "Delete Account Functionality"
     implemented: true
