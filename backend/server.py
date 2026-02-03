@@ -2638,12 +2638,14 @@ async def get_league_managers(league_id: str, request: Request):
         raise HTTPException(status_code=404, detail="League not found")
     
     manager_ids = league.get("manager_user_ids", [])
-    managers = []
     
-    for manager_id in manager_ids:
-        user_doc = await db.users.find_one({"user_id": manager_id}, {"_id": 0, "name": 1, "user_id": 1})
-        if user_doc:
-            managers.append({"user_id": user_doc["user_id"], "name": user_doc["name"]})
+    # Batch query to avoid N+1
+    user_docs = await db.users.find(
+        {"user_id": {"$in": manager_ids}},
+        {"_id": 0, "name": 1, "user_id": 1}
+    ).to_list(len(manager_ids) if manager_ids else 1)
+    
+    managers = [{"user_id": u["user_id"], "name": u["name"]} for u in user_docs]
     
     return managers
 
