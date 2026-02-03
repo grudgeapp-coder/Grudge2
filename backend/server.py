@@ -1020,10 +1020,11 @@ async def update_push_token(request: Request):
     user = await require_auth(request)
     body = await request.json()
     push_token = body.get("push_token")
+    token_type = body.get("token_type", "expo")  # 'expo' or 'fcm'
     
     await db.users.update_one(
         {"user_id": user.user_id},
-        {"$set": {"push_token": push_token}}
+        {"$set": {"push_token": push_token, "push_token_type": token_type}}
     )
     
     return {"message": "Push token updated"}
