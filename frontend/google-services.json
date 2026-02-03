@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "000000000000",
-    "project_id": "grudge-app-placeholder",
-    "storage_bucket": "grudge-app-placeholder.appspot.com"
+    "project_number": "898857929216",
+    "project_id": "grudge-d1a43",
+    "storage_bucket": "grudge-d1a43.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+        "mobilesdk_app_id": "1:898857929216:android:c3cd0d86387a3fd290e6e5",
         "android_client_info": {
           "package_name": "com.grudge.sports"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "placeholder_api_key_for_build"
+          "current_key": "AIzaSyBFAtHW3c_hEprtrbt4gj38hcCEEj87Aq4"
         }
       ],
       "services": {
