@@ -27,19 +27,31 @@ export interface PushNotificationData {
   [key: string]: any;
 }
 
+export interface PushTokens {
+  expoPushToken: string | null;
+  fcmToken: string | null;
+}
+
 export function usePushNotifications() {
   const [expoPushToken, setExpoPushToken] = useState<string | null>(null);
+  const [fcmToken, setFcmToken] = useState<string | null>(null);
   const [notification, setNotification] = useState<Notifications.Notification | null>(null);
   const notificationListener = useRef<Notifications.EventSubscription | null>(null);
   const responseListener = useRef<Notifications.EventSubscription | null>(null);
 
   useEffect(() => {
     // Register for push notifications
-    registerForPushNotificationsAsync().then(token => {
-      if (token) {
-        setExpoPushToken(token);
-        // Send token to backend
-        authAPI.updatePushToken(token).catch(err => {
+    registerForPushNotificationsAsync().then(tokens => {
+      if (tokens.expoPushToken) {
+        setExpoPushToken(tokens.expoPushToken);
+      }
+      if (tokens.fcmToken) {
+        setFcmToken(tokens.fcmToken);
+      }
+      // Send tokens to backend (send FCM token if available, otherwise Expo token)
+      const tokenToSend = tokens.fcmToken || tokens.expoPushToken;
+      if (tokenToSend) {
+        authAPI.updatePushToken(tokenToSend, tokens.fcmToken ? 'fcm' : 'expo').catch(err => {
           console.log('Failed to update push token on server:', err);
         });
       }
