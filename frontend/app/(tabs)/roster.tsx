@@ -35,6 +35,7 @@ export default function RosterScreen() {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showJoinRequestsModal, setShowJoinRequestsModal] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
+  const [showTransferAdminModal, setShowTransferAdminModal] = useState(false);
   const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
   const [teamName, setTeamName] = useState('');
   const [inviteCode, setInviteCode] = useState('');
