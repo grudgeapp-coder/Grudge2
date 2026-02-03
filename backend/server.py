@@ -2362,7 +2362,7 @@ async def send_chat_message(chat_type: str, reference_id: str, request: Request)
                             {"chat_type": chat_type, "reference_id": reference_id, "league_id": reference_id}
                         )
     elif chat_type == "interteam":
-        # Notify users in both teams
+        # Notify users in both teams - batch query to avoid N+1
         if reference_id.startswith("interteam_"):
             # Remove "interteam_" prefix and split by "_team_" to handle team IDs with underscores
             remaining = reference_id[len("interteam_"):]  # e.g., "team_xxx_team_yyy"
@@ -2377,18 +2377,18 @@ async def send_chat_message(chat_type: str, reference_id: str, request: Request)
                 if not team_id_1.startswith("team_"):
                     team_id_1 = "team_" + team_id_1
                 
-                for tid in [team_id_1, team_id_2]:
-                    team = await db.teams.find_one({"team_id": tid}, {"_id": 0})
-                    if team:
-                        for member in team.get("members", []):
-                            if member["user_id"] != user.user_id:
-                                await notify_user(
-                                    member["user_id"],
-                                    "chat_message",
-                                    f"New message from {user.name}",
-                                    f"{content[:50]}{'...' if len(content) > 50 else ''}",
-                                    {"chat_type": chat_type, "reference_id": reference_id}
-                                )
+                # Batch query for both teams
+                teams = await db.teams.find({"team_id": {"$in": [team_id_1, team_id_2]}}, {"_id": 0}).to_list(2)
+                for team in teams:
+                    for member in team.get("members", []):
+                        if member["user_id"] != user.user_id:
+                            await notify_user(
+                                member["user_id"],
+                                "chat_message",
+                                f"New message from {user.name}",
+                                f"{content[:50]}{'...' if len(content) > 50 else ''}",
+                                {"chat_type": chat_type, "reference_id": reference_id}
+                            )
     
     return message
 
