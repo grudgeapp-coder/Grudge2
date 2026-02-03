@@ -1618,11 +1618,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 4,
-    gap: 4,
+    flex: 1,
   },
   eventLocation: {
     fontSize: 12,
     color: COLORS.textMuted,
+    flex: 1,
+    flexShrink: 1,
   },
   eventAttendance: {
     alignItems: 'center',
