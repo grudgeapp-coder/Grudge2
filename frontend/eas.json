@@ -17,16 +17,18 @@
     "production": {
       "android": {
         "buildType": "app-bundle"
-      }
-    },
-    "app-bundle": {
-      "android": {
-        "buildType": "app-bundle"
       },
-      "distribution": "store"
+      "ios": {
+        "resourceClass": "m1-medium"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "android": {
+        "serviceAccountKeyPath": "./google-play-service-account.json",
+        "track": "internal"
+      }
+    }
   }
 }
