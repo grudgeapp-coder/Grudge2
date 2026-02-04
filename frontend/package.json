@@ -61,7 +61,8 @@
       "exclude": [
         "@types/react",
         "eslint",
-        "eslint-config-expo"
+        "eslint-config-expo",
+        "typescript"
       ]
     }
   },
