@@ -75,8 +75,8 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const unreadChatCount = useUnreadChatCount();
   
-  // Push notifications are initialized in the dashboard screen after auth
-  // usePushNotifications();
+  // Initialize push notifications (inside navigation context)
+  usePushNotifications();
   
   // Calculate proper tab bar height based on device safe area
   // Handles both iOS (home indicator) and Android (gesture navigation bar)
