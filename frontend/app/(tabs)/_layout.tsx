@@ -8,7 +8,8 @@ import TeamSelector from '../../src/components/TeamSelector';
 import NotificationBell from '../../src/components/NotificationBell';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { chatAPI } from '../../src/services/api';
-import { usePushNotifications } from '../../src/hooks/usePushNotifications';
+// Push notifications will be initialized when user is authenticated
+// import { usePushNotifications } from '../../src/hooks/usePushNotifications';
 
 function ProfileAvatar() {
   const router = useRouter();
