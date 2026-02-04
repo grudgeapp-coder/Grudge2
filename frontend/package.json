@@ -60,7 +60,9 @@
   },
   "expo": {
     "install": {
-      "exclude": ["@types/react"]
+      "exclude": [
+        "@types/react"
+      ]
     }
   },
   "private": true,
