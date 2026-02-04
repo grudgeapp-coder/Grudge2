@@ -64,7 +64,8 @@
         "@types/react",
         "eslint",
         "eslint-config-expo",
-        "typescript"
+        "typescript",
+        "react-native-worklets"
       ]
     }
   },
