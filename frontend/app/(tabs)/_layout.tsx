@@ -75,6 +75,9 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const unreadChatCount = useUnreadChatCount();
   
+  // Initialize push notifications (must be inside navigation context)
+  usePushNotifications();
+  
   // Calculate proper tab bar height based on device safe area
   // Handles both iOS (home indicator) and Android (gesture navigation bar)
   const baseTabHeight = 60;
