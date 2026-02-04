@@ -23,7 +23,6 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#0A1929"
       },
-      "edgeToEdgeEnabled": true,
       "package": "com.grudge.sports",
       "googleServicesFile": "./google-services.json",
       "permissions": [
