@@ -7,7 +7,7 @@ import requests
 import json
 import time
 
-BASE_URL = "https://grudge-deploy-fix.preview.emergentagent.com/api"
+BASE_URL = "https://team-admin-18.preview.emergentagent.com/api"
 
 # Register a test user with unique email
 timestamp = str(int(time.time()))

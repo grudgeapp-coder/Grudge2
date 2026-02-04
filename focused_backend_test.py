@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 import uuid
 
 # Configuration
-BASE_URL = "https://grudge-deploy-fix.preview.emergentagent.com/api"
+BASE_URL = "https://team-admin-18.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
 class FocusedGrudgeAPITester:

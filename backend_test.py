@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 import uuid
 
 # Get backend URL from frontend .env
-BACKEND_URL = "https://grudge-deploy-fix.preview.emergentagent.com/api"
+BACKEND_URL = "https://team-admin-18.preview.emergentagent.com/api"
 
 class FCMTester:
     def __init__(self):

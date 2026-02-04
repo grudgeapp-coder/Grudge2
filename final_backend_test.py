@@ -10,7 +10,7 @@ import sys
 from datetime import datetime, timedelta
 import uuid
 
-BASE_URL = "https://grudge-deploy-fix.preview.emergentagent.com/api"
+BASE_URL = "https://team-admin-18.preview.emergentagent.com/api"
 
 class FinalGrudgeAPITester:
     def __init__(self):
