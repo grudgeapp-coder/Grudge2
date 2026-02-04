@@ -3,7 +3,7 @@ import { Platform, Alert } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { authAPI } from '../services/api';
 
 // Configure how notifications should be handled when app is in foreground
@@ -33,11 +33,45 @@ export interface PushTokens {
 }
 
 export function usePushNotifications() {
+  const router = useRouter();
   const [expoPushToken, setExpoPushToken] = useState<string | null>(null);
   const [fcmToken, setFcmToken] = useState<string | null>(null);
   const [notification, setNotification] = useState<Notifications.Notification | null>(null);
   const notificationListener = useRef<Notifications.EventSubscription | null>(null);
   const responseListener = useRef<Notifications.EventSubscription | null>(null);
+
+  const handleNotificationResponse = (response: Notifications.NotificationResponse) => {
+    const data = response.notification.request.content.data as PushNotificationData;
+    console.log('Notification tapped with data:', data);
+
+    // Navigate based on notification type
+    if (data.type) {
+      switch (data.type) {
+        case 'chat_message':
+          router.push('/(tabs)/chat');
+          break;
+        case 'practice_created':
+        case 'practice_reminder':
+          router.push('/(tabs)/practices');
+          break;
+        case 'match_scheduled':
+        case 'match_assignment':
+        case 'match_result':
+        case 'score_confirmation':
+          router.push('/(tabs)/league');
+          break;
+        case 'join_request':
+        case 'team_join':
+          router.push('/(tabs)/roster');
+          break;
+        case 'league_join':
+          router.push('/(tabs)/league');
+          break;
+        default:
+          router.push('/(tabs)');
+      }
+    }
+  };
 
   useEffect(() => {
     // Register for push notifications
@@ -76,46 +110,7 @@ export function usePushNotifications() {
         responseListener.current.remove();
       }
     };
-  }, []);
-
-  const handleNotificationResponse = (response: Notifications.NotificationResponse) => {
-    const data = response.notification.request.content.data as PushNotificationData;
-    console.log('Notification tapped with data:', data);
-
-    // Navigate based on notification type
-    if (data.type) {
-      switch (data.type) {
-        case 'chat_message':
-          // Navigate to chat tab
-          router.push('/(tabs)/chat');
-          break;
-        case 'practice_created':
-        case 'practice_reminder':
-          // Navigate to practices tab
-          router.push('/(tabs)/practices');
-          break;
-        case 'match_scheduled':
-        case 'match_assignment':
-        case 'match_result':
-        case 'score_confirmation':
-          // Navigate to league tab
-          router.push('/(tabs)/league');
-          break;
-        case 'join_request':
-        case 'team_join':
-          // Navigate to roster tab
-          router.push('/(tabs)/roster');
-          break;
-        case 'league_join':
-          // Navigate to league tab
-          router.push('/(tabs)/league');
-          break;
-        default:
-          // Default to dashboard
-          router.push('/(tabs)');
-      }
-    }
-  };
+  }, [router]);
 
   return {
     expoPushToken,
