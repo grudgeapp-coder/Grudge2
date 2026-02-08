@@ -46,9 +46,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/notification-icon.png",
-          "color": "#FF8C42",
-          "sounds": []
+          "color": "#FF8C42"
         }
       ],
       [
