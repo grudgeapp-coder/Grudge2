@@ -18,7 +18,7 @@
     "@types/react": "~18.3.18",
     "axios": "^1.13.2",
     "date-fns": "^4.1.0",
-    "expo": "^54.0.33",
+    "expo": "54.0.33",
     "expo-blur": "~15.0.8",
     "expo-calendar": "~15.0.8",
     "expo-constants": "~18.0.13",
